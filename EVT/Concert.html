@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v7</title>
+<title>Event System — Concert v8</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1432,7 +1432,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v7';
+const APP_VERSION='v8';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -4780,7 +4780,7 @@ X.ptSearchBar=function(){ const sec=document.getElementById('pt-list-section'), 
   const q=bar.querySelector('#x27-ptq'); q.placeholder=X.T('Search a student by name or class…','用名字或班级找学生…'); if(q.value!==X.ptQ) q.value=X.ptQ;
   let h=document.getElementById('x27-atthint'); if(!h){ h=document.createElement('span'); h.id='x27-atthint'; h.className='x27-atthint'; bar.appendChild(h); }
   const e0=X.evt(), before=e0&&X.ad(e0)&&today()<X.ad(e0);
-  h.innerHTML= X.top!=='on'?'':X.isEventDay(e0)?X.T('Tick each child who is here. The arrival time is saved by itself.','到了就打勾，会自动记下到场时间。'):X.T('Roll call opens on Concert itself ('+fmtDate(X.ad(e0))+'). Until then you can only look.','音乐会当天（'+fmtDate(X.ad(e0))+'）才能点名，之前只能看。'); };
+  h.innerHTML= X.top!=='on'?'':X.isEventDay(e0)?X.T('Tick each child who is here. The arrival time is saved by itself.','到了就打勾，会自动记下到场时间。'):X.rollOpen(e0)?X.T('Concert is over. You can still tick or untick here to fix attendance (no arrival time is added).','音乐会已结束，还可以在这里打勾或取消，更正出席（不会加到场时间）。'):X.T('Roll call opens on Concert itself ('+fmtDate(X.ad(e0))+'). Until then you can only look.','音乐会当天（'+fmtDate(X.ad(e0))+'）才能点名，之前只能看。'); };
 X.ptF={cls:'',role:'',grp:'',shirt:'',att:'',award:''};
 X.rowVals=function(r){ const gc=r.cells[4]; const gs=gc&&gc.querySelector('select'); const g4=gc&&gc.querySelector('.x27-g4'); const ac=r.cells[6];
   let att='q'; if(ac){ if(ac.querySelector('.x27-atty')) att='y'; else if(ac.querySelector('.x27-attn')) att='n'; else if(ac.querySelector('.x27-attq')) att='q'; else { const cb=ac.querySelector('input[type=checkbox]'); if(cb) att=cb.checked?'y':'n'; } }
@@ -5433,7 +5433,7 @@ X.edSetBy=async function(){ const e=X.evt(); if(!e) return; const cur=X.arriveBy
 X.edRefresh=async function(){ try{ await loadFromSupabase(); }catch(err){} try{ await renderParticipants(); }catch(err){} toast(X.T('🔄 Up to date','🔄 已是最新')); };
 setInterval(()=>{ const c=document.querySelector('#x27-ed .x27-clk'); if(c) c.textContent=X.nowHM(); },30000);
 /* tick → save the arrival time; untick → clear it */
-{ const up=updateParticipant; updateParticipant=async function(id,field,value){ const r=await up.apply(this,arguments); if(field==='attended'&&X.top==='on'){ const p=D.participants.find(q=>q.id===id); if(p&&p.attended===value) await X.arrSet(id,value?X.nowHM():null); } return r; }; }
+{ const up=updateParticipant; updateParticipant=async function(id,field,value){ const r=await up.apply(this,arguments); if(field==='attended'&&X.top==='on'){ const p=D.participants.find(q=>q.id===id); if(p&&p.attended===value&&(!value||X.isEventDay(X.evt()))) await X.arrSet(id,value?X.nowHM():null); } return r; }; }
 
 /* before printing: if the document has warnings, show them again and ask (ANG 04-12-2026 — teachers in a hurry skip the small yellow text) */
 { const pr=X.print; X.print=async function(id){ const p=X.cfg.prints.find(x=>x.id===id); if(!p) return; const c=p.later?{}:(p.check()||{});
@@ -5493,11 +5493,11 @@ X.SUBS.pre=X.SUBS.pre.filter(x=>x[0]!=='wa').concat([['wa','WhatsApp']]);
 X.isEventDay=e=>!!e&&(X.fakeDay||X.ad(e)===today());
 { const up=updateParticipant; updateParticipant=async function(id,field,value){
   if(field==='attended'&&X.top==='on'){ const e=X.evt(); const cb=()=>document.querySelector(`#pt-list input[type=checkbox][onchange*="${id}"]`);
-    if(!X.isEventDay(e)){ const c=cb(); if(c) c.checked=!value; toast(X.T('Roll call opens on Concert itself ('+fmtDate(X.ad(e))+').','音乐会当天（'+fmtDate(X.ad(e))+'）才能点名。')); return; }
+    if(!X.rollOpen(e)){ const c=cb(); if(c) c.checked=!value; toast(X.T('Roll call opens on Concert itself ('+fmtDate(X.ad(e))+').','音乐会当天（'+fmtDate(X.ad(e))+'）才能点名。')); return; }
     if(!value){ const ok=await X.dlg(`<h3>${X.T('Untick this child?','取消这个学生的出席？')}</h3><p class="sub">${X.esc(((X.stu()[(D.participants.find(p=>p.id===id)||{}).studentId]||{}).name)||'')}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Keep present','保留出席')}</button><button class="xbtn p" data-v="ok">${X.T('Untick','取消出席')}</button></div>`);
       if(!ok){ const c=cb(); if(c) c.checked=true; return; } } }
   return up.apply(this,arguments); }; }
-{ const rp=renderParticipants; renderParticipants=async function(){ const r=await rp.apply(this,arguments); const L=document.getElementById('pt-list'); if(L) L.classList.toggle('x27-notday',X.top==='on'&&!X.isEventDay(X.evt())); return r; }; }
+{ const rp=renderParticipants; renderParticipants=async function(){ const r=await rp.apply(this,arguments); const L=document.getElementById('pt-list'); if(L) L.classList.toggle('x27-notday',X.top==='on'&&!X.rollOpen(X.evt())); return r; }; }
 
 /* ══ ⚙ follows PRE / ON / OFF (ANG 08-12-2026): a "Where to edit" map, an "edit this page" link on every page, and a way back ══ */
 X.EDITS={
@@ -5577,7 +5577,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v7'; X.cfg.shirts=false; document.title='Event System — Concert v7';
+X.cfg.name='Concert'; X.cfg.ver='v8'; X.cfg.shirts=false; document.title='Event System — Concert v8';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -6014,7 +6014,7 @@ X.pArrange=function(){ const e=X.evt(); const S=X.sl(e); const pts=X.pts(); cons
   const slotOf=p=>S.list.some(x=>x.id===S.of[p.id])?S.of[p.id]:'';
   const group=sid=>{ const m={}; pts.filter(p=>slotOf(p)===sid).forEach(p=>{ const c=X.clsOf(p); (m[c]=m[c]||[]).push(p); }); return Object.keys(m).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(c=>({c,n:m[c].length})); };
   const card=(sid,g)=>`<div class="c3-kid c7-clsc ${q&&g.c.toLowerCase().includes(q)?'hit':''}" data-cls="${X.esc2(g.c)}" data-from="${sid}"><span class="c3-grip" title="${X.esc2(X.T('Drag the class into a time slot','把班级拖进时段'))}">⠿</span><div class="nm"><b>${X.esc(g.c)}</b><div class="xfine">${g.n} ${X.T('children','个孩子')}</div></div>
-     <select onchange="if(this.value!=='-')X.slMoveCls('${X.esc2(g.c)}','${sid}',this.value)"><option value="-">${X.T('Move to…','移到…')}</option>${sid?`<option value="">${X.T('No time slot yet','还没排时段')}</option>`:''}${S.list.map(x=>`<option value="${x.id}" ${sid===x.id?'disabled':''}>${X.slTxt(x)}</option>`).join('')}</select></div>`;
+     <select onchange="if(this.value==='__rm'){this.value='-';X.slRmCls('${X.esc2(g.c)}','${sid}');return;}if(this.value!=='-')X.slMoveCls('${X.esc2(g.c)}','${sid}',this.value)"><option value="-">${X.T('Move to…','移到…')}</option>${sid?`<option value="">${X.T('No time slot yet','还没排时段')}</option>`:''}${S.list.map(x=>`<option value="${x.id}" ${sid===x.id?'disabled':''}>${X.slTxt(x)}</option>`).join('')}${X.isMgmt()&&X.live?`<option value="__rm">✕ ${X.T('Remove from this concert…','移出音乐会名单…')}</option>`:''}</select></div>`;
   const col=(sid,t,sub)=>{ const G=group(sid).filter(g=>!q||g.c.toLowerCase().includes(q)||sid!==''); const n=pts.filter(p=>slotOf(p)===sid).length;
     return `<div class="c3-col" data-slot="${sid}"><div class="c3-ch"><b>${t}</b><span class="xtag">${n}</span></div><div class="xfine" style="margin-bottom:6px">${sub}</div>${G.map(g=>card(sid,g)).join('')||`<p class="xfine">${sid===''?(q?X.T('No class matches.','没有符合的班级。'):X.T('Every class has a time slot.','每一班都有时段了。')):X.T('No class yet.','还没有班级。')}</p>`}</div>`; };
   const noneN=group('').length;
@@ -6039,6 +6039,34 @@ document.addEventListener('pointerdown',ev=>{ if(!(X.top==='on'&&X.sub==='slots'
   X.clsDrag={cls:row.dataset.cls,from:row.dataset.from,n:(row.querySelector('.xfine')||{}).textContent||'',row,x0:ev.clientX,y0:ev.clientY,on:false}; X.clsDrag.n=X.clsDrag.n.split(' ')[0]; if(onGrip) ev.preventDefault();
   document.addEventListener('pointermove',X.clsDragMove,{passive:false}); document.addEventListener('pointerup',X.clsDragEnd); document.addEventListener('pointercancel',X.clsDragEnd); });
 { const st=document.createElement('style'); st.textContent='.c7-clsc .nm b{font-size:14px}'; document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v8 (ANG 10-12-2026): ON → Attendance can be fixed after Concert.
+   Before Concert: still look-only. On Concert day: same as v7 (tick saves the arrival time; untick asks first).
+   After Concert: tick / untick still works (untick still asks first), so teachers can correct attendance afterwards;
+   a late tick does NOT add an arrival time (it would be the wrong time). "Mark absent" stays Concert-day only. */
+X.rollOpen=e=>!!e&&(X.isEventDay(e)||(!!X.ad(e)&&today()>X.ad(e)));
+/* ══ Concert v8 (ANG 10:55): 💐 Graduates lists SRK classes only — ATC has no graduates, so ATC classes and the All/SRK/ATC chips are gone.
+   Saved data is not changed; a later Save keeps only what is ticked here. ══ */
+{ const ga=X.gcAll; X.gcAll=function(){ return ga.apply(this,arguments).filter(c=>X.gcDeptOf(c)!=='ATC'); }; }
+{ const gp=X.gcPanel; X.gcPanel=function(){ X.gcDept='ALL'; const r=gp.apply(this,arguments); const ch=document.querySelector('#c6-grad .dept-chip'); if(ch&&ch.parentNode) ch.parentNode.remove(); return r; }; }
+/* ══ Concert v8 (ANG 11:01): remove children from the concert right on ON → Arrange slots (no trip to ⚙ → Students).
+   Class card → "Move to…" → "✕ Remove from this concert…" → a dialog lists the children of that class in that column,
+   all ticked; untick anyone to keep, then Remove. Same rules as ⚙ → Students: MGMT, live, list not confirmed.
+   Same delete as ⚙ (evt_participants row). Their old time-slot / eday records stay and are simply not shown. ══ */
+X.slRmCls=async function(cls,from){ const e=X.evt(); if(!e) return;
+  if(!(X.isMgmt()&&X.live)) return X.denied();
+  if(X.locked(e.id)) return toast(X.T('The list is confirmed. Reopen it first (ON → Time slots, Students part).','名单已确认。要删请先到 ON → 时段（学生部分）按「重开」。'));
+  const S=X.sl(e); const inCol=p=>from===''?!S.list.some(x=>x.id===S.of[p.id]):S.of[p.id]===from;
+  const L=X.pts().filter(p=>X.clsOf(p)===cls&&inCol(p)); if(!L.length) return; const st=X.stu();
+  const rows=L.map(p=>{ const s=st[p.studentId]||{}; return `<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px"><input type="checkbox" value="${X.esc2(p.id)}" checked> ${X.esc(s.name||'?')}${s.nameCn?' <span class="xfine">'+X.esc(s.nameCn)+'</span>':''}</label>`; }).join('');
+  const ids=await X.dlg(`<h3>${X.T('Remove from this concert?','移出音乐会名单？')}</h3><p class="sub">${X.esc(cls)} · ${X.T('Untick anyone who should stay.','要留下的孩子请取消打勾。')}</p><div style="max-height:260px;overflow:auto;margin:6px 0 4px">${rows}</div><p class="xfine">${X.T('They leave the whole concert list (all pages). You can add them back with ➕ Add Students.','会从整个音乐会名单移除（所有页面）。之后可以用「➕ 加学生」加回来。')}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok" style="background:#c62828;border-color:#c62828">${X.T('Remove','移出')}</button></div>`,
+    m=>{ m._check=()=>m.querySelectorAll('input:checked').length>0; m._val=v=>v==='ok'?[...m.querySelectorAll('input:checked')].map(i=>i.value):null; });
+  if(!ids||!ids.length) return; let ok=0;
+  for(const id of ids){ const{error}=await sb.from('evt_participants').delete().eq('id',id); if(error){ console.error(error); continue; } ok++; D.participants=D.participants.filter(p=>p.id!==id); }
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(D)); }catch(err){}
+  toast(ok===ids.length?X.T('✓ Removed '+ok,'✓ 已移出 '+ok+' 个'):X.T('⚠ Removed '+ok+' of '+ids.length,'⚠ 只移出 '+ok+' / '+ids.length));
+  try{ X.refresh(); }catch(err){} };
 </script>
 </body>
 </html>
