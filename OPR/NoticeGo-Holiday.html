@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>NoticeGo-Holiday v40</title>
+<title>NoticeGo-Holiday v41</title>
 <style>
 :root{
   --acc:#5C1010; --grn:#0F6E56; --org:#854F0B; --red:#A32D2D; --pur:#534AB7;
@@ -139,6 +139,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
   <button class="ntab" onclick="goPage('holidays')">📅 Year Calendar</button>
   <button class="ntab" onclick="goPage('book')">📚 Book Notice</button>
   <button class="ntab" onclick="goPage('parent')">👨‍👩‍👧 Parent Notice</button>
+  <button class="ntab" onclick="goPage('teacher')">👔 Teacher Notice</button>
   <button class="ntab" onclick="goPage('settings')">⚙️ Settings</button>
   <div class="nav-r">
     <span class="saved" id="saved">✓ Saved</span>
@@ -156,6 +157,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
 <div class="page" id="page-book"><div id="book-content"></div></div>
 <!-- PARENT NOTICE -->
 <div class="page" id="page-parent"><div id="parent-content"></div></div>
+<div class="page" id="page-teacher"><div id="teacher-content"></div></div>
 <!-- SETTINGS -->
 <div class="page" id="page-settings"><div id="settings-content"></div></div>
 
@@ -225,7 +227,7 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 40;   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
+const APP_VERSION = 41;   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
   const el = document.getElementById('saved');
   el.style.display='inline';
@@ -240,7 +242,7 @@ function goPage(p){
   document.querySelectorAll('.ntab').forEach(el=>el.classList.remove('on'));
   const pageEl = document.getElementById('page-'+p);
   if(pageEl) pageEl.classList.add('on');
-  const map = {home:0,holidays:1,book:2,parent:3,settings:4};
+  const map = {home:0,holidays:1,book:2,parent:3,teacher:4,settings:5};
   document.querySelectorAll('.ntab')[map[p]]?.classList.add('on');
   // Call renderer
   const fn = window['render_' + p];
@@ -1759,7 +1761,7 @@ async function _pullFromCalendar(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
     if(typeof render_home==='function') render_home();
     if(document.getElementById('page-holidays') && document.getElementById('page-holidays').classList.contains('on') && typeof render_holidays==='function') render_holidays();
-    ['book','parent'].forEach(p=>{ const el=document.getElementById('page-'+p); if(el && el.classList.contains('on')) window['render_'+p](); });   // v39
+    ['book','parent','teacher'].forEach(p=>{ const el=document.getElementById('page-'+p); if(el && el.classList.contains('on')) window['render_'+p](); });   // v39
   }catch(e){ console.error('Calendar live-read failed → using local cache', e); }
 }
 
@@ -1952,6 +1954,8 @@ render_home = function(){
           <div style="font-weight:600;margin-top:6px">Year Calendar</div><div style="font-size:11px;color:var(--mut);margin-top:3px">Whole year · by department · print</div></button>
         <button onclick="goPage('parent')" class="quick-card" style="background:#EDFAF4;border-color:#9FE1CB"><div style="font-size:24px">👨‍👩‍👧</div>
           <div style="font-weight:600;margin-top:6px">Parent Notices</div><div style="font-size:11px;color:var(--mut);margin-top:3px">6 bi-monthly notices · 中英双语</div></button>
+        <button onclick="goPage('teacher')" class="quick-card" style="background:#F1F1F1;border-color:#BBBBBB"><div style="font-size:24px">👔</div>
+          <div style="font-weight:600;margin-top:6px">Teacher Notice</div><div style="font-size:11px;color:var(--mut);margin-top:3px">Whole year · teacher's side · PH / OFF per month</div></button>
       </div>
     </div>
     <div class="card" style="margin-top:14px"><div class="card-hdr"><div class="card-title">🌟 Upcoming Holidays in ${yr}</div></div>${_homeUpcoming(yr)}</div>
@@ -1975,18 +1979,17 @@ render_holidays = function(){
   const leg=(bg,bd,t)=>`<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:${bg};border:${bd};border-radius:3px;display:inline-block"></span>${t}</span>`;
   el.innerHTML = `
     <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <span style="font-size:11px;color:var(--mut)">DEPT:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}<span style="width:.5px;height:22px;background:var(--bdr);margin:0 4px"></span>${btn('TEACHER').replace('>TEACHER<','>👔 TEACHER<')}
+      <span style="font-size:11px;color:var(--mut)">DEPT:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}
       <span style="font-size:11px;color:var(--mut);margin-left:6px">Dates come from MasterHub Calendar (view only).</span>
       <select onchange="window._holYear=parseInt(this.value);render_holidays()" style="margin-left:auto;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
       <button onclick="window.print()" style="padding:5px 14px;font-size:11px;background:#5C1010;color:#fff;border:none;border-radius:5px;cursor:pointer;font-family:inherit">🖨️ Print</button>
     </div>
     ${srtHint}
-    <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700;color:#5C1010">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Holiday Calendar · ${_ycDept==='TEACHER'?'Teacher View':_ycDept}</div></div>
-    <div style="display:${_ycDept==='TEACHER'?'none':'flex'};gap:16px;flex-wrap:wrap;font-size:10px;margin-bottom:12px;padding:7px 12px;background:#faf8f5;border:1px solid #e8ddd8;border-radius:5px;color:#444">
+    <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700;color:#5C1010">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Holiday Calendar · ${_ycDept}</div></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:10px;margin-bottom:12px;padding:7px 12px;background:#faf8f5;border:1px solid #e8ddd8;border-radius:5px;color:#444">
       ${leg('#5C1010','none','<b>Holiday / Off</b> 假期/休息')}${leg('#F2DADA','1px solid #C47B7B','School / Festival 学校/节日假期')}${leg('#fff','1px solid #ccc','Class Day 上课日')}<span>★ Extra Learning Day 补课</span>
     </div>
-    ${_ycDept==='TEACHER' ? _teacherYear(yr) : ''}
-    <div id="hol-tab-content" style="${_ycDept==='TEACHER'?'display:none':''}">${_dOK(yr)
+    <div id="hol-tab-content">${_dOK(yr)
       ? `<div id="cal-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>_v39Mini(yr,m,_ycDept,_PAL_PARENT)).join('')}</div>`
       : `<div class="empty">${yr} is not published in MasterHub Calendar yet.</div>`}</div>`;
 };
@@ -2057,6 +2060,19 @@ function _teacherYear(yr){
       <span style="margin-left:auto;font-size:11px"><b>${tPH}</b> PH (paid) · <b>${tOFF}</b> OFF (annual leave)</span>
     </div>
     <div id="cal-grid-t" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${ms.map(m=>m.html).join('')}</div>`;
+}
+/* v41 · 独立分页 👔 Teacher Notice */
+function render_teacher(){
+  const el=document.getElementById('teacher-content'), yr=window._holYear || new Date().getFullYear();
+  el.innerHTML = `
+    <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span style="font-size:13px;font-weight:700">👔 Teacher Notice</span>
+      <span style="font-size:11px;color:var(--mut)">Holidays from the teacher's side · dates come from MasterHub Calendar (view only).</span>
+      <select onchange="window._holYear=parseInt(this.value);render_teacher()" style="margin-left:auto;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
+      <button onclick="window.print()" style="padding:5px 14px;font-size:11px;background:#3d1a1a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-family:inherit">🖨️ Print</button>
+    </div>
+    <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Teacher Holiday Calendar</div></div>
+    ${_teacherYear(yr)}`;
 }
 Object.assign(NOTICE_NAME_CN, {
   'School Holiday (Mid-term 1)':'学校假期（期中一）', 'School Holiday (Mid-term 2)':'学校假期（期中二）', 'School Holiday (Year-end)':'学校假期（年终）',
