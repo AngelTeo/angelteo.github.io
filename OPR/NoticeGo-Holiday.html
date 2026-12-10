@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>NoticeGo-Holiday v39</title>
+<title>NoticeGo-Holiday v40</title>
 <style>
 :root{
   --acc:#5C1010; --grn:#0F6E56; --org:#854F0B; --red:#A32D2D; --pur:#534AB7;
@@ -225,7 +225,7 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 39;
+const APP_VERSION = 40;   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
   const el = document.getElementById('saved');
   el.style.display='inline';
@@ -1975,20 +1975,89 @@ render_holidays = function(){
   const leg=(bg,bd,t)=>`<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:${bg};border:${bd};border-radius:3px;display:inline-block"></span>${t}</span>`;
   el.innerHTML = `
     <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <span style="font-size:11px;color:var(--mut)">DEPT:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}
+      <span style="font-size:11px;color:var(--mut)">DEPT:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}<span style="width:.5px;height:22px;background:var(--bdr);margin:0 4px"></span>${btn('TEACHER').replace('>TEACHER<','>👔 TEACHER<')}
       <span style="font-size:11px;color:var(--mut);margin-left:6px">Dates come from MasterHub Calendar (view only).</span>
       <select onchange="window._holYear=parseInt(this.value);render_holidays()" style="margin-left:auto;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
       <button onclick="window.print()" style="padding:5px 14px;font-size:11px;background:#5C1010;color:#fff;border:none;border-radius:5px;cursor:pointer;font-family:inherit">🖨️ Print</button>
     </div>
     ${srtHint}
-    <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700;color:#5C1010">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Holiday Calendar · ${_ycDept}</div></div>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:10px;margin-bottom:12px;padding:7px 12px;background:#faf8f5;border:1px solid #e8ddd8;border-radius:5px;color:#444">
+    <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700;color:#5C1010">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Holiday Calendar · ${_ycDept==='TEACHER'?'Teacher View':_ycDept}</div></div>
+    <div style="display:${_ycDept==='TEACHER'?'none':'flex'};gap:16px;flex-wrap:wrap;font-size:10px;margin-bottom:12px;padding:7px 12px;background:#faf8f5;border:1px solid #e8ddd8;border-radius:5px;color:#444">
       ${leg('#5C1010','none','<b>Holiday / Off</b> 假期/休息')}${leg('#F2DADA','1px solid #C47B7B','School / Festival 学校/节日假期')}${leg('#fff','1px solid #ccc','Class Day 上课日')}<span>★ Extra Learning Day 补课</span>
     </div>
-    <div id="hol-tab-content">${_dOK(yr)
+    ${_ycDept==='TEACHER' ? _teacherYear(yr) : ''}
+    <div id="hol-tab-content" style="${_ycDept==='TEACHER'?'display:none':''}">${_dOK(yr)
       ? `<div id="cal-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>_v39Mini(yr,m,_ycDept,_PAL_PARENT)).join('')}</div>`
       : `<div class="empty">${yr} is not published in MasterHub Calendar yet.</div>`}</div>`;
 };
+
+/* ═══ v40 · 2026-12-10 · 👔 Teacher View（Owner：在 NoticeGo 加回来）═══
+   老师角度看假期，规则照 v38 的 HR View · TEACHER，资料改读 calendar_days（跟家长通知同一份）：
+   · 星期日休息（黑）；星期六是上班日（白），除非当天是假期
+   · PH1 / PH2 / 补假（SUB）＝ 带薪公假 → 黑，算进每月 PH
+   · OFF（中心休息：政府宪报但我们不算 PH、节日多放的、关门周）→ 扣年假，算进每月 OFF；只有节日多放的日子是灰，其余黑
+   · KPM 学校假期（任何部门）→ 灰，老师照常上班，月份标 SH
+   · 补课日（任何部门）→ ★
+   · SRT 单独不上课的日子（DEPT_OFF）不影响老师上班，不显示 */
+const _T_PAID = ['PH1','PH2','SUB'];
+function _teacherDay(byDay, ds){
+  const rs = byDay[ds]||[], c = rs.find(r=>_CENTRE.includes(r.kind));
+  const its = c ? (((c.detail&&c.detail.items)||[]).length ? c.detail.items : [{ n:c.name, s:'gazette' }]) : [];
+  return { rs, c, its, paid: !!(c && _T_PAID.includes(c.kind)), off: !!(c && c.kind==='OFF'),
+    festOnly: !!(c && c.kind==='OFF' && its.length && its.every(i=>i.s==='fest_off')),
+    sch: rs.some(r=>r.kind==='SCHOOL'), ec: rs.some(r=>r.kind==='EXTRA') };
+}
+function _teacherMini(yr, mo, rows){
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const days=new Date(yr,mo,0).getDate(), ms=`${yr}-${String(mo).padStart(2,'0')}`, af=(new Date(yr,mo-1,1).getDay()+6)%7;
+  const byDay={}; (rows||[]).forEach(r=>{ (byDay[_dDay(r)]=byDay[_dDay(r)]||[]).push(r); });
+  let nPH=0, nOFF=0, sh=false, cells='';
+  const list=[];
+  for(let i=0;i<af;i++) cells+=`<div style="min-height:26px;background:#f8f8f8"></div>`;
+  for(let d=1; d<=days; d++){
+    const ds=`${ms}-${String(d).padStart(2,'0')}`, dow=(af+d-1)%7, t=_teacherDay(byDay, ds);
+    let bg='#fff', col='#000', bold=false;
+    if(dow===6){ bg='#000'; col='#fff'; }
+    else if(t.paid || (t.off && !t.festOnly)){ bg='#000'; col='#fff'; bold=true; }
+    else if(t.festOnly || t.sch){ bg='#AAAAAA'; col='#000'; bold=true; }
+    if(dow!==6){
+      if(t.paid) nPH++; else if(t.off) nOFF++;
+      if(t.sch) sh=true;
+      if(t.c){ const nm=[...new Set(t.its.map(i=>i.s==='sub'?_stripPar(i.n):i.n))].join(' / ');
+        list.push(`<div style="font-size:9px;line-height:1.6${t.paid?';font-weight:700':''}"><b>${d}</b> ${escapeHTML(nm)} <span style="color:#666">· ${t.paid?'PH':'OFF (AL)'}</span></div>`); }
+    }
+    const tip=[...new Set(t.rs.map(r=>r.name))].join(' · ');
+    cells+=`<div title="${escapeHTML(tip)}" style="min-height:26px;padding:2px;background:${bg};border:1px solid #e8e8e8;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <span style="font-size:11px;line-height:1;color:${col};font-weight:${bold?700:400}">${d}</span>
+      ${t.ec?`<span style="font-size:7px;line-height:1;color:${bg==='#000'?'#fff':'#000'}">★</span>`:''}</div>`;
+  }
+  const rem=(af+days)%7; if(rem>0) for(let i=0;i<7-rem;i++) cells+=`<div style="min-height:26px;background:#f8f8f8"></div>`;
+  const inM=(a,b)=>a<=ms+'-31' && (b||a)>=ms+'-01';
+  const shM={}; (rows||[]).filter(r=>r.kind==='SCHOOL').forEach(r=>{ const a=(r.detail||{}).start||_dDay(r), b=(r.detail||{}).end||_dDay(r); if(!inM(a,b)) return;
+    const k=r.name+'|'+a+'|'+b; if(!shM[k]) shM[k]={ a, b, n:r.name, dp:new Set() }; (r.depts||[]).forEach(x=>shM[k].dp.add(x)); });
+  const shL=Object.values(shM).sort((x,y)=>x.a.localeCompare(y.a)).map(x=>`<div style="font-size:9px;line-height:1.6">${_ddmmS(x.a)} – ${_ddmmS(x.b)} (${escapeHTML(String(x.n).replace(/^School Holiday \((.+)\)$/,'$1'))})${x.dp.size?' · '+escapeHTML([...x.dp].sort().join(' ')):''}</div>`);
+  const sec=(title,body,bg)=>`<div style="padding:6px 10px;border-top:1px solid #000;background:${bg}"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${title}</div>${body.join('')}</div>`;
+  let secs=''; if(list.length) secs+=sec('Holiday / Off',list,'#f8f8f8'); if(shL.length) secs+=sec('KPM School Holiday (work as usual)',shL,'#f0f0f0');
+  const badge=(t,bg,c)=>`<span style="background:${bg};color:${c};border-radius:2px;padding:1px 5px;font-weight:700">${t}</span>`;
+  return { nPH, nOFF, html:`<div style="background:#fff;border:3px solid #000;overflow:hidden;font-family:Arial,sans-serif">
+    <div style="padding:5px 10px;background:#222;color:#fff;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:700;font-size:12px">${MN[mo-1]} ${yr}</div>
+      <div style="display:flex;gap:3px;font-size:9px">${nPH?badge(nPH+'PH','#fff','#222'):''}${nOFF?badge(nOFF+'OFF','#999','#fff'):''}${sh?badge('SH','#D8D8D8','#333'):''}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr)">${['M','T','W','T','F','S','S'].map((x,i)=>`<div style="text-align:center;font-size:9px;font-weight:700;color:#fff;padding:3px 0;background:${i===6?'#000':i===5?'#444':'#555'}">${x}</div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid #000">${cells}</div>${secs}</div>` };
+}
+function _teacherYear(yr){
+  if(!_dOK(yr)) return `<div class="empty">${yr} is not published in MasterHub Calendar yet.</div>`;
+  const ms=[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>_teacherMini(yr,m,_DAYS[yr]));
+  const tPH=ms.reduce((a,m)=>a+m.nPH,0), tOFF=ms.reduce((a,m)=>a+m.nOFF,0);
+  const leg=(bg,bd,t)=>`<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:${bg};border:${bd};border-radius:3px;display:inline-block"></span>${t}</span>`;
+  return `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:10px;margin-bottom:12px;padding:7px 12px;background:#faf8f5;border:1px solid #e8ddd8;border-radius:5px;color:#444">
+      <b style="font-size:11px">👔 Teacher View · ${yr}</b>
+      ${leg('#000','none','<b>PH / OFF / Replace</b> · Sunday')}${leg('#AAAAAA','none','Festival extra day / KPM school holiday')}${leg('#fff','1px solid #ccc','Working day (Saturday too)')}<span>★ Extra class</span>
+      <span style="margin-left:auto;font-size:11px"><b>${tPH}</b> PH (paid) · <b>${tOFF}</b> OFF (annual leave)</span>
+    </div>
+    <div id="cal-grid-t" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${ms.map(m=>m.html).join('')}</div>`;
+}
 Object.assign(NOTICE_NAME_CN, {
   'School Holiday (Mid-term 1)':'学校假期（期中一）', 'School Holiday (Mid-term 2)':'学校假期（期中二）', 'School Holiday (Year-end)':'学校假期（年终）',
   'Cuti Penggal 1':'第一学期假期', 'Cuti Pertengahan Tahun':'年中学校假期', 'Cuti Penggal 2':'第二学期假期', 'Cuti Akhir Persekolahan':'年终学校假期',
