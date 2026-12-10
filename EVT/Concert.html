@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v5</title>
+<title>Event System — Concert v7</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1432,7 +1432,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v5';
+const APP_VERSION='v7';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -5577,7 +5577,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v5'; X.cfg.shirts=false; document.title='Event System — Concert v5';
+X.cfg.name='Concert'; X.cfg.ver='v7'; X.cfg.shirts=false; document.title='Event System — Concert v7';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -5769,5 +5769,276 @@ X.after(); try{ X.refresh(); }catch(err){}
 })();
 </script>
 
+<script>
+/* ══ Concert v6 (Teo 09-12-2026, 任务单 Concert_v6): Graduate flower only for graduating classes.
+   Graduating classes = a tick list in ⚙ → Students, saved in evt_app_settings key 'gradClasses' (system = Concert) as {classes:[classCode,…], add:[studentId,…], remove:[studentId,…]} — add / remove = children ticked one by one against their class (e.g. a few in an IN class).
+   Until it is saved, the default is every class whose code has "SR" as its own part (e.g. SRK_SR_3, SR.1, SRK-SR.2).
+   Graduate-flower answers already in 'eday' are never deleted: for other classes they are only hidden and not counted. ══ */
+X.gcIsSR=c=>/(^|[^A-Za-z])SR([^A-Za-z]|$)/i.test(String(c||''));
+X.gcAll=function(){ const set=new Set(); (_studentsCache||[]).forEach(s=>(s.memberships||[]).forEach(m=>{ if(m.classCode) set.add(m.classCode); }));
+  X.pts&&X.pts().forEach(p=>{ const s=X.stu()[p.studentId]; (s&&s.memberships||[]).forEach(m=>{ if(m.classCode) set.add(m.classCode); }); });
+  return [...set].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})); };
+X.gcSaved=()=>!!(D.gradClasses&&Array.isArray(D.gradClasses.classes));
+X.gcList=()=>X.gcSaved()?D.gradClasses.classes:X.gcAll().filter(X.gcIsSR);
+X.gcOv=()=>{ const g=D.gradClasses||{}; return {add:new Set(g.add||[]),remove:new Set(g.remove||[])}; };
+X.isGradCls=s=>{ if(!s) return false; const L=new Set(X.gcList()); return (s.memberships||[]).some(m=>L.has(m.classCode)); };
+/* a child is graduating if ticked one by one, or the whole class is ticked and the child is not taken out one by one */
+X.isGradStu=s=>{ if(!s) return false; const o=X.gcOv(); if(o.remove.has(s.id)) return false; if(o.add.has(s.id)) return true; return X.isGradCls(s); };
+X.isGradPid=pid=>{ const p=(D.participants||[]).find(q=>q.id===pid); return !!(p&&X.isGradStu(X.stu()[p.studentId])); };
+/* every reader of eday goes through X.edMap / X.edRec: hide gf for other classes there (the stored data stays) */
+{ const em=X.edMap; X.edMap=function(e){ const M=em.apply(this,arguments); if(!M||typeof M!=='object') return M; const out={};
+    Object.keys(M).forEach(pid=>{ const r=M[pid]; if(r&&typeof r==='object'&&r.gf&&!X.isGradPid(pid)){ const c=Object.assign({},r); delete c.gf; out[pid]=c; } else out[pid]=r; }); return out; }; }
+/* card numbers: "not asked" counts graduating children only */
+{ const en=X.edNums; X.edNums=function(){ const s=en.apply(this,arguments); if(!s||!s.c) return s; const gp=s.pts.filter(p=>X.isGradStu(X.stu()[p.studentId]));
+    s.c.gfN=gp.length; s.c.gfQ=gp.length-s.c.gfOn-s.c.gfOff-s.c.gfNA; return s; }; }
+X.edCycleGf0=X.edCycle;
+X.edCycle=function(pid,k){ if(k==='gf'&&!X.isGradPid(pid)){ toast(X.T('Graduate flower is for graduating classes only (⚙ → Students)','毕业献花只给毕业班（⚙ → 学生 设定）')); return; } return X.edCycleGf0.apply(this,arguments); };
+/* the list: other classes get "—", not a button */
+{ const ec=X.edCols; X.edCols=function(){ const r=ec.apply(this,arguments); try{ document.querySelectorAll('#pt-list button[onclick*="\',\'gf\')"]').forEach(b=>{ const m=(b.getAttribute('onclick')||'').match(/edCycle\('([^']+)','gf'\)/); if(m&&!X.isGradPid(m[1])){ const sp=document.createElement('span'); sp.className='c6-nogf'; sp.title=X.T('Not a graduating class','不是毕业班'); sp.textContent='—'; b.replaceWith(sp); } }); }catch(err){ console.warn(err); } return r; }; }
+/* card text + panel note */
+{ const eu=X.edUI; X.edUI=function(){ const r=eu.apply(this,arguments); try{ const s=X.edNums&&X.edNums(); const card=document.querySelector('.x27-mcard[onclick="X.edPickCard(\'gf\')"]');
+    if(card&&s&&s.c){ const sub=card.querySelector('.s'); if(sub) sub.textContent=X.T('Graduating classes only · '+s.c.gfN+' children','只给毕业班 · '+s.c.gfN+' 个孩子');
+      const m=card.querySelector('.m'); if(m) m.innerHTML=X.T('On stage <b>'+s.c.gfOn+'</b> · Not on stage '+s.c.gfOff+' · N/A '+s.c.gfNA+' · Not asked '+s.c.gfQ,'上台 <b>'+s.c.gfOn+'</b> · 不上台 '+s.c.gfOff+' · 不适用 '+s.c.gfNA+' · 未问 '+s.c.gfQ); }
+    if(X.edOpen==='gf'){ const h=[...document.querySelectorAll('#x27-ed h3')].find(x=>/💐/.test(x.textContent)); if(h&&!h.parentNode.querySelector('.c6-gcnote')){ const d=document.createElement('div'); d.className='c6-gcnote xfine'; const L=X.gcList(); const o=X.gcOv(); d.textContent=X.T('Graduating classes: ','毕业班：')+(L.length?L.join(', '):X.T('none ticked','没勾整班'))+(o.add.size?X.T(' · plus '+o.add.size+' children picked one by one',' · 另外个别勾 '+o.add.size+' 个孩子'):'')+(o.remove.size?X.T(' · '+o.remove.size+' taken out one by one',' · 个别拿掉 '+o.remove.size+' 个'):''); h.after(d); } } }catch(err){ console.warn(err); } return r; }; }
+/* when the gf card is open, the list shows graduating children only */
+{ const so=X.edSetOf; X.edSetOf=function(k,s){ const r=so.apply(this,arguments); if(k==='gf'){ return new Set((s.pts||[]).filter(p=>X.isGradStu(X.stu()[p.studentId])).map(p=>p.id)); } return r; }; }
+/* print: attendance sheet — graduate flower box only for graduating classes */
+X.P.rollSheet.run=()=>{ const S=X.stu(); return X.byTeam().map(([g,L])=>X.pg(X.T('Attendance · ','出席 · ')+g, L.length+X.T(' children',' 个孩子'),
+  X.table(['#',X.T('Student','学生'),X.T('Class','班级'),X.T('Arrived','到场'),X.T('Graduate flower','毕业献花'),X.T('Picked up','接走')], L.map((p,i)=>`<tr><td class="n">${i+1}</td><td>${X.nm(S,p)}</td><td>${X.esc(X.cls(S[p.studentId]))}</td><td class="box"></td>${X.isGradStu(S[p.studentId])?'<td class="box"></td>':'<td style="text-align:center;color:#999">—</td>'}<td class="box"></td></tr>`)))).join(''); };
+/* ⚙ → Students: the tick list */
+X.gcLoad=async function(){ if(!X.live) return false; try{ const v=await X.kvRead('gradClasses'); const nv=v&&Array.isArray(v.classes)?v:null; if(JSON.stringify(nv)!==JSON.stringify(D.gradClasses||null)){ D.gradClasses=nv; return true; } }catch(err){} return false; };
+X.gcSave=async function(){ if(!X.canEdit()) return X.denied(); const L=[...document.querySelectorAll('#c6-grad input.c6-cls:checked')].map(b=>b.value); const Ls=new Set(L);
+  const old=D.gradClasses||{}; const shown=new Set(); const add=new Set((old.add||[])), rem=new Set((old.remove||[]));
+  document.querySelectorAll('#c6-grad input.c6-kid').forEach(b=>{ const sid=b.value; shown.add(sid); add.delete(sid); rem.delete(sid); const s=X.stu()[sid]; const byCls=!!(s&&(s.memberships||[]).some(m=>Ls.has(m.classCode))); if(b.checked&&!byCls) add.add(sid); if(!b.checked&&byCls) rem.add(sid); });
+  const out=await X.kvMutate('gradClasses',{classes:[]},v=>{ v.classes=L; v.add=[...add]; v.remove=[...rem]; v.by=X.me||''; v.at=Date.now(); });
+  if(out){ D.gradClasses=out; toast(X.T('✓ Graduates saved','✓ 毕业生已存')); try{ renderParticipants(); }catch(err){} } };
+X.gcOpen=X.gcOpen||{};
+X.gcKids=function(c){ const S=X.stu(); return X.pts().map(p=>S[p.studentId]).filter(s=>s&&(s.memberships||[]).some(m=>m.classCode===c)).sort((a,b)=>(a.name||'').localeCompare(b.name||'')); };
+X.gcDirty=()=>{ const b=document.getElementById('c6-gsave'); if(b) b.disabled=false; };
+X.gcClsTick=function(cb){ const c=cb.value; cb.closest('.c6-row').classList.toggle('on',cb.checked); document.querySelectorAll(`#c6-grad .c6-kids[data-cls="${CSS.escape(c)}"] input.c6-kid`).forEach(k=>{ k.checked=cb.checked; }); X.gcCount(c); X.gcDirty(); };
+X.gcCount=function(c){ const row=document.querySelector(`#c6-grad .c6-row[data-cls="${CSS.escape(c)}"]`); if(!row) return; const ks=[...document.querySelectorAll(`#c6-grad .c6-kids[data-cls="${CSS.escape(c)}"] input.c6-kid`)]; const n=ks.filter(k=>k.checked).length; const t=row.querySelector('.cnt'); if(t) t.textContent=ks.length?X.T(n+' / '+ks.length+' graduating',n+' / '+ks.length+' 毕业'):''; row.classList.toggle('part',n>0&&n<ks.length); };
+X.gcToggle=function(c){ X.gcOpen[c]=!X.gcOpen[c]; const k=document.querySelector(`#c6-grad .c6-kids[data-cls="${CSS.escape(c)}"]`); if(k) k.style.display=X.gcOpen[c]?'':'none'; };
+X.gcPanel=function(){ const pg=document.getElementById('page-participants'); let el=document.getElementById('c6-grad'); if(X.top!=='cfg'||!pg){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='c6-grad'; el.className='c6-grad notr'; const ref=document.getElementById('pt-add-section'); if(ref&&ref.parentNode) ref.parentNode.insertBefore(el,ref); else pg.appendChild(el); }
+  const all=X.gcAll(), on=new Set(X.gcList()), ce=X.canEdit(), dis=ce?'':'disabled';
+  const rows=all.map(c=>{ const K=X.gcKids(c); const n=K.filter(X.isGradStu).length; const open=!!X.gcOpen[c];
+    return `<div class="c6-row ${on.has(c)?'on':''} ${n>0&&n<K.length?'part':''}" data-cls="${X.esc2(c)}"><label><input type="checkbox" class="c6-cls" value="${X.esc2(c)}" ${on.has(c)?'checked':''} ${dis} onchange="X.gcClsTick(this)"><b>${X.esc(c)}</b></label>`
+     +`<span class="cnt xfine">${K.length?X.T(n+' / '+K.length+' graduating',n+' / '+K.length+' 毕业'):X.T('no child in this event','这个活动没有这班的孩子')}</span>`
+     +(K.length?`<button type="button" class="xbtn sm" onclick="X.gcToggle('${X.esc2(c)}')">${X.T('Pick children','个别孩子')} ▾</button>`:'')+`</div>`
+     +(K.length?`<div class="c6-kids" data-cls="${X.esc2(c)}" style="${open?'':'display:none'}">${K.map(s=>`<label><input type="checkbox" class="c6-kid" value="${X.esc2(s.id)}" ${X.isGradStu(s)?'checked':''} ${dis} onchange="X.gcCount('${X.esc2(c)}');X.gcDirty()">${X.esc(s.name||'?')}${s.nameCn?' <span class="xfine">'+X.esc(s.nameCn)+'</span>':''}</label>`).join('')}</div>`:''); }).join('');
+  el.innerHTML=`<div class="hd"><b>💐 ${X.T('Graduates','毕业生')}</b><span class="xfine">${X.T('Only these children get the Graduate flower column, card and print. Tick a whole class, or open “Pick children” to tick children one by one (e.g. a few in an IN class).','只有这些孩子有毕业献花（名单、卡片、打印）。可以整班勾，也可以按「个别孩子」一个个勾（例如 IN 班只有几个毕业）。')} ${X.gcSaved()?'':X.T('Not saved yet — showing the default (classes with “SR”).','还没存，现在是预设（班名有「SR」的班）。')}</span></div>`
+   +`<div class="ls">${all.length?rows:`<span class="xfine">${X.T('Loading classes…','读取班级中…')}</span>`}</div>`
+   +(ce?`<button class="xbtn sm p" id="c6-gsave" disabled onclick="X.gcSave()">${X.T('Save graduates','保存毕业生')}</button>`:`<span class="xfine">${X.T('MGMT changes this in ⚙ with edit on.','MGMT 在 ⚙ 修改。')}</span>`); };
+{ const rp=renderParticipants; renderParticipants=async function(){ if(!X._gcTried&&X.live){ X._gcTried=true; X.gcLoad().then(ch=>{ if(ch){ try{ renderParticipants(); }catch(e){} } }); } const r=await rp.apply(this,arguments); try{ X.gcPanel(); }catch(err){ console.warn(err); } return r; }; }
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ if(X.top!=='cfg'){ const el=document.getElementById('c6-grad'); if(el) el.remove(); } }catch(err){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c6-nogf{color:#aaa;padding:0 10px}.c6-gcnote{margin:-4px 0 8px}'
+  +'.c6-grad{background:var(--sur,#fff);border:1px solid var(--bdr,#ddd);border-radius:12px;padding:12px 14px;margin:0 0 12px}.c6-grad .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}'
+  +'.c6-grad .ls{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.c6-row{display:flex;align-items:center;gap:10px;border:1px solid var(--bdr,#ddd);border-radius:8px;padding:4px 10px;background:#fff}.c6-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-width:150px}.c6-row .cnt{flex:1}'
+  +'.c6-row.on{background:#E1F5EE;border-color:#9FE1CB;color:#0F6E56}.c6-row.part{background:#FFF8E1;border-color:#F0D58A}.c6-kids{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px 28px}.c6-kids label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bdr,#ddd);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;background:#fff}';
+  document.head.appendChild(st); }
+Object.assign(X.ZH,{'Graduating classes':'毕业班','Graduates':'毕业生'});
+/* load once when the cloud is there, then redraw */
+(async()=>{ try{ if(await X.gcLoad()){ try{ renderParticipants(); }catch(e){} } }catch(err){} })();
+{ const rf=X.edRefresh; if(rf) X.edRefresh=async function(){ await X.gcLoad(); return rf.apply(this,arguments); }; }
+</script>
+<script>
+/* ══ Concert v7 (ANG 09-12-2026): ON tabs = Run sheet | Time slots | Arrange slots | Attendance | WhatsApp.
+   • Time slots (key 'tslots'): "1 · Set the time slots" on top, and under it the whole Students part copied from ⚙ → Students
+     (list lock, counts, 💐 Graduates, ➕ Add Students) — drawn as ⚙ → Students underneath (same rules: MGMT only, list lock),
+     the student list table is hidden (ON → Attendance has it). ⚙ → Students stays as it is (for PRE).
+   • Arrange slots (key 'arrange'): the "Drag each name into its time slot" board only (the old ON → Time slots page, step 2).
+   Internally Arrange slots is still on/slots (so drag, Move to… and redraws work unchanged). ══ */
+X.onStu=false; X.slArr=false;
+{ const i=X.SUBS.on.findIndex(s=>s[0]==='slots'); if(i>=0) X.SUBS.on.splice(i,1,['tslots','Time slots'],['arrange','Arrange slots']); }
+{ const g=X.go; X.go=function(top,sub){
+    if(top==='on'&&sub==='slots'&&X.slArr&&X.top==='on'&&X.sub==='slots') return g.apply(this,arguments);   /* redraw of Arrange slots */
+    if(top==='on'&&(sub==='tslots'||sub==='slots'||sub==='students')){ X.slArr=false; X.onStu=true; const r=g.call(this,'cfg','people'); if(X.top!=='cfg'){ X.onStu=false; } X.drawBars(); return r; }  /* non-MGMT is sent away by the ⚙ gate */
+    if(top==='on'&&sub==='arrange'){ X.onStu=false; X.slArr=true; const r=g.call(this,'on','slots'); X.drawBars(); return r; }
+    if(!(top==='cfg'&&sub==='people'&&X.onStu)) X.onStu=false;   /* a redraw of the same page keeps ON → Time slots */
+    X.slArr=false; return g.apply(this,arguments); }; }
+{ const b=X.drawBars; X.drawBars=function(){ const r=b.apply(this,arguments);
+    const hk=X.onStu?'tslots':(X.slArr&&X.top==='on'&&X.sub==='slots')?'arrange':null; if(!hk) return r;
+    try{ const nav=document.getElementById('x-nav'); if(nav) nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',/^ON$/.test(x.textContent.trim())));
+      const cf=document.getElementById('x-cfg'); if(cf) cf.classList.remove('on');
+      const sub=document.getElementById('x-sub'); if(sub){ sub.innerHTML=X.SUBS.on.map(([k,l])=>`<button class="${k===hk?'on':''}" onclick="X.go('on','${k}')">${l}</button>`).join(''); X.renameTxt&&X.renameTxt(sub); }
+      if(X.onStu) document.body.classList.add('c7-onstu'); }catch(err){ console.warn(err); } return r; }; }
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ document.body.classList.toggle('c7-onstu',!!X.onStu); }catch(err){} return r; }; }
+Object.assign(X.ZH,{'Arrange slots':'排时段'});
+X.GKEY['on/slots']+=' students student add list confirm graduates 学生 加 名单 确认 毕业';
+X.GKEY['on/arrange']='arrange drag time slot move 排时段 拖 时段 移到'; X.PAGENAME['on/arrange']=['Arrange slots','排时段'];
+</script>
+<script>
+/* ══ Concert v7 (ANG 16:04): 💐 Graduates looks and folds like ➕ Add Students — card, Show/Hide (folded by default),
+   search + SRK/ATC chips, one grey row per class (tick = whole class, click row = open children), "N graduating" + Save.
+   Same data and save as v6 (gradClasses: classes / add / remove); filtering only hides rows, never drops a tick. ══ */
+X.gcShow=false; X.gcQ=''; X.gcDept='ALL';
+X.gcDeptOf=function(c){ const s=(window._studentsCache||[]).find(s=>(s.memberships||[]).some(m=>m.classCode===c)); const m=s&&(s.memberships||[]).find(m=>m.classCode===c); return (m&&m.dept)||(/^ATC/i.test(c)?'ATC':'SRK'); };
+X.gcFold=function(){ X.gcShow=!X.gcShow; const b=document.getElementById('c7-gbody'), t=document.getElementById('c7-gtog'); if(b) b.style.display=X.gcShow?'':'none'; if(t) t.textContent=X.gcShow?X.T('Hide','隐藏'):X.T('Show','显示'); };
+X.gcFilter=function(){ const q=(X.gcQ||'').toLowerCase();
+  document.querySelectorAll('#c6-grad .c7-cls').forEach(w=>{ const c=w.dataset.cls; const dOk=X.gcDept==='ALL'||w.dataset.dept===X.gcDept; let any=!q||c.toLowerCase().includes(q);
+    w.querySelectorAll('.c6-kids label').forEach(l=>{ const hit=!q||c.toLowerCase().includes(q)||l.dataset.nm.includes(q); l.style.display=hit?'':'none'; if(hit) any=true; });
+    w.style.display=dOk&&any?'':'none'; if(q&&any&&dOk){ const k=w.querySelector('.c6-kids'); if(k) k.style.display=''; } }); };
+X.gcSetDept=function(d,el){ X.gcDept=d; document.querySelectorAll('#c6-grad .dept-chip').forEach(x=>x.classList.toggle('dept-chip-on',x===el)); X.gcFilter(); };
+X.gcTotal=function(){ const t=document.getElementById('c7-gtot'); if(t) t.textContent=X.T(document.querySelectorAll('#c6-grad input.c6-kid:checked').length+' graduating',document.querySelectorAll('#c6-grad input.c6-kid:checked').length+' 个毕业生'); };
+X.gcCount=function(c){ const row=document.querySelector(`#c6-grad .c6-row[data-cls="${CSS.escape(c)}"]`); if(!row) return; const ks=[...document.querySelectorAll(`#c6-grad .c6-kids[data-cls="${CSS.escape(c)}"] input.c6-kid`)]; const n=ks.filter(k=>k.checked).length; const t=row.querySelector('.cnt'); if(t) t.textContent=ks.length?'('+n+' / '+ks.length+')':X.T('(no child in this event)','（这个活动没有这班的孩子）'); row.classList.toggle('part',n>0&&n<ks.length); row.classList.toggle('on',n>0&&n===ks.length); X.gcTotal(); };
+X.gcPanel=function(){ const pg=document.getElementById('page-participants'); let el=document.getElementById('c6-grad'); if(X.top!=='cfg'||!pg){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='c6-grad'; el.className='card c6-grad c7-grad notr'; el.style.marginBottom='12px'; const ref=document.getElementById('pt-add-section'); if(ref&&ref.parentNode) ref.parentNode.insertBefore(el,ref); else pg.appendChild(el); }
+  const all=X.gcAll(), on=new Set(X.gcList()), ce=X.canEdit(), dis=ce?'':'disabled';
+  const rows=all.map(c=>{ const K=X.gcKids(c); const n=K.filter(X.isGradStu).length; const open=!!X.gcOpen[c]; const d=X.gcDeptOf(c); const col=d==='ATC'?'var(--d-atc)':'var(--d-srk)';
+    return `<div class="c7-cls" data-cls="${X.esc2(c)}" data-dept="${X.esc2(d)}"><div class="c6-row ${n>0&&n===K.length?'on':''} ${n>0&&n<K.length?'part':''}" data-cls="${X.esc2(c)}" onclick="X.gcToggle('${X.esc2(c)}')">`
+     +`<input type="checkbox" class="c6-cls" value="${X.esc2(c)}" ${on.has(c)?'checked':''} ${dis} onclick="event.stopPropagation()" onchange="X.gcClsTick(this)">`
+     +`<span class="nm" style="color:${col}">${X.esc(c)}</span><span class="cnt">${K.length?'('+n+' / '+K.length+')':X.T('(no child in this event)','（这个活动没有这班的孩子）')}</span><span class="ar">▾</span></div>`
+     +`<div class="c6-kids" data-cls="${X.esc2(c)}" style="${open?'':'display:none'}">${K.map(s=>`<label data-nm="${X.esc2(((s.name||'')+' '+(s.nameCn||'')).toLowerCase())}"><input type="checkbox" class="c6-kid" value="${X.esc2(s.id)}" ${X.isGradStu(s)?'checked':''} ${dis} onchange="X.gcCount('${X.esc2(c)}');X.gcDirty()">${X.esc(s.name||'?')}${s.nameCn?' <span class="cn">'+X.esc(s.nameCn)+'</span>':''}</label>`).join('')}</div></div>`; }).join('');
+  const ch=(d,l,st)=>`<span class="dept-chip ${X.gcDept===d?'dept-chip-on':''}" onclick="X.gcSetDept('${d}',this)" ${st?`style="${st}"`:''}>${l}</span>`;
+  el.innerHTML=`<div class="c7-ghd"><strong style="font-size:12px">💐 ${X.T('Graduates','毕业生')}</strong><button class="btn btn-sm" id="c7-gtog" onclick="X.gcFold()">${X.gcShow?X.T('Hide','隐藏'):X.T('Show','显示')}</button></div>`
+   +`<div id="c7-gbody" style="${X.gcShow?'':'display:none'}">`
+   +`<div class="xfine" style="margin-bottom:8px">${X.T('Only these children get the Graduate flower column, card and print. Tick a class = the whole class; click the class row to tick children one by one (e.g. a few in an IN class).','只有这些孩子有毕业献花（名单、卡片、打印）。勾班级 = 整班；点班级那一行，可以一个个勾孩子（例如 IN 班只有几个毕业）。')} ${X.gcSaved()?'':X.T('Not saved yet — showing the default (classes with “SR”).','还没存，现在是预设（班名有「SR」的班）。')}</div>`
+   +`<input type="text" id="c7-gsearch" placeholder="${X.T('Search by name...','搜名字…')}" value="${X.esc2(X.gcQ)}" oninput="X.gcQ=this.value;X.gcFilter()" style="width:100%;margin-bottom:8px;padding:7px 10px;border:1px solid var(--bdr);border-radius:8px;font-size:13px">`
+   +`<div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap">${ch('ALL','All')}${ch('SRK','SRK','border-color:var(--d-srk);color:var(--d-srk)')}${ch('ATC','ATC','border-color:var(--d-atc);color:var(--d-atc)')}</div>`
+   +`<div class="c7-gpick">${all.length?rows:`<div style="padding:12px;text-align:center;color:var(--mut);font-size:11px">${X.T('Loading classes…','读取班级中…')}</div>`}</div>`
+   +`<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between"><span id="c7-gtot" style="font-size:11px;color:var(--mut)"></span>`
+   +(ce?`<button class="btn btn-primary btn-sm" id="c6-gsave" disabled onclick="X.gcSave()">${X.T('Save graduates →','保存毕业生 →')}</button>`:`<span class="xfine">${X.T('MGMT changes this with edit on.','MGMT 在编辑模式修改。')}</span>`)+`</div></div>`;
+  X.gcTotal(); X.gcFilter(); };
+{ const st=document.createElement('style'); st.textContent='.c7-grad{padding:14px 18px}.c7-ghd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}'
+  +'.c7-gpick{max-height:300px;overflow-y:auto;border:1px solid var(--bdr);border-radius:8px;background:#fff}.c7-cls{border-bottom:1px solid var(--bdr)}.c7-cls:last-child{border-bottom:0}'
+  +'.c7-grad .c6-row{display:flex;align-items:center;gap:0;padding:8px 10px;background:var(--sur2);cursor:pointer;border:0;border-radius:0}.c7-grad .c6-row input{width:14px;height:14px;margin:0 8px 0 0;cursor:pointer}'
+  +'.c7-grad .c6-row .nm{font-size:11px;font-weight:600}.c7-grad .c6-row .cnt{flex:0 0 auto;font-size:10px;color:var(--mut);margin-left:6px}.c7-grad .c6-row .ar{margin-left:auto;font-size:10px;color:var(--mut)}'
+  +'.c7-grad .c6-row.on{background:#E1F5EE}.c7-grad .c6-row.part{background:#FFF8E1}'
+  +'.c7-grad .c6-kids{display:block;padding:0 10px 6px}.c7-grad .c6-kids label{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;cursor:pointer;border:0;border-radius:0;background:none}.c7-grad .c6-kids input{width:14px;height:14px}.c7-grad .c6-kids .cn{color:var(--mut);font-size:10px}';
+  document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v7: split the old ON → Time slots page. Step 1 (set the slots) goes on top of ON → Time slots (above the Students part);
+   step 2 (drag) is the Arrange slots page. ══ */
+X.slSplit=function(h){ const k=h.indexOf('<section class="xpanel"><h2>2 · '); return k<0?[h,'']:[h.slice(0,k),h.slice(k)]; };
+{ const ps=X.pSlots; X.pSlots=function(){ const h=ps.apply(this,arguments); const [a,b]=X.slSplit(h); const k=a.indexOf('<section class="xpanel"><h2>1 · ');
+    return (k<0?'':a.slice(0,k))+b.replace(/<h2>2 · /,'<h2>⏰ '); };   /* Arrange slots: page head + drag board */
+  X.pSlotsSet=function(){ const [a]=X.slSplit(ps.apply(this,arguments));
+    return a+`<p class="xfine" style="margin:-4px 0 14px">⏰ ${X.T('To put each child in a slot, use ON → Arrange slots.','把孩子排进时段：到 ON → 排时段。')} <a href="#" onclick="X.go('on','arrange');return false">${X.T('Open Arrange slots →','打开排时段 →')}</a></p>`; }; }
+X.stuSet=function(){ const pg=document.getElementById('page-participants'); let w=document.getElementById('c7-set');
+  if(!X.onStu||X.top!=='cfg'||!pg){ if(w) w.remove(); return; }
+  if(!w){ w=document.createElement('div'); w.id='c7-set'; w.className='notr'; }
+  if(pg.firstElementChild!==w) pg.insertBefore(w,pg.firstElementChild);
+  w.innerHTML=X.pSlotsSet(); };
+{ const sd=X.slDraw; X.slDraw=function(){ if(X.onStu){ try{ X.stuSet(); }catch(err){ console.warn(err); } return; } return sd.apply(this,arguments); }; }
+{ const rp=renderParticipants; renderParticipants=async function(){ const r=await rp.apply(this,arguments); try{ X.stuSet(); }catch(err){ console.warn(err); } return r; }; }
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ if(!X.onStu){ const w=document.getElementById('c7-set'); if(w) w.remove(); } }catch(err){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='body.c7-onstu #pt-list-section{display:none!important}#c7-set .xpanel{margin-bottom:12px}body.c7-onstu #page-participants>.page-title{margin-top:8px}'; document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v7 (ANG 16:27): ON → Attendance follows the clock. On Concert day the slot cards pick the slot that is on now
+   (before the first slot: the first one; after the last: the last one) and switch by themselves when the next slot starts.
+   A teacher can still tap another slot or "Show all"; that holds until the next slot starts, then it follows the clock again. ══ */
+X.slNowId=function(e){ const S=X.sl(e); const L=[...(S.list||[])].sort((a,b)=>a.start.localeCompare(b.start)); if(!L.length) return null; const now=X.nowHM();
+  const on=L.find(s=>now>=s.start&&now<s.end); if(on) return on.id; if(now<L[0].start) return L[0].id; const past=L.filter(s=>s.start<=now); return past.length?past[past.length-1].id:L[0].id; };
+X.slAuto=function(){ if(X._slAutoBusy||X.top!=='on'||X.sub!=='roll') return; const e=X.evt(); if(!e||!X.isEventDay(e)) return; const id=X.slNowId(e); if(!id) return;
+  const k=e.id+'|'+id; if(X._slAutoKey===k) return; X._slAutoKey=k; X.slPick=id;
+  X._slAutoBusy=true; try{ X.slCards(); X.ptFilter(); }finally{ X._slAutoBusy=false; } };
+{ const sc=X.slCards; X.slCards=function(){ const r=sc.apply(this,arguments); try{ if(!X._slAutoBusy) X.slAuto();
+    const h=document.querySelector('#c3-slotcards .c3-sch'); const e=X.evt(); if(h&&e&&X.isEventDay(e)&&!h.querySelector('.c7-auto')) h.insertAdjacentHTML('beforeend',` <span class="c7-auto">🕒 ${X.T('follows the clock','跟着时间自动切换')}</span>`); }catch(err){ console.warn(err); } return r; }; }
+setInterval(()=>{ try{ X.slAuto(); }catch(err){} },15000);
+{ const st=document.createElement('style'); st.textContent='.c7-auto{font-size:11px;font-weight:600;color:#0F6E56;background:#E1F5EE;border-radius:99px;padding:2px 8px;margin-left:6px}'; document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v7 (ANG 16:41): edit WhatsApp text right where it is sent (ON → WhatsApp, also PRE / OFF → WhatsApp).
+   Open a message → ✏️ Edit → change the text → Save. It saves this year's version exactly like ⚙ → WhatsApp does
+   (waCustomEdits[id_version] for the standard messages, content for custom ones), same MGMT rule. ⚙ → WhatsApp stays for A–D. ══ */
+X.waEd=null; X.waDraft={};
+X.waCanEd=()=>X.isMgmt()&&X.live;
+X.waVer=()=>{ try{ return getCurrentWAVersion(); }catch(e){ return 'A'; } };
+X.waDecor=function(){ const sec=document.getElementById('x27-rswa'); if(!sec) return;
+  const hb=sec.querySelector('.xtop button[onclick*="cfg"]'); if(hb) hb.textContent=X.T('See versions A–D → ⚙','看其他版本 A–D → ⚙');
+  const p=sec.querySelector('p.xfine'); if(p&&X.waCanEd()&&!sec.querySelector('.c7-wanote')) p.insertAdjacentHTML('afterend',`<p class="xfine c7-wanote" style="margin:-4px 0 10px">✏️ ${X.T('To change the words, open a message and press Edit. It saves for everyone.','要改字：点开讯息，按「修改」，存了大家都看到新的。')}</p>`);
+  sec.querySelectorAll('details.x27-wa').forEach(d=>{ const tx=d.querySelector('.x27-watext'); if(!tx) return; const id=tx.id.replace(/^x27-wa-/,''); const bar=tx.nextElementSibling; if(!bar||bar.querySelector('.c7-waed')) return;
+    if(!X.waCanEd()) return;
+    if(X.waEd===id){ tx.contentEditable='true'; tx.classList.add('c7-editing'); if(X.waDraft[id]!==undefined) tx.innerText=X.waDraft[id]; tx.oninput=()=>{ X.waDraft[id]=tx.innerText; };
+      bar.innerHTML=`<span class="xfine" style="margin-right:auto">✏️ ${X.T('Editing this year\'s version','正在修改今年的版本')} (${X.waVer()})</span><button class="xbtn sm c7-waed" onclick="X.waCancel('${id}')">${X.T('Cancel','取消')}</button> <button class="xbtn sm p c7-waed" onclick="X.waSaveOn('${id}')">💾 ${X.T('Save','保存')}</button>`; bar.style.display='flex'; bar.style.gap='6px'; bar.style.alignItems='center';
+      if(document.activeElement!==tx) setTimeout(()=>{ try{ tx.focus(); const r=document.createRange(); r.selectNodeContents(tx); r.collapse(false); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); }catch(e){} },0); }
+    else bar.insertAdjacentHTML('afterbegin',`<button class="xbtn sm c7-waed" onclick="X.waEdit('${id}')">✏️ ${X.T('Edit','修改')}</button> `); }); };
+X.waEdit=function(id){ if(!X.waCanEd()) return X.denied?X.denied():null; X.waEd=id; X.waOpen.add(id); delete X.waDraft[id]; X.draw(); };
+X.waCancel=function(id){ X.waEd=null; delete X.waDraft[id]; X.draw(); };
+X.waSaveOn=function(id){ if(!X.waCanEd()) return X.denied?X.denied():null; const tx=document.getElementById('x27-wa-'+id); if(!tx) return; const text=(tx.innerText||tx.textContent||'').replace(/\s+$/,'');
+  const ce=X.canEdit; X.canEdit=()=>true;
+  try{ const c=(D.waCustomTemplates||[]).find(t=>t.id===id);
+    if(c){ c.content=text; saveAll(); }
+    else waAutoSave(id,X.waVer(),{innerText:text,textContent:text});
+  }finally{ X.canEdit=ce; }
+  X.waEd=null; delete X.waDraft[id]; toast(X.T('✓ Message saved','✓ 讯息已保存')); X.draw(); };
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ if(X.sub==='wa') X.waDecor(); else X.waEd=null; }catch(err){ console.warn(err); } return r; }; }
+{ const st=document.createElement('style'); st.textContent='.x27-watext.c7-editing{outline:2px solid #1D9E75;background:#fff;border-radius:8px;min-height:120px;cursor:text}'; document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v7 (ANG 16:50): urgent new WhatsApp message right on the page (ON / PRE / OFF → WhatsApp).
+   ＋ New message → pick who it is for (Parents / Teachers / Vendors / ATC) → name + text → Save. Saved as a custom message
+   (D.waCustomTemplates, same as ⚙ → WhatsApp "+ Add Template"), phase = this page (ON / PRE / OFF) so it shows here at once.
+   Custom messages can be edited (✏️) and deleted (🗑, tap twice) here too. ══ */
+X.waNew=null;
+X.waPh=()=>X.top==='pre'?'PRE':X.top==='off'?'OFF':'ON';
+X.waNewOpen=function(){ if(!X.waCanEd()) return X.denied?X.denied():null; X.waEd=null; X.waNew={tab:(X.top==='off'?'parents':(X.rsWaTab||'parents')),name:'',text:''}; X.draw(); };
+X.waNewClose=function(){ X.waNew=null; X.draw(); };
+X.waNewSave=function(){ if(!X.waCanEd()) return X.denied?X.denied():null; const n=X.waNew; if(!n) return;
+  n.name=(document.getElementById('c7-wn-name')||{}).value||n.name; n.text=(document.getElementById('c7-wn-text')||{}).value||n.text;
+  const name=n.name.trim(), content=n.text.replace(/\s+$/,'');
+  if(!name){ toast(X.T('✕ Give the message a name','✕ 请写讯息名称')); return; } if(!content.trim()){ toast(X.T('✕ Type the message','✕ 请写讯息内容')); return; }
+  D.waCustomTemplates=D.waCustomTemplates||[]; const id=uid('wat'); D.waCustomTemplates.push({id,name,tab:n.tab,phase:X.waPh(),content,createdAt:Date.now()}); saveAll();
+  X.waNew=null; X.rsWaTab=n.tab; X.waOpen.add(id); toast(X.T('✓ New message saved — tap Copy to send','✓ 新讯息已保存，按「复制」就可以发')); X.draw(); };
+X.waDel=function(id){ if(!X.waCanEd()) return X.denied?X.denied():null; if(!X.twice('wadel'+id)){ toast(X.T('Tap 🗑 again to delete this message','再按一次 🗑 删除这则讯息')); return; }
+  D.waCustomTemplates=(D.waCustomTemplates||[]).filter(t=>t.id!==id); saveAll();
+  try{ if(typeof sb!=='undefined'&&sb&&sb.from) sb.from('evt_wa_templates').delete().eq('id',id).eq('system','Concert').then(()=>{},()=>{}); }catch(e){}
+  X.waOpen.delete(id); toast(X.T('🗑 Message deleted','🗑 讯息已删除')); X.draw(); };
+{ const dc=X.waDecor; X.waDecor=function(){ dc.apply(this,arguments); const sec=document.getElementById('x27-rswa'); if(!sec||!X.waCanEd()) return;
+    const top=sec.querySelector('.xtop'); if(top&&!top.querySelector('.c7-wanew')) top.querySelector('button')?.insertAdjacentHTML('beforebegin',`<button class="xbtn sm p c7-wanew" onclick="X.waNewOpen()">＋ ${X.T('New message','新讯息')}</button>`);
+    if(top&&!top.querySelector('.c7-tb')){ top.style.gap='8px'; const bs=top.querySelectorAll('button'); if(bs.length>1){ const w=document.createElement('div'); w.className='c7-tb'; w.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; bs[0].before(w); bs.forEach(b=>w.appendChild(b)); } }
+    const cus=new Set((D.waCustomTemplates||[]).map(t=>t.id));
+    sec.querySelectorAll('details.x27-wa').forEach(d=>{ const tx=d.querySelector('.x27-watext'); if(!tx) return; const id=tx.id.replace(/^x27-wa-/,''); if(!cus.has(id)||X.waEd===id) return; const bar=tx.nextElementSibling; if(!bar||bar.querySelector('.c7-wadel')) return;
+      bar.insertAdjacentHTML('afterbegin',`<button class="xbtn sm c7-wadel" onclick="X.waDel('${id}')">🗑</button> `); const s=d.querySelector('summary .nm'); if(s&&!d.querySelector('.c7-new')) s.insertAdjacentHTML('afterend',` <span class="xtag c7-new">${X.T('added','自订')}</span>`); });
+    if(X.waNew&&!document.getElementById('c7-wn')){ const n=X.waNew; const tabs=X.WA_TABS;
+      const f=document.createElement('div'); f.id='c7-wn'; f.className='c7-wn';
+      f.innerHTML=`<div class="hd">＋ ${X.T('New message','新讯息')} <span class="xfine">${X.T('for '+X.waPh()+' · saved for everyone, shows on this page','放在 '+X.waPh()+' · 存了大家都看到，会出现在这一页')}</span></div>
+        <div class="xfine" style="margin:6px 0 4px">${X.T('Who is it for?','发给谁？')}</div><div class="xroles" style="margin-bottom:8px">${tabs.map(([k,en,zh])=>`<button class="xchip ${n.tab===k?'on':''}" onclick="X.waNew.tab='${k}';document.querySelectorAll('#c7-wn .xchip').forEach(b=>b.classList.toggle('on',b===this))">${X.T(en,zh)}</button>`).join('')}</div>
+        <input id="c7-wn-name" type="text" placeholder="${X.esc2(X.T('Name, e.g. Rain — change of venue','名称，例如：下雨改场地'))}" value="${X.esc2(n.name)}" oninput="X.waNew.name=this.value">
+        <textarea id="c7-wn-text" rows="6" placeholder="${X.esc2(X.T('Type the message…','打讯息内容…'))}" oninput="X.waNew.text=this.value">${X.esc(n.text)}</textarea>
+        <div style="display:flex;gap:6px;justify-content:flex-end"><button class="xbtn sm" onclick="X.waNewClose()">${X.T('Cancel','取消')}</button><button class="xbtn sm p" onclick="X.waNewSave()">💾 ${X.T('Save','保存')}</button></div>`;
+      const after=sec.querySelector('.c7-wanote')||sec.querySelector('p.xfine'); (after||top).after(f); setTimeout(()=>{ const i=document.getElementById(n.name?'c7-wn-text':'c7-wn-name'); if(i&&document.activeElement!==i) i.focus(); },0); } }; }
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ if(X.sub!=='wa') X.waNew=null; }catch(err){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c7-wn{border:2px solid #1D9E75;border-radius:10px;padding:12px 14px;margin:0 0 12px;background:#F4FBF8}.c7-wn .hd{font-weight:700}.c7-wn input,.c7-wn textarea{width:100%;padding:8px 10px;border:1px solid var(--bdr,#ddd);border-radius:8px;font-size:13px;margin-bottom:8px;font-family:inherit;background:#fff}.c7-new{background:#FEF3C7;color:#92400E}'; document.head.appendChild(st); }
+</script>
+<script>
+/* ══ Concert v7 (ANG 17:00): Arrange slots works by CLASS (Concert time slots follow the class), not by child.
+   Each column shows one card per class (name + how many children). Drag the class card, or use "Move to…", and the whole
+   class (the children of that class in that column) moves together. Same data as before (slots.of[participantId]). ══ */
+X.clsOf=p=>{ const s=X.stu()[p.studentId]; return (s&&s.memberships?X.cls(s):'')||'—'; };
+X.slMoveCls=function(cls,from,to){ const e=X.evt(); if(!e) return; const S=X.sl(e); const ids=X.pts().filter(p=>X.clsOf(p)===cls&&((from==='')?!S.list.some(x=>x.id===S.of[p.id]):S.of[p.id]===from)).map(p=>p.id); if(!ids.length) return;
+  const t=S.list.find(x=>x.id===to); X.slPut(M=>{ ids.forEach(id=>{ if(to) M.of[id]=to; else delete M.of[id]; }); },cls+' ('+ids.length+') → '+(t?X.slTxt(t):X.T('no time slot','没有时段'))); };
+X.pArrange=function(){ const e=X.evt(); const S=X.sl(e); const pts=X.pts(); const q=(X.slQ||'').trim().toLowerCase();
+  const slotOf=p=>S.list.some(x=>x.id===S.of[p.id])?S.of[p.id]:'';
+  const group=sid=>{ const m={}; pts.filter(p=>slotOf(p)===sid).forEach(p=>{ const c=X.clsOf(p); (m[c]=m[c]||[]).push(p); }); return Object.keys(m).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(c=>({c,n:m[c].length})); };
+  const card=(sid,g)=>`<div class="c3-kid c7-clsc ${q&&g.c.toLowerCase().includes(q)?'hit':''}" data-cls="${X.esc2(g.c)}" data-from="${sid}"><span class="c3-grip" title="${X.esc2(X.T('Drag the class into a time slot','把班级拖进时段'))}">⠿</span><div class="nm"><b>${X.esc(g.c)}</b><div class="xfine">${g.n} ${X.T('children','个孩子')}</div></div>
+     <select onchange="if(this.value!=='-')X.slMoveCls('${X.esc2(g.c)}','${sid}',this.value)"><option value="-">${X.T('Move to…','移到…')}</option>${sid?`<option value="">${X.T('No time slot yet','还没排时段')}</option>`:''}${S.list.map(x=>`<option value="${x.id}" ${sid===x.id?'disabled':''}>${X.slTxt(x)}</option>`).join('')}</select></div>`;
+  const col=(sid,t,sub)=>{ const G=group(sid).filter(g=>!q||g.c.toLowerCase().includes(q)||sid!==''); const n=pts.filter(p=>slotOf(p)===sid).length;
+    return `<div class="c3-col" data-slot="${sid}"><div class="c3-ch"><b>${t}</b><span class="xtag">${n}</span></div><div class="xfine" style="margin-bottom:6px">${sub}</div>${G.map(g=>card(sid,g)).join('')||`<p class="xfine">${sid===''?(q?X.T('No class matches.','没有符合的班级。'):X.T('Every class has a time slot.','每一班都有时段了。')):X.T('No class yet.','还没有班级。')}</p>`}</div>`; };
+  const noneN=group('').length;
+  return `<section class="xpanel"><h2>⏰ ${X.T('Put each class into its time slot','把班级排进时段')}</h2><p class="xfine" style="margin:-6px 0 8px">${X.T('Concert time slots follow the class. Drag a class card (mouse: anywhere on the card; finger: hold ⠿) into a time slot, or use “Move to…”. The whole class moves together. Drag back to “No time slot yet” to take it out.','音乐会的时段跟着班级走。把班级卡拖进时段（滑鼠：按住卡片任何地方；手机：按住 ⠿），或用「移到…」，整班一起移。拖回「还没排时段」就是拿出来。')}</p>
+    <div class="c3-tools"><input type="search" id="c3-q" placeholder="${X.esc2(X.T('Find a class…','找班级…'))}" value="${X.esc2(X.slQ||'')}" oninput="X.slQ=this.value;X.slDraw(true)"><span class="xfine">${noneN?X.T(noneN+' class(es) not in a slot yet',noneN+' 班还没排时段'):(S.list.length&&pts.length?'✓ '+X.T('Every class has a time slot','每一班都有时段了'):'')}</span></div>
+    ${!S.list.length?`<div class="c3-scnote">⏰ ${X.T('No time slots yet — set them in ON → Time slots.','还没有时段：请到 ON → 时段 设定。')} <a href="#" onclick="X.go('on','tslots');return false">${X.T('Open Time slots →','打开时段 →')}</a></div>`:''}
+    ${!pts.length?`<div class="xempty">${X.T('No students in this event yet. Add them in ON → Time slots (Students part).','这个活动还没有学生。请到 ON → 时段（学生部分）加入。')}</div>`:''}
+    <div class="c3-grid" id="c3-grid">${col('',X.T('No time slot yet','还没排时段'),X.T('drag a class into a slot','把班级拖进时段'))}${S.list.map(x=>col(x.id,X.slTxt(x),X.T('drag here','拖到这里'))).join('')}</div></section>`; };
+{ const ps=X.pSlots; X.pSlots=function(){ const h=ps.apply(this,arguments); if(!X.slArr) return h; const k=h.indexOf('<section'); return (k<0?h:h.slice(0,k))+X.pArrange(); }; }
+/* class drag (mouse anywhere on the card, finger only on ⠿) */
+X.clsDrag=null;
+X.clsDragMove=function(ev){ const g=X.clsDrag; if(!g) return;
+  if(!g.on){ if(Math.hypot(ev.clientX-g.x0,ev.clientY-g.y0)<6) return; g.on=true; g.row.classList.add('dragging'); g.ghost=document.createElement('div'); g.ghost.className='c3-ghost'; g.ghost.textContent=g.cls+' ('+g.n+')'; document.body.appendChild(g.ghost); }
+  ev.preventDefault(); g.ghost.style.left=(ev.clientX+12)+'px'; g.ghost.style.top=(ev.clientY+12)+'px';
+  document.querySelectorAll('#c3-grid .c3-col.drop-ok').forEach(c=>c.classList.remove('drop-ok')); const c=X.slColAt(ev.clientX,ev.clientY); if(c&&c.dataset.slot!==g.from) c.classList.add('drop-ok');
+  const H=window.innerHeight; if(ev.clientY<60) window.scrollBy(0,-18); else if(ev.clientY>H-60) window.scrollBy(0,18); };
+X.clsDragEnd=function(ev){ const g=X.clsDrag; X.clsDrag=null; document.removeEventListener('pointermove',X.clsDragMove); document.removeEventListener('pointerup',X.clsDragEnd); document.removeEventListener('pointercancel',X.clsDragEnd);
+  if(!g||!g.on) return; g.row.classList.remove('dragging'); if(g.ghost) g.ghost.remove(); document.querySelectorAll('#c3-grid .c3-col.drop-ok').forEach(c=>c.classList.remove('drop-ok'));
+  if(ev.type==='pointercancel') return; const c=X.slColAt(ev.clientX,ev.clientY); if(!c||c.dataset.slot===g.from) return; X.slMoveCls(g.cls,g.from,c.dataset.slot); };
+document.addEventListener('pointerdown',ev=>{ if(!(X.top==='on'&&X.sub==='slots'&&X.slArr)||ev.button>0) return; const row=ev.target.closest&&ev.target.closest('#c3-grid .c7-clsc'); if(!row) return;
+  const onGrip=!!ev.target.closest('.c3-grip'); if(ev.pointerType!=='mouse'&&!onGrip) return; if(!onGrip&&ev.target.closest('input,select,a,button')) return;
+  X.clsDrag={cls:row.dataset.cls,from:row.dataset.from,n:(row.querySelector('.xfine')||{}).textContent||'',row,x0:ev.clientX,y0:ev.clientY,on:false}; X.clsDrag.n=X.clsDrag.n.split(' ')[0]; if(onGrip) ev.preventDefault();
+  document.addEventListener('pointermove',X.clsDragMove,{passive:false}); document.addEventListener('pointerup',X.clsDragEnd); document.addEventListener('pointercancel',X.clsDragEnd); });
+{ const st=document.createElement('style'); st.textContent='.c7-clsc .nm b{font-size:14px}'; document.head.appendChild(st); }
+</script>
 </body>
 </html>
