@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v9</title>
+<title>Event System — Concert v10</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1432,7 +1432,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v9';
+const APP_VERSION='v10';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -5579,7 +5579,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v9'; X.cfg.shirts=false; document.title='Event System — Concert v9';
+X.cfg.name='Concert'; X.cfg.ver='v10'; X.cfg.shirts=false; document.title='Event System — Concert v10';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -6267,31 +6267,24 @@ X.flSet=function(pid,v){ if(!X.flCan()) return; X.edPut(pid,{fl:v}); };
 X.stageSet=function(pid,on){ if(!X.isGradPid(pid)) return; if(!X.edCan('gf')){ toast(X.T('To change: ON → Attendance or ⚙ → Students','要改：ON → 出席 或 ⚙ → 学生')); X.edCols(); return; } X.edPut(pid,{gf:on?'on':''}); };
 X.flNums=function(){ const e=X.evt(); if(!e) return null; const gp=X.pts().filter(p=>X.isGradStu(X.stu()[p.studentId])); const R=p=>X.edRec(e,p.id);
   const by=v=>gp.filter(p=>(R(p).fl||'')===v); return {gp, n:gp.length, with:by('with'), later:by('later'), got:by('got'), wait:by(''), stage:gp.filter(p=>R(p).gf==='on')}; };
-X.flLine=function(c){ if(!c) return ''; return X.T('Here <b>'+(c.with.length+c.got.length)+'</b> · Coming later <b>'+c.later.length+'</b> · Not here yet '+c.wait.length+' · Parent on stage '+c.stage.length,
-  '已到 <b>'+(c.with.length+c.got.length)+'</b> · 迟点带来 <b>'+c.later.length+'</b> · 还没到 '+c.wait.length+' · 家长上台 '+c.stage.length); };
+X.flLine=function(c){ if(!c) return ''; return X.T('Parent on stage <b>'+c.stage.length+'</b> · Not ticked '+(c.n-c.stage.length),'家长上台 <b>'+c.stage.length+'</b> · 没勾上台 '+(c.n-c.stage.length)); };
 /* the list cell: flower state + on-stage tick (children not ticked for flowers keep "—") */
 { const ec=X.edCols; X.edCols=function(){ const r=ec.apply(this,arguments); try{ const e=X.evt(); document.querySelectorAll('#pt-list button[onclick*="\',\'gf\')"]').forEach(b=>{ const m=(b.getAttribute('onclick')||'').match(/edCycle\('([^']+)','gf'\)/); if(!m) return; const pid=m[1]; const rc=X.edRec(e,pid);
       const sp=document.createElement('span'); sp.className='c9-gf';
-      sp.innerHTML=`<button type="button" class="x27-pill c9-fl fl-${rc.fl||'q'}" onclick="X.flCycle('${pid}')" title="${X.esc2(X.T('Tap to change','点一下切换'))}">${X.esc(X.flLabel(rc.fl))}</button><label class="c9-stg"><input type="checkbox" ${rc.gf==='on'?'checked':''} ${X.edCan('gf')?'':'disabled'} onchange="X.stageSet('${pid}',this.checked)"> ${X.T('On stage','上台')}</label>`;
+      sp.innerHTML=`<label class="c9-stg"><input type="checkbox" ${rc.gf==='on'?'checked':''} ${X.edCan('gf')?'':'disabled'} onchange="X.stageSet('${pid}',this.checked)"> ${X.T('On stage','上台')}</label>`;
       b.replaceWith(sp); }); }catch(err){ console.warn(err); } return r; }; }
 /* the 💐 card on ON → Attendance */
 { const eu=X.edUI; X.edUI=function(){ const r=eu.apply(this,arguments); try{ const card=document.querySelector('.x27-mcard[onclick="X.edPickCard(\'gf\')"]'); const c=X.flNums(); if(card&&c){ const m=card.querySelector('.m'); if(m) m.innerHTML=X.flLine(c); } const nt=document.querySelector('#x27-ed .c6-gcnote'); if(nt) nt.textContent=nt.textContent.replace(/^Graduating classes: /,'Whole classes ticked: ').replace(/^毕业班：/,'整班勾选：'); }catch(err){} return r; }; }
 { const ep=X.edPanel; X.edPanel=function(k,s){ if(k!=='gf') return ep.apply(this,arguments); const c=X.flNums(); const S=X.stu(); if(!c) return '';
   const nm=p=>{ const st=S[p.studentId]||{}; return {n:st.name||'?',cl:X.cls(st)}; }; const srt=L=>L.slice().sort((a,b)=>nm(a).cl.localeCompare(nm(b).cl,'en',{numeric:true})||nm(a).n.localeCompare(nm(b).n));
-  const can=X.flCan(); const R=p=>X.edRec(s.e||X.evt(),p.id);
-  const line=(p,right)=>{ const a=nm(p); return `<div class="r"><b>${X.esc(a.n)}</b><small>${X.esc(a.cl)}</small>${R(p).gf==='on'?`<small class="c9-onst">🎤 ${X.T('on stage','上台')}</small>`:''}<span class="act">${right||''}</span></div>`; };
-  const grp=(t,L,btn)=>L.length?`<div class="c9-flh">${t} · ${L.length}</div><div class="x27-edlist">${srt(L).map(p=>line(p,btn?btn(p):'')).join('')}</div>`:'';
-  const b=(p,v,t)=>can?`<button class="xbtn sm" onclick="X.flSet('${p.id}','${v}')">${t}</button>`:'';
+  const R=p=>X.edRec(s.e||X.evt(),p.id); const line=p=>{ const a=nm(p); return `<div class="r"><b>${X.esc(a.n)}</b><small>${X.esc(a.cl)}</small><span class="act">${R(p).gf==='on'?`<small class="c9-onst">🎤 ${X.T('on stage','上台')}</small>`:''}</span></div>`; };
   return `<h3>💐 ${X.T('Graduate flower','毕业献花')} · ${c.n}</h3><div class="x27-cnts"><span>${X.flLine(c)}</span></div>`
-   +(c.n?grp('🕒 '+X.T('Coming later — still waiting','迟点带来 · 还在等'),c.later,p=>b(p,'got','✅ '+X.T('Received','收到了')))
-     +grp('⏳ '+X.T('Not here yet','还没到'),c.wait,p=>b(p,'with','💐 '+X.T('With child','跟孩子到'))+b(p,'later','🕒 '+X.T('Later','迟点')))
-     +grp('✅ '+X.T('Flower here','花已到'),c.with.concat(c.got))
-     :`<div class="xfine">${X.T('No child ticked yet. Tick them in ON → Time slots → 2 · Graduate flower.','还没勾孩子。到 ON → 时段 → 2 · 毕业献花 勾。')}</div>`)
-   +`<div class="xfine" style="margin-top:8px">${X.T('The list below shows only these children. Tap the card again to show everyone.','下面名单只列这些孩子。再点一次卡片显示全部。')}</div>`; }; }
+   +(c.n?`<div class="x27-edlist">${srt(c.gp).map(line).join('')}</div>`:`<div class="xfine">${X.T('No child ticked yet. Tick them in ON → Time slots → 2 · Graduate flower.','还没勾孩子。到 ON → 时段 → 2 · 毕业献花 勾。')}</div>`)
+   +`<div class="xfine" style="margin-top:8px">${X.T('Parents bring their own flowers and go on stage with their child for a photo. The list below shows only these children. Tap the card again to show everyone.','家长自备花束，亲自上台跟孩子合影。下面名单只列这些孩子，再点一次卡片显示全部。')}</div>`; }; }
 /* Time slots → box 2: the same numbers on top */
 { const s2=X.c9S2; X.c9S2=function(){ const r=s2.apply(this,arguments); try{ const bd=document.querySelector('#c9-s2 .c9-s2b'); if(bd){ let d=bd.querySelector('.c9-flsum'); if(!d){ d=document.createElement('div'); d.className='c9-flsum'; bd.prepend(d); }
-    const c=X.flNums(); d.innerHTML=c?`<b>💐 ${X.T(c.n+' children give flowers','送花 '+c.n+' 个孩子')}</b> · ${X.flLine(c)}<div class="xfine">${X.T('On the day, mark each flower in ON → Attendance (came with child / coming later / received).','当天在 ON → 出席 记每束花：跟孩子到 / 迟点带来 / 已收。')}</div>`:''; } }catch(err){} return r; }; }
-{ const st=document.createElement('style'); st.textContent='.c9-gf{display:inline-grid;grid-template-columns:175px auto;gap:10px;align-items:center;white-space:nowrap}.c9-gf .c9-fl{width:100%;justify-content:flex-start;text-align:left;box-sizing:border-box}.c9-stg{font-size:12px;display:inline-flex;gap:3px;align-items:center;cursor:pointer}'
+    const c=X.flNums(); d.innerHTML=c?`<b>💐 ${X.T(c.n+' children give flowers','送花 '+c.n+' 个孩子')}</b> · ${X.flLine(c)}<div class="xfine">${X.T('Parents bring their own flowers and go on stage for a photo. Tick "On stage" in ON → Attendance.','家长自备花束上台合影。在 ON → 出席 勾「上台」。')}</div>`:''; } }catch(err){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-gf{display:inline-flex;gap:10px;align-items:center;white-space:nowrap}.c9-gf .c9-fl{width:100%;justify-content:flex-start;text-align:left;box-sizing:border-box}.c9-stg{font-size:12px;display:inline-flex;gap:3px;align-items:center;cursor:pointer}'
   +'.x27-pill.c9-fl.fl-q{background:#FFF8E1;color:#854F0B}.x27-pill.c9-fl.fl-with{background:#E1F5EE;color:#0F6E56}.x27-pill.c9-fl.fl-later{background:#FDECEA;color:#A33A2B}.x27-pill.c9-fl.fl-got{background:#E6F0FB;color:#1F5B99}'
   +'.c9-flh{font-weight:700;font-size:13px;margin:10px 0 4px}.c9-onst{color:#6a4fb3}.c9-flsum{background:#F6F3FB;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px}'; document.head.appendChild(st); }
 try{ X.c9S2(); }catch(e){}
@@ -6299,6 +6292,373 @@ try{ X.c9S2(); }catch(e){}
 X.songOpen=true; X.songFold=function(){};
 X.songBar=function(){ document.body.classList.remove('c9-songhide'); const b=document.getElementById('c9-songtog'); if(b) b.remove(); };
 try{ X.songBar(); }catch(e){}
+
+/* ══ Concert v9 (ANG 11 Dec, plan C): less typing for "Joining".
+   1. Each child's Joining cell = three buttons ✓ Joining / ✗ Not joining / ? No reply (one tap, no cycling).
+   2. A bar above the list: counts, a "✓ whole class" button per class (only turns that class's "no reply" children into Joining;
+      "not joining" answers are never overwritten), and after the deadline "No reply N → all Joining / all Not joining" (asks first).
+   Same data as before: eday.cf = 'joining' | 'not_joining' | '' (no reply). Shown on ON → Attendance and ⚙ → Students. ══ */
+X.cfSet=function(pid,v){ if(!X.edCan('cf')){ toast(X.T('To change: ON → Attendance or ⚙ → Students','要改：ON → 出席 或 ⚙ → 学生')); return; } const r=X.edRec(X.evt(),pid); if((r.cf||'')===v) return; X.edPut(pid,{cf:v}); };
+X.cfBulk=async function(pids,v){ const e=X.evt(); if(!e||!pids.length) return; if(!X.edCan('cf')){ toast(X.T('To change: ON → Attendance or ⚙ → Students','要改：ON → 出席 或 ⚙ → 学生')); return; }
+  const out=await X.kvMutate('eday',{},val=>{ const m=val[e.id]=val[e.id]||{}; pids.forEach(pid=>{ const r=Object.assign({},m[pid]||{}); if(v) r.cf=v; else delete r.cf; if(Object.keys(r).length) m[pid]=r; else delete m[pid]; }); });
+  if(out){ D.eday=out; X.edCols(); X.edUI(); X.ptFilter(); toast(X.T('✓ '+pids.length+' children updated','✓ 已改 '+pids.length+' 个孩子')); } };
+X.cfSeg=function(pid,cur){ const can=X.edCan('cf'); const b=(v,ic,en,zh)=>`<button type="button" class="c9-cfb cf-${v||'q'} ${(cur||'')===v?'on':''}" ${can?'':'disabled'} onclick="X.cfSet('${pid}','${v}')" title="${X.esc2(X.T(en,zh))}">${ic}</button>`;
+  return `<span class="c9-cfseg">${b('joining','✓','Joining','参加')}${b('not_joining','✗','Not joining','不参加')}${b('','?','No reply','未回复')}</span>`; };
+X.cfState=function(){ const e=X.evt(); if(!e) return null; const S=X.stu(); const P=X.pts(); const R=p=>X.edRec(e,p.id).cf||'';
+  const byCls={}; P.forEach(p=>{ const c=X.cls(S[p.studentId]||{})||'?'; (byCls[c]=byCls[c]||[]).push(p); });
+  return {P,byCls,yes:P.filter(p=>R(p)==='joining'),no:P.filter(p=>R(p)==='not_joining'),q:P.filter(p=>!R(p)),R}; };
+X.cfClass=function(c){ const s=X.cfState(); if(!s) return; const L=(s.byCls[c]||[]).filter(p=>!s.R(p)); X.cfBulk(L.map(p=>p.id),'joining'); };
+X.cfRest=async function(v){ const s=X.cfState(); if(!s||!s.q.length) return; const lbl=v==='joining'?X.T('Joining','参加'):X.T('Not joining','不参加');
+  const ok=await X.dlg(`<h3>${X.T('Set all '+s.q.length+' "no reply" children to '+lbl+'?','把 '+s.q.length+' 个「未回复」的孩子全部设成「'+lbl+'」？')}</h3><p class="sub">${X.T('Use this after the reply deadline. Children who already answered are not changed.','截止后才用。已经回复的孩子不会被改。')}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Set all','全部设成')} ${lbl}</button></div>`);
+  if(!ok) return; X.cfBulk(s.q.map(p=>p.id),v); };
+X.cfBar=function(){ const on=(X.top==='on'&&X.sub==='roll')||(X.top==='cfg'&&X.sub==='people'&&!X.onStu); let bar=document.getElementById('c9-cfbar'); const s=on&&X.cfState();
+  if(!on||!s||!s.P.length){ if(bar) bar.remove(); return; } const sb=document.getElementById('x27-ptsearch'); if(!sb) return;
+  if(!bar){ bar=document.createElement('div'); bar.id='c9-cfbar'; bar.className='c9-cfbar notr'; } if(bar.previousElementSibling!==sb) sb.after(bar);
+  const can=X.edCan('cf'); const cls=Object.keys(s.byCls).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  const chips=cls.map(c=>{ const L=s.byCls[c]; const q=L.filter(p=>!s.R(p)).length; return `<button type="button" class="c9-cfcls ${q?'':'done'}" ${can&&q?'':'disabled'} onclick="X.cfClass('${X.esc2(c).replace(/'/g,"\\'")}')" title="${X.esc2(X.T('Turn this class\'s no-reply children into Joining','把这班「未回复」的孩子设成参加'))}">✓ ${X.esc(c)} <small>${q?X.T(q+' no reply',q+' 未回复'):X.T('all replied','都回复了')}</small></button>`; }).join('');
+  bar.innerHTML=`<div class="c9-cfh"><b>${X.T('Joining replies','参加回复')}</b> <span class="cf-joining">✓ ${s.yes.length}</span> <span class="cf-not_joining">✗ ${s.no.length}</span> <span class="cf-q">? ${s.q.length}</span>
+    ${can&&s.q.length?`<span style="flex:1"></span><span class="xfine">${X.T('After the deadline, the '+s.q.length+' no-reply:','截止后，'+s.q.length+' 个未回复：')}</span><button type="button" class="xbtn sm" onclick="X.cfRest('joining')">${X.T('All → Joining','全部 → 参加')}</button><button type="button" class="xbtn sm" onclick="X.cfRest('not_joining')">${X.T('All → Not joining','全部 → 不参加')}</button>`:''}</div>
+    ${can?`<div class="c9-cfcl"><span class="xfine">${X.T('Whole class joining (no-reply children only):','全班参加（只改未回复的）：')}</span>${chips}</div>`:''}`; };
+{ const ec=X.edCols; X.edCols=function(){ const r=ec.apply(this,arguments); try{ const e=X.evt();
+    document.querySelectorAll('#pt-list button[onclick*="\',\'cf\')"]').forEach(b=>{ const m=(b.getAttribute('onclick')||'').match(/edCycle\('([^']+)','cf'\)/); if(!m) return; const sp=document.createElement('span'); sp.innerHTML=X.cfSeg(m[1],X.edRec(e,m[1]).cf||''); b.replaceWith(sp.firstChild); });
+    X.cfBar(); }catch(err){ console.warn(err); } return r; }; }
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); try{ X.cfBar(); }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-cfseg{display:inline-flex;border:1px solid #d8d8d8;border-radius:99px;overflow:hidden;white-space:nowrap}.c9-cfb{border:0;background:#fff;padding:3px 9px;font-size:12px;font-weight:700;color:#999;cursor:pointer;border-left:1px solid #e4e4e4}.c9-cfb:first-child{border-left:0}.c9-cfb:disabled{cursor:default;opacity:.6}'
+  +'.c9-cfb.on.cf-joining{background:#E1F5EE;color:#0F6E56}.c9-cfb.on.cf-not_joining{background:#FDECEA;color:#A33A2B}.c9-cfb.on.cf-q{background:#FFF8E1;color:#854F0B}'
+  +'.c9-cfbar{background:#F7F5EF;border:1px solid #ECE7DA;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13px}.c9-cfh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.c9-cfh .cf-joining{color:#0F6E56;font-weight:700}.c9-cfh .cf-not_joining{color:#A33A2B;font-weight:700}.c9-cfh .cf-q{color:#854F0B;font-weight:700}'
+  +'.c9-cfcl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.c9-cfcls{border:1px solid #cfe6dc;background:#fff;color:#0F6E56;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}.c9-cfcls small{font-weight:500;color:#854F0B;margin-left:3px}.c9-cfcls.done{color:#999;border-color:#e4e4e4;cursor:default}.c9-cfcls.done small{color:#999}'; document.head.appendChild(st); }
+try{ X.cfBar(); }catch(e){}
+
+/* ══ Concert v9 (ANG 11 Dec 11:26): Joining starts as "Joining" for everyone.
+   A child with no answer saved counts as Joining. "No reply" is now saved on purpose as cf = 'no_reply' (tap ?).
+   Readers keep seeing the old values: X.edMap turns a missing cf into 'joining' and 'no_reply' into '' (no reply).
+   The per-class "whole class joining" chips are dropped (nothing to fill any more); the "no reply → all" buttons stay. ══ */
+{ const em=X.edMap; X.edMap=function(e){ const M=em.apply(this,arguments); if(!M||typeof M!=='object'||!e) return M; const out=Object.assign({},M);
+    (D.participants||[]).forEach(p=>{ if(p.eventId!==e.id) return; const r=Object.assign({},out[p.id]||{}); if(!r.cf) r.cf='joining'; else if(r.cf==='no_reply') delete r.cf; out[p.id]=r; });
+    return out; }; }
+{ const ep=X.edPut; X.edPut=function(pid,patch){ if(patch&&'cf' in patch&&!patch.cf) patch=Object.assign({},patch,{cf:'no_reply'}); return ep.call(this,pid,patch); }; }
+{ const cb=X.cfBulk; X.cfBulk=function(pids,v){ return cb.call(this,pids,v||'no_reply'); }; }
+{ const bar=X.cfBar; X.cfBar=function(){ const r=bar.apply(this,arguments); const cl=document.querySelector('#c9-cfbar .c9-cfcl'); if(cl) cl.remove(); return r; }; }
+try{ X.edCols(); X.edUI&&X.edUI(); }catch(e){}
+
+/* ══ Concert v9 (ANG 11 Dec 11:43): Graduate flower ticks
+   1. save by themselves: a tick (class or child) is saved about half a second later; no Save button.
+   2. belong to one event: kv 'gradClasses' = {ev:{<eventId>:{classes,add,remove,by,at}}}. A new Concert starts empty.
+      (v10 fix: the old one-for-all shape {classes,add,remove,…} WAS live (v6–v9) and holds real ticks, so it is read as the
+       open Concert's list; the first save moves it into ev[<eventId>] and keeps a copy under 'legacy'.) ══ */
+X.gcPick=v=>{ const e=X.evt(); if(!e||!v) return null; if(v.ev){ const r=v.ev[e.id]; return r&&Array.isArray(r.classes)?r:null; }
+  return Array.isArray(v.classes)?{classes:v.classes,add:v.add||[],remove:v.remove||[],by:v.by||'',at:v.at||0}:null; };
+X.gcLoad=async function(){ if(!X.live) return false; try{ const v=await X.kvRead('gradClasses'); const nv=X.gcPick(v); const e=X.evt(); X._gcEvt=e&&e.id;
+    if(JSON.stringify(nv)!==JSON.stringify(D.gradClasses||null)){ D.gradClasses=nv; return true; } }catch(err){ console.warn(err); } return false; };
+X._gcQ=Promise.resolve();
+X.gcSave=function(){ X._gcQ=X._gcQ.then(()=>X.gcSave1()).catch(err=>console.warn(err)); return X._gcQ; };
+X.gcSave1=async function(){ const e=X.evt(); if(!e) return; if(!X.canEdit()) return X.denied(); const box=document.getElementById('c6-grad'); if(!box) return;
+  const L=[...box.querySelectorAll('input.c6-cls:checked')].map(b=>b.value); const Ls=new Set(L);
+  const old=D.gradClasses||{}; const add=new Set(old.add||[]), rem=new Set(old.remove||[]);
+  box.querySelectorAll('input.c6-kid').forEach(b=>{ const sid=b.value; add.delete(sid); rem.delete(sid); const s=X.stu()[sid]; const byCls=!!(s&&(s.memberships||[]).some(m=>Ls.has(m.classCode))); if(b.checked&&!byCls) add.add(sid); if(!b.checked&&byCls) rem.add(sid); });
+  const out=await X.kvMutate('gradClasses',{ev:{}},v=>{ const val=(v&&v.ev)?v:((v&&Array.isArray(v.classes))?{ev:{},legacy:v}:{ev:{}}); val.ev[e.id]={classes:L,add:[...add],remove:[...rem],by:X.me||'',at:Date.now()}; return val; });
+  if(out){ D.gradClasses=out.ev[e.id]; X._gcEvt=e.id; const t=document.getElementById('c9-gcsaved'); if(t){ t.textContent='✓ '+X.T('Saved','已自动保存'); t.classList.add('on'); clearTimeout(X._gcT); X._gcT=setTimeout(()=>t.classList.remove('on'),1800); }
+    try{ X.edCols(); X.edUI&&X.edUI(); X.c9S2&&X.c9S2(); }catch(err){} } };
+/* auto-save: any tick inside the Graduate flower list */
+document.addEventListener('change',ev=>{ const t=ev.target; if(!t||!t.closest||!t.closest('#c6-grad')||!t.matches('input.c6-cls,input.c6-kid')) return;
+  clearTimeout(X._gcAuto); X._gcAuto=setTimeout(()=>{ X.gcSave(); },450); },true);
+/* the Save button goes; a small "saved" note sits where it was */
+{ const gp=X.gcPanel; X.gcPanel=function(){ const r=gp.apply(this,arguments); try{ const b=document.getElementById('c6-gsave'); if(b&&!document.getElementById('c9-gcsaved')){ const s=document.createElement('span'); s.id='c9-gcsaved'; s.className='c9-gcsaved xfine'; s.textContent=X.T('Ticks save by themselves','勾了就自动保存'); b.after(s); } }catch(err){} return r; }; }
+/* another event chosen → load its own ticks */
+{ const rp=renderParticipants; renderParticipants=async function(){ const e=X.evt(); if(e&&X.live&&X._gcEvt!==e.id){ X._gcEvt=e.id; D.gradClasses=null; await X.gcLoad(); } return rp.apply(this,arguments); }; }
+{ const st=document.createElement('style'); st.textContent='#c6-gsave{display:none!important}.c9-gcsaved{color:#888}.c9-gcsaved.on{color:#0F6E56;font-weight:700}'; document.head.appendChild(st); }
+(async()=>{ try{ if(await X.gcLoad()){ try{ renderParticipants(); }catch(e){} } }catch(err){} })();
+
+/* ══ Concert v9 (ANG 11 Dec 11:50, plan A): ATC Crew = a hand-typed list, with its own roll call.
+   kv 'crew' = {ev:{<eventId>:[{id,name,job,at,rmk}]}} — at = arrival "HH:MM" (ticked on Concert day) or "✓" (ticked after the day).
+   ON → Time slots: box "3 · 🎽 ATC Crew" (type name / job / phone, saves by itself).
+   ON → Attendance: "🎽 ATC Crew roll call" under the student list (same rule as students: tick on Concert day and after).
+   Print "Crew list" uses this list. Every change is saved per person, so two MGMT typing at once do not wipe each other. ══ */
+X.crewL=()=>{ const e=X.evt(); return (e&&D.crew&&D.crew.ev&&D.crew.ev[e.id])||[]; };
+X.crewLoad=async function(){ if(!X.live) return false; try{ const v=await X.kvRead('crew'); const nv=v&&v.ev?v:{ev:{}}; if(JSON.stringify(nv)!==JSON.stringify(D.crew||null)){ D.crew=nv; return true; } }catch(err){ console.warn(err); } return false; };
+X._crewQ=Promise.resolve();
+X.crewMut=function(fn){ const e=X.evt(); if(!e) return Promise.resolve(); X._crewQ=X._crewQ.then(async()=>{ const out=await X.kvMutate('crew',{ev:{}},v=>{ const val=(v&&v.ev)?v:{ev:{}}; const L=val.ev[e.id]=val.ev[e.id]||[]; fn(L); return val; }); if(out) D.crew=out; return out; }).catch(err=>console.warn(err)); return X._crewQ; };
+X.crewCanType=()=>X.canEdit();
+X.crewAdd=async function(){ if(!X.crewCanType()) return X.denied(); const id='cr'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); await X.crewMut(L=>{ L.push({id,name:'',job:''}); }); X.crewBox(); const i=document.querySelector(`#c9-s3 [data-crew="${id}"] input[data-f="name"]`); if(i) i.focus(); };
+X.crewDel=async function(id){ if(!X.crewCanType()) return X.denied(); const c=X.crewL().find(x=>x.id===id); if(c&&(c.name||c.job)){ const ok=await X.dlg(`<h3>${X.T('Remove '+X.esc(c.name||'this crew')+'?','删除 '+X.esc(c.name||'这个 Crew')+'？')}</h3><div class="btns"><button class="xbtn" data-v="null">${X.T('Keep','保留')}</button><button class="xbtn p" data-v="ok">${X.T('Remove','删除')}</button></div>`); if(!ok) return; }
+  await X.crewMut(L=>{ const i=L.findIndex(x=>x.id===id); if(i>=0) L.splice(i,1); }); X.crewBox(); X.crewRoll(); };
+X._crewT={};
+X.crewType=function(inp){ const row=inp.closest('[data-crew]'); if(!row) return; const id=row.dataset.crew, f=inp.dataset.f, val=inp.value.slice(0,80);
+  const loc=X.crewL().find(x=>x.id===id); if(loc) loc[f]=val; const k=id+f; clearTimeout(X._crewT[k]);
+  X._crewT[k]=setTimeout(async()=>{ await X.crewMut(L=>{ const c=L.find(x=>x.id===id); if(c) c[f]=val; }); const n=document.getElementById('c9-crewn'); if(n){ n.textContent=X.crewCountTxt()+' · ✓ '+X.T('Saved','已自动保存'); } },500); };
+X.crewCountTxt=()=>{ const n=X.crewL().filter(c=>(c.name||'').trim()).length; return X.T(n+' crew',n+' 个 Crew'); };
+X.crewBox=function(){ const on=X.onStu&&X.top==='cfg'; let box=document.getElementById('c9-s3'); if(!on){ if(box) box.remove(); return; }
+  const after=document.getElementById('c9-s2')||document.getElementById('c7-set'); if(!after) return;
+  if(!box){ box=document.createElement('section'); box.id='c9-s3'; box.className='xpanel notr'; } if(box.previousElementSibling!==after) after.after(box);
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){ const n=document.getElementById('c9-crewn'); if(n) n.textContent=X.crewCountTxt(); return; }
+  const can=X.crewCanType(); const L=X.crewL(); const ph=(en,zh)=>X.esc2(X.T(en,zh));
+  box.innerHTML=`<h2>3 · 🎽 ATC Crew</h2><p class="xfine" style="margin:0 0 8px">${X.T('ATC helpers are not in the student list. Type each name and job here. Roll call is in ON → Attendance; the Crew list print uses this list.','ATC 来帮忙的人不放进学生名单。在这里打名字和岗位。点名在 ON → 出席；Crew 名单打印也用这份。')}</p>
+   <div class="c9-crewrows">${L.map(c=>`<div class="c9-crewrow" data-crew="${c.id}"><input data-f="name" value="${X.esc2(c.name||'')}" placeholder="${ph('Name','名字')}" ${can?'':'readonly'} oninput="X.crewType(this)"><input data-f="job" value="${X.esc2(c.job||'')}" placeholder="${ph('Job, e.g. backstage','岗位（例如 后台、带队）')}" ${can?'':'readonly'} oninput="X.crewType(this)">${can?`<button type="button" class="xbtn sm" onclick="X.crewDel('${c.id}')">${X.T('Remove','删除')}</button>`:''}</div>`).join('')||`<p class="xfine">${X.T('No crew yet.','还没有 Crew。')}</p>`}</div>
+   ${can?`<button type="button" class="xbtn sm p" style="margin-top:6px" onclick="X.crewAdd()">＋ ${X.T('Add a crew','加一个 Crew')}</button>`:''}<span class="xfine" id="c9-crewn" style="margin-left:10px">${X.crewCountTxt()}${can?' · '+X.T('saves as you type','打字就自动保存'):''}</span>`; };
+/* roll call on ON → Attendance */
+X.crewTick=async function(id,cb){ const e=X.evt(); if(!X.rollOpen(e)){ cb.checked=!cb.checked; toast(X.T('Roll call opens on Concert itself ('+fmtDate(X.ad(e))+').','音乐会当天（'+fmtDate(X.ad(e))+'）才能点名。')); return; }
+  const c=X.crewL().find(x=>x.id===id); if(!c) return;
+  if(!cb.checked&&c.at){ const ok=await X.dlg(`<h3>${X.T('Untick '+X.esc(c.name||'')+'?','取消 '+X.esc(c.name||'')+' 的点名？')}</h3><div class="btns"><button class="xbtn" data-v="null">${X.T('Keep','保留')}</button><button class="xbtn p" data-v="ok">${X.T('Untick','取消')}</button></div>`); if(!ok){ cb.checked=true; return; } }
+  const at=cb.checked?(X.isEventDay(e)?X.nowHM():'✓'):''; await X.crewMut(L=>{ const x=L.find(y=>y.id===id); if(x){ if(at) x.at=at; else delete x.at; } }); X.crewRoll(); };
+X.crewRmk=async function(id,inp){ const v=inp.value.trim().slice(0,200); const c=X.crewL().find(x=>x.id===id); if(c&&(c.rmk||'')===v) return; await X.crewMut(L=>{ const x=L.find(y=>y.id===id); if(x){ if(v) x.rmk=v; else delete x.rmk; } }); toast(X.T('✓ Remark saved','✓ 备注已存')); };
+X.crewRoll=function(){ const on=X.top==='on'&&X.sub==='roll'; let box=document.getElementById('c9-crewroll'); const sec=document.getElementById('pt-list-section');
+  if(!on||!sec){ if(box) box.remove(); return; } const e=X.evt(); const L=X.crewL().filter(c=>(c.name||'').trim());
+  if(!box){ box=document.createElement('div'); box.id='c9-crewroll'; box.className='notr'; } if(box.previousElementSibling!==sec) sec.after(box);
+  if(box.contains(document.activeElement)&&document.activeElement.classList.contains('x27-rmk')) return;
+  const open=X.rollOpen(e); const here=L.filter(c=>c.at).length; const th=(t,al)=>`<th style="padding:6px 8px;text-align:${al||'left'}">${t}</th>`;
+  box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px"><strong style="font-size:12px">🎽 ${X.T('ATC Crew','ATC Crew')}（${L.length}）</strong><span class="xfine">${X.T(here+' / '+L.length+' here',here+' / '+L.length+' 到了')}</span></div>
+   ${L.length?`<div style="overflow-x:auto" class="${open?'':'x27-notday'}"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#2d2d2d;color:#fff">${th('#')}${th(X.T('Name','名字'))}${th(X.T('Job','岗位'))}${th(X.T('Attended (Concert)','出席（音乐会当天）'),'center')}${th(X.T('Remark','备注'))}</tr></thead>
+     <tbody>${L.map((c,i)=>`<tr style="border-bottom:1px solid var(--bdr)"><td style="padding:5px 8px;color:var(--mut)">${i+1}</td><td style="padding:5px 8px"><strong>${X.esc(c.name)}</strong></td><td style="padding:5px 8px"><span style="color:var(--mut);font-weight:600;font-size:10px">${X.esc(c.job||'')}</span></td>
+       <td style="padding:5px 8px;text-align:center"><input type="checkbox" ${c.at?'checked':''} ${open?'':'disabled'} onchange="X.crewTick('${c.id}',this)" style="width:16px;height:16px;cursor:pointer">${c.at?`<span class="x27-arrx x27-arrt">${X.esc(c.at)}</span>`:''}</td>
+       <td style="padding:5px 8px"><input type="text" class="x27-rmk notr" value="${X.esc2(c.rmk||'')}" placeholder="—" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onchange="X.crewRmk('${c.id}',this)"></td></tr>`).join('')}</tbody></table></div>`
+   :`<p class="xfine">${X.T('No crew yet. Type them in ON → Time slots → 3 · ATC Crew.','还没有 Crew。到 ON → 时段 → 3 · ATC Crew 打名字。')}</p>`}
+   ${L.length&&!open?`<p class="xfine" style="margin-top:6px">${X.T('Roll call opens on Concert itself.','音乐会当天才能点名，之前只能看。')}</p>`:''}`; };
+/* hooks */
+{ const s2=X.c9S2; X.c9S2=function(){ const r=s2.apply(this,arguments); try{ X.crewBox(); }catch(err){ console.warn(err); } return r; }; }
+{ const rp=renderParticipants; renderParticipants=async function(){ const e=X.evt(); if(e&&X.live&&(!D.crew||X._crewEvt!==e.id)){ X._crewEvt=e.id; await X.crewLoad(); } const r=await rp.apply(this,arguments); try{ X.crewBox(); X.crewRoll(); }catch(err){ console.warn(err); } return r; }; }
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); try{ X.crewBox(); X.crewRoll(); }catch(e){} return r; }; }
+{ const rf=X.edRefresh; if(rf) X.edRefresh=async function(){ const ch=await X.crewLoad(); const r=await rf.apply(this,arguments); if(ch){ try{ X.crewBox(); X.crewRoll(); }catch(e){} } return r; }; }
+/* print: Crew list from the typed list */
+if(X.P&&X.P.crew){ X.P.crew.desc='ATC Crew typed in ON → Time slots.'; X.P.crew.check=()=>X.crewL().some(c=>(c.name||'').trim())?{}:{miss:'No ATC Crew yet (ON → Time slots → 3)'};
+  X.P.crew.run=()=>{ const L=X.crewL().filter(c=>(c.name||'').trim()); return X.pg('Crew list', L.length+' crew', X.table(['#','Name','Job','Arrived','Remark'], L.map((c,i)=>`<tr><td class="n">${i+1}</td><td>${X.esc(c.name)}</td><td>${X.esc(c.job||'')}</td><td>${X.esc(c.at||'')}</td><td>${X.esc(c.rmk||'')}</td></tr>`))); }; }
+Object.assign(X.ZH,{'ATC Crew typed in ON → Time slots.':'ON → 时段 打的 ATC Crew。','No ATC Crew yet (ON → Time slots → 3)':'还没有 ATC Crew（ON → 时段 → 3）'});
+{ const st=document.createElement('style'); st.textContent='.c9-crewrow{display:flex;gap:8px;margin:6px 0}.c9-crewrow input{flex:2;padding:8px;border:1px solid #ccc;border-radius:8px;font:inherit;min-width:0}'
+  +'.c9-crewcnt{font-size:13px;font-weight:600;color:#0F6E56;margin-left:8px}.c9-crewtb{width:100%;border-collapse:collapse;font-size:13px}.c9-crewtb th{text-align:left;background:#2b2b2b;color:#fff;padding:6px 8px;font-weight:600}.c9-crewtb td{padding:6px 8px;border-bottom:1px solid #eee}.c9-crewtb tr.here td{background:#F1FAF6}'
+  +'@media(max-width:640px){.c9-crewrow{flex-wrap:wrap}.c9-crewrow input{flex:1 1 45%}}'; document.head.appendChild(st); }
+(async()=>{ try{ if(await X.crewLoad()){ X.crewBox(); X.crewRoll(); } }catch(err){} })();
+
+/* ══ Concert v9 (ANG 11 Dec 12:04 → 14:12): OFF · 🏆🎓 Trophies & certificates. The school keeps the trophies (and graduate certificates)
+   and gives them to the children later. Plan A (14:12): ONE row per child listing everything they collect — their trophies
+   (ON → Attendance → Trophy column) + 🎓 Graduate certificate if the child is a graduate (same graduate list as 💐 Graduate flower).
+   ONE status per child: Not given / Given (everything handed over together).
+   Data: eday[event][participant].tg = 'given' (missing = not given yet). The 12:04 per-trophy .trs is no longer used. ══ */
+X.SUBS.off=X.SUBS.off.filter(s=>s[0]!=='trophy'); X.SUBS.off.splice(1,0,['trophy','Trophies & certs']);
+Object.assign(X.ZH,{'Trophies & certs':'奖杯和证书'});
+X.PAGENAME['off/trophy']=['Trophies & certs','奖杯和证书']; X.EDITS['off/trophy']=[]; X.GKEY['off/trophy']='trophy trophies certificate cert graduate give given print 奖杯 证书 毕业 发放 给 没给 打印';
+X.TRS={out:['Not given','没给学生','#b26b00','#FFF3CD'],given:['Given to child','已给学生','#1d7a4f','#DDF3E6']}; X.TRK=['out','given'];
+X.CERT='Graduate certificate'; X.certTxt=()=>X.T('Graduate certificate','毕业证书');
+X.trsSort=X.trsSort||'name'; X.trsF=X.trsF||'all'; X._trSel=X._trSel||new Set();
+X.trsKids=function(){ const e=X.evt(); if(!e) return []; const S=X.stu(); const out=[];
+  X.pts().forEach(p=>{ const r=X.edRec(e,p.id); const st=S[p.studentId]||{}; const tro=X.troOf(r); const cert=X.isGradPid(p.id); if(!tro.length&&!cert) return;
+    out.push({k:p.id,pid:p.id,p,name:st.name||'?',cn:st.nameCn||'',cls:X.cls(S[p.studentId]),tro,cert,s:r.tg==='given'?'given':'out'}); });
+  return out.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true,sensitivity:'base'})); };
+X.trsItems=r=>r.tro.map(t=>'🏆 '+t).concat(r.cert?['🎓 '+X.certTxt()]:[]);
+/* rows to show: by name = one per child; by trophy = grouped by item (trophy list order, certificate last), a child shows under each of his items */
+X.trsRows=function(){ const K=X.trsKids(); if(X.trsSort!=='tro') return K.map(r=>Object.assign({g:''},r));
+  const ti=t=>{ const i=X.TROPHY_LIST.indexOf(t); return i<0?999:i; }; const G={};
+  K.forEach(r=>{ r.tro.forEach(t=>{ (G[t]=G[t]||[]).push(r); }); if(r.cert) (G[X.CERT]=G[X.CERT]||[]).push(r); });
+  return Object.keys(G).sort((a,b)=>(a===X.CERT)-(b===X.CERT)||ti(a)-ti(b)||a.localeCompare(b,'en',{numeric:true})).flatMap(g=>G[g].map(r=>Object.assign({},r,{g}))); };
+X.trsShown=()=>X.trsRows().filter(r=>X.trsF==='all'||r.s===X.trsF);
+X.trsCan=()=>X.live&&X.isMgmt();
+X.pTro=function(){ const K=X.trsKids(); const n=k=>K.filter(r=>r.s===k).length; const L=X.trsShown(); const kidsShown=[...new Set(L.map(r=>r.k))];
+  X._trSel.forEach(k=>{ if(!kidsShown.includes(k)) X._trSel.delete(k); }); const sel=kidsShown.filter(k=>X._trSel.has(k)); const can=X.trsCan();
+  const nT=K.reduce((a,r)=>a+r.tro.length,0), nC=K.filter(r=>r.cert).length;
+  const chip=(on,js,txt)=>`<button type="button" class="xchip ${on?'on':''}" onclick="${js}">${txt}</button>`;
+  const seg=r=>`<div class="c9-trseg">${X.TRK.map(k=>`<button type="button" class="${r.s===k?'on':''}" style="${r.s===k?`background:${X.TRS[k][3]};color:${X.TRS[k][2]};border-color:${X.TRS[k][2]}`:''}" ${can?'':'disabled'} onclick="X.trsSet([this.closest('tr').dataset.k],'${k}')">${X.T(...X.TRS[k].slice(0,2))}</button>`).join('')}</div>`;
+  const items=r=>r.tro.map(t=>`<span class="c9-trc">🏆 ${X.esc(t)}</span>`).join('')+(r.cert?`<span class="c9-trc c9-cert">🎓 ${X.esc(X.certTxt())}</span>`:'');
+  let lastG=null, i=0; const rows=L.map(r=>{ let gh=''; if(X.trsSort==='tro'&&r.g!==lastG){ lastG=r.g; i=0; const c=L.filter(x=>x.g===r.g).length; gh=`<tr class="c9-trgh ${r.g===X.CERT?'c':''}"><td colspan="6">${r.g===X.CERT?'🎓 '+X.esc(X.certTxt()):'🏆 '+X.esc(r.g)} <span class="xfine">· ${c}</span></td></tr>`; } i++;
+    return gh+`<tr data-k="${X.esc2(r.k)}"><td><input type="checkbox" class="c9-trck" ${X._trSel.has(r.k)?'checked':''} onchange="X.trsPick(this)"></td><td class="xfine">${i}</td><td><strong>${X.esc(r.name)}</strong>${r.cn?` <span class="xfine">${X.esc(r.cn)}</span>`:''}</td><td class="xfine">${X.esc(r.cls)}</td><td><div class="c9-tritems">${items(r)}</div></td><td>${seg(r)}</td></tr>`; }).join('');
+  const allOn=kidsShown.length&&sel.length===kidsShown.length;
+  return X.head('03','OFF',X.T('Trophies & certificates: given to the children?','奖杯和证书：给学生了没？'),X.evtLine())
+   +`<p class="xfine notr" style="margin:-6px 0 12px">${X.T('One row per child, with everything the child collects: trophies (ON → Attendance → Trophy column) and 🎓 Graduate certificate for graduates (same list as 💐 Graduate flower). Trophies and certificates are handed over together, so tap Given once per child.','每个孩子一行，列出他要拿的全部东西：奖杯（来自 ON → 出席 → 奖杯栏）＋毕业生的 🎓 毕业证书（跟 💐 毕业献花同一份毕业生名单）。奖杯和证书一起拿，所以每个孩子点一次「已给学生」就好。')}</p>`
+   +`<div class="xstats">${X.box(K.length,X.T('Children','要拿东西的孩子'),X.T(nT+' trophies · '+nC+' certificates',nT+' 个奖杯 · '+nC+' 张证书'))}${X.boxGo(X.box(n('out'),X.T('Not given','没给学生')+' →',X.T('still to give','还要给'),1),"X.trsFilter('out')")}${X.boxGo(X.box(n('given'),X.T('Given to child','已给学生')+' →',X.T('done','完成')),"X.trsFilter('given')")}</div>`
+   +`<section class="xpanel notr" id="c9-trs">
+      <div class="c9-trbar"><span class="xfine">${X.T('Sort','排序')}</span>${chip(X.trsSort==='name',"X.trsBy('name')",X.T('By student name','按学生名字'))}${chip(X.trsSort==='tro',"X.trsBy('tro')",X.T('By award','按奖项'))}
+        <span class="xfine" style="margin-left:10px">${X.T('Show','显示')}</span>${chip(X.trsF==='all',"X.trsFilter('all')",X.T('All','全部')+' '+K.length)}${X.TRK.map(k=>chip(X.trsF===k,`X.trsFilter('${k}')`,X.T(...X.TRS[k].slice(0,2))+' '+n(k))).join('')}</div>
+      <div class="c9-trbar c9-trprint"><button type="button" class="xbtn p" id="c9-trprint" onclick="X.trsPrint()" ${L.length?'':'disabled'}>🖨 ${sel.length?X.T('Print the '+sel.length+' ticked','打印勾选的 '+sel.length+' 个孩子'):X.T('Print this list ('+kidsShown.length+')','打印这份名单（'+kidsShown.length+' 个孩子）')}</button>
+        <span class="xfine">${X.T('Follows the sort and Show above. Tick children to print only those.','照上面的排序和显示打印；勾了几个孩子就只印那几个。')}</span><span style="flex:1"></span>
+        ${can?`<button type="button" class="xbtn sm" onclick="X.trsBulk('given')" ${sel.length?'':'disabled'}>${X.T('Ticked → Given','勾选的 → 已给学生')}</button><button type="button" class="xbtn sm" onclick="X.trsBulk('out')" ${sel.length?'':'disabled'}>${X.T('Ticked → Not given','勾选的 → 没给学生')}</button>`:''}</div>
+      ${L.length?`<div style="overflow-x:auto"><table class="c9-trt"><thead><tr><th><input type="checkbox" id="c9-trall" ${allOn?'checked':''} onchange="X.trsAll(this.checked)" title="${X.esc2(X.T('Tick all shown','全选显示的'))}"></th><th>#</th><th>${X.T('Name','名字')}</th><th>${X.T('Class','班级')}</th><th>${X.T('To collect','要拿的东西')}</th><th>${X.T('Status','状态')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        :`<p class="xfine">${K.length?X.T('Nothing in this filter.','这个筛选没有资料。'):X.T('No trophy or graduate yet. Pick trophies in ON → Attendance → Trophy column; graduates in ON → Time slots → 2 · Graduate flower.','还没有奖杯或毕业生。奖杯在 ON → 出席 → 奖杯栏选；毕业生在 ON → 时段 → 2 · 毕业献花 勾。')}</p>`}
+      ${can?'':`<p class="xfine" style="margin-top:8px">${X.T('View only.','只能看。')}</p>`}
+    </section>`; };
+X.trsRedraw=function(){ const y=window.scrollY; X.draw(); window.scrollTo(0,y); };
+X.trsBy=k=>{ X.trsSort=k; X.trsRedraw(); };
+X.trsFilter=k=>{ X.trsF=k; X._trSel.clear(); X.trsRedraw(); };
+X.trsPick=el=>{ const k=el.closest('tr').dataset.k; if(el.checked) X._trSel.add(k); else X._trSel.delete(k); X.trsRedraw(); };
+X.trsAll=on=>{ X._trSel.clear(); if(on) X.trsShown().forEach(r=>X._trSel.add(r.k)); X.trsRedraw(); };
+X._trsQ=Promise.resolve();
+X.trsSet=function(pids,st){ if(!X.trsCan()) return X.denied(); const e=X.evt(); if(!e||!pids.length) return; const U=[...new Set(pids)];
+  X._trsQ=X._trsQ.then(async()=>{ const out=await X.kvMutate('eday',{},v=>{ const m=v[e.id]=v[e.id]||{};
+      U.forEach(pid=>{ const r=m[pid]=Object.assign({},m[pid]||{}); if(st==='given') r.tg='given'; else delete r.tg; if(!Object.keys(r).length) delete m[pid]; }); });
+    if(out){ D.eday=out; toast(X.T('✓ Saved','✓ 已存')+(U.length>1?' · '+U.length:'')); } if(X.top==='off'&&X.sub==='trophy') X.trsRedraw(); }).catch(err=>console.warn(err));
+  return X._trsQ; };
+X.trsBulk=async function(st){ const P=[...new Set(X.trsShown().filter(r=>X._trSel.has(r.k)).map(r=>r.k))]; if(!P.length) return;
+  const ok=await X.dlg(`<h3>${X.T('Mark '+P.length+' children?','把 '+P.length+' 个孩子标成：')}</h3><p class="sub">${X.T(...X.TRS[st].slice(0,2))}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Mark','确定')}</button></div>`);
+  if(!ok) return; await X.trsSet(P,st); X._trSel.clear(); X.trsRedraw(); };
+X.trsDoc=function(L){ const S=X.stu(); const by=X.trsSort==='tro'; const fl=X.trsF==='all'?'':' · '+X.TRS[X.trsF][0];
+  const it=r=>r.tro.map(t=>'🏆 '+X.esc(t)).concat(r.cert?['🎓 '+X.CERT]:[]).join('<br>');
+  const row=(r,i)=>`<tr><td class="n">${i+1}</td><td>${X.nm(S,r.p)}</td><td>${X.esc(r.cls)}</td><td>${it(r)}</td><td>${X.esc(X.TRS[r.s][0])}</td><td class="box"></td><td></td></tr>`;
+  const heads=['#','Student','Class','To collect','Status','✓','Signature / date']; const nk=new Set(L.map(r=>r.k)).size;
+  if(!by) return X.pg('Trophy & certificate list · by student name', nk+' children'+fl, X.table(heads,L.map(row)));
+  const g=[]; L.forEach(r=>{ const last=g[g.length-1]; if(last&&last[0]===r.g) last[1].push(r); else g.push([r.g,[r]]); });
+  return X.pg('Trophy & certificate list · by award', nk+' children'+fl, g.map(([t,R])=>`<div style="font-weight:700;margin:10px 0 4px">${t===X.CERT?'🎓 '+X.CERT:'🏆 '+X.esc(t)} · ${R.length}</div>`+X.table(heads,R.map(row))).join('')); };
+X.trsPrint=async function(){ await loadStudents(); const L=X.trsShown(); const sel=L.filter(r=>X._trSel.has(r.k)); const P=sel.length?sel:L; if(!P.length) return; triggerPrint(X.trsDoc(P)); };
+/* also in OFF → Print */
+X.P.troBack={id:'troback',name:'Trophy & certificate list',desc:'Every child who collects a trophy or a graduate certificate, by student name, with a tick box and signature line.',tabs:['off'],
+  check:()=>X.trsKids().length?{}:{miss:'No trophy or graduate yet'},run:()=>{ const s=X.trsSort, f=X.trsF; X.trsSort='name'; X.trsF='all'; const h=X.trsDoc(X.trsRows()); X.trsSort=s; X.trsF=f; return h; }};
+if(!X.cfg.prints.includes(X.P.troBack)) X.cfg.prints.push(X.P.troBack);
+Object.assign(X.ZH,{'Trophy & certificate list':'奖杯和证书名单','Every child who collects a trophy or a graduate certificate, by student name, with a tick box and signature line.':'要拿奖杯或毕业证书的每个孩子，按学生名字排，有打勾格和签名栏。','No trophy or graduate yet':'还没有奖杯或毕业生'});
+{ const d=X.draw; X.draw=function(){ const el=document.getElementById('page-x'); if(el&&el.classList.contains('active')&&X.top==='off'&&X.sub==='trophy'&&X.evt()){ el.innerHTML=X.pTro(); X.after(); return; } return d.apply(this,arguments); }; }
+{ const g=X.go; X.go=function(top,sub){ const r=g.apply(this,arguments); if(top==='off'&&sub==='trophy'){ Promise.all([(_studentsCache||[]).length?null:loadStudents(),X.gcLoad?X.gcLoad():null]).then(()=>{ if(X.top==='off'&&X.sub==='trophy') X.draw(); }).catch(()=>{}); } return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-trbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.c9-trprint{padding:8px 0;border-top:1px solid var(--xbd,#e5e5e5);border-bottom:1px solid var(--xbd,#e5e5e5)}'
+  +'.c9-trt{width:100%;border-collapse:collapse;font-size:12px}.c9-trt th{background:#2d2d2d;color:#fff;text-align:left;padding:6px 8px;font-weight:700}.c9-trt td{padding:5px 8px;border-bottom:1px solid var(--xbd,#eee);vertical-align:middle}'
+  +'.c9-trgh td{background:#FFF8E1;font-weight:700;padding:7px 8px}.c9-trgh.c td{background:#EAF2FC}.c9-tritems{display:flex;flex-wrap:wrap;gap:4px}.c9-cert{background:#E3EEFB!important}.c9-trseg{display:inline-flex;border-radius:7px;overflow:hidden;border:1px solid var(--xbd,#ddd)}.c9-trseg button{border:0;border-right:1px solid var(--xbd,#ddd);background:#fff;padding:4px 9px;font-size:11px;font-weight:600;color:#888;cursor:pointer;white-space:nowrap}.c9-trseg button:last-child{border-right:0}.c9-trseg button.on{font-weight:800}.c9-trseg button:disabled{cursor:default}'
+  +'@media(max-width:600px){.c9-trseg button{padding:4px 6px;font-size:10px}.c9-trt td,.c9-trt th{padding:4px 5px}}'; document.head.appendChild(st); }
+
+/* ══ Concert v9 (ANG 11 Dec 12:23): ATC Crew is in ON → Arrange slots too.
+   12:30: all ATC Crew arrive at the same time, so the whole crew is ONE card in the slot board (like a class): drag it, or "Move to…".
+   Saved in kv 'crew'.slot[eventId] = time slot id (missing = no time slot yet). The slot shows in the Crew roll call and the Crew list print. ══ */
+X.crewGSlot=()=>{ const e=X.evt(); const S=X.sl(e); const v=e&&D.crew&&D.crew.slot?D.crew.slot[e.id]:''; return S.list.some(x=>x.id===v)?v:''; };
+X.crewSlotOf=()=>X.crewGSlot();
+X.crewCanMove=()=>X.live&&X.isMgmt();
+/* all ATC Crew arrive together → one card for the whole crew, moved like a class */
+X.crewMove=async function(id,to){ if(!X.crewCanMove()) return X.denied(); const e=X.evt(); if(!e) return; const S=X.sl(e); const t=S.list.find(x=>x.id===to);
+  X._crewQ=X._crewQ.then(async()=>{ const out=await X.kvMutate('crew',{ev:{}},v=>{ const val=(v&&v.ev)?v:{ev:{}}; val.slot=val.slot||{}; if(to) val.slot[e.id]=to; else delete val.slot[e.id]; return val; }); if(out) D.crew=out; }).catch(err=>console.warn(err)); await X._crewQ;
+  toast('🎽 ATC Crew → '+(t?X.slTxt(t):X.T('no time slot','没有时段'))); X.slDraw(); };
+X.crewCard=function(L,sid,hit){ const S=X.sl(X.evt()); const can=X.crewCanMove();
+  return `<div class="c3-kid c9-crewc${hit?' hit':''}" data-crew="ALL" data-from="${sid}"><span class="c3-grip" title="${X.esc2(X.T('Drag the crew into a time slot','把 Crew 拖进时段'))}">⠿</span><div class="nm"><b>🎽 ATC Crew</b><div class="xfine">${X.T(L.length+' people · arrive together',L.length+' 个人 · 一起到')}</div></div>
+   ${can?`<select onchange="if(this.value!=='-')X.crewMove('ALL',this.value)"><option value="-">${X.T('Move to…','移到…')}</option>${sid?`<option value="">${X.T('No time slot yet','还没排时段')}</option>`:''}${S.list.map(x=>`<option value="${x.id}" ${sid===x.id?'disabled':''}>${X.slTxt(x)}</option>`).join('')}</select>`:''}</div>`; };
+{ const pa=X.pArrange; X.pArrange=function(){ const h=pa.apply(this,arguments); const L=X.crewL().filter(c=>(c.name||'').trim()); if(!L.length) return h;
+    const q=(X.slQ||'').trim().toLowerCase(); const hit=!!q&&('atc crew '+L.map(c=>(c.name||'')+' '+(c.job||'')).join(' ')).toLowerCase().includes(q);
+    const t=document.createElement('template'); t.innerHTML=h; const sid=X.crewGSlot();
+    const col=t.content.querySelector(`#c3-grid .c3-col[data-slot="${sid}"]`); if(col){ if(sid===''){ const p=col.querySelector(':scope > p.xfine'); if(p) p.remove(); }
+      col.insertAdjacentHTML('beforeend',X.crewCard(L,sid,hit)); const tg=col.querySelector('.c3-ch .xtag'); if(tg) tg.textContent=(+tg.textContent||0)+L.length; }
+    const tools=t.content.querySelector('.c3-tools .xfine'); if(tools&&!sid) tools.textContent=(tools.textContent?tools.textContent+' · ':'')+X.T('ATC Crew not in a slot yet','ATC Crew 还没排时段');
+    return t.innerHTML; }; }
+/* crew drag (mouse anywhere on the card, finger only on ⠿) */
+X.crewDrag=null;
+X.crewDragMove=function(ev){ const g=X.crewDrag; if(!g) return;
+  if(!g.on){ if(Math.hypot(ev.clientX-g.x0,ev.clientY-g.y0)<6) return; g.on=true; g.row.classList.add('dragging'); g.ghost=document.createElement('div'); g.ghost.className='c3-ghost'; g.ghost.textContent='🎽 ATC Crew'; document.body.appendChild(g.ghost); }
+  ev.preventDefault(); g.ghost.style.left=(ev.clientX+12)+'px'; g.ghost.style.top=(ev.clientY+12)+'px';
+  document.querySelectorAll('#c3-grid .c3-col.drop-ok').forEach(c=>c.classList.remove('drop-ok')); const c=X.slColAt(ev.clientX,ev.clientY); if(c&&c.dataset.slot!==g.from) c.classList.add('drop-ok');
+  const H=window.innerHeight; if(ev.clientY<60) window.scrollBy(0,-18); else if(ev.clientY>H-60) window.scrollBy(0,18); };
+X.crewDragEnd=function(ev){ const g=X.crewDrag; X.crewDrag=null; document.removeEventListener('pointermove',X.crewDragMove); document.removeEventListener('pointerup',X.crewDragEnd); document.removeEventListener('pointercancel',X.crewDragEnd);
+  if(!g||!g.on) return; g.row.classList.remove('dragging'); if(g.ghost) g.ghost.remove(); document.querySelectorAll('#c3-grid .c3-col.drop-ok').forEach(c=>c.classList.remove('drop-ok'));
+  if(ev.type==='pointercancel') return; const c=X.slColAt(ev.clientX,ev.clientY); if(!c||c.dataset.slot===g.from) return; X.crewMove(g.id,c.dataset.slot); };
+document.addEventListener('pointerdown',ev=>{ if(!(X.top==='on'&&X.sub==='slots'&&X.slArr)||ev.button>0||!X.crewCanMove()) return; const row=ev.target.closest&&ev.target.closest('#c3-grid .c9-crewc'); if(!row) return;
+  const onGrip=!!ev.target.closest('.c3-grip'); if(ev.pointerType!=='mouse'&&!onGrip) return; if(!onGrip&&ev.target.closest('input,select,a,button')) return;
+  X.crewDrag={id:'ALL',from:row.dataset.from,name:'ATC Crew',row,x0:ev.clientX,y0:ev.clientY,on:false}; if(onGrip) ev.preventDefault();
+  document.addEventListener('pointermove',X.crewDragMove,{passive:false}); document.addEventListener('pointerup',X.crewDragEnd); document.addEventListener('pointercancel',X.crewDragEnd); });
+/* show the slot in the Crew roll call (under the job) and in the Crew list print */
+X.crewSlotTxt=()=>{ const S=X.sl(X.evt()); const t=S.list.find(x=>x.id===X.crewGSlot()); return t?X.slTxt(t):''; };
+{ const cr=X.crewRoll; X.crewRoll=function(){ const r=cr.apply(this,arguments); try{ const box=document.getElementById('c9-crewroll'); if(box){ box.querySelectorAll('tbody tr').forEach(tr=>{ const cb=tr.querySelector('input[type=checkbox]'); const m=cb&&(cb.getAttribute('onchange')||'').match(/crewTick\('([^']+)'/); if(!m) return; const c=X.crewL().find(x=>x.id===m[1]); const td=tr.children[2]; if(!c||!td||td.querySelector('.c9-crslot')) return; const s=X.crewSlotTxt(c); td.insertAdjacentHTML('beforeend',`<div class="c9-crslot">⏰ ${s?X.esc(s):X.T('no time slot','没排时段')}</div>`); }); } }catch(err){ console.warn(err); } return r; }; }
+if(X.P&&X.P.crew){ X.P.crew.run=()=>{ const L=X.crewL().filter(c=>(c.name||'').trim()); return X.pg('Crew list', L.length+' crew', X.table(['#','Name','Job','Time slot','Arrived','Remark'], L.map((c,i)=>`<tr><td class="n">${i+1}</td><td>${X.esc(c.name)}</td><td>${X.esc(c.job||'')}</td><td>${X.esc(X.crewSlotTxt(c))}</td><td>${X.esc(c.at||'')}</td><td>${X.esc(c.rmk||'')}</td></tr>`))); }; }
+/* make sure crew are loaded when the arrange board draws */
+{ const g=X.go; X.go=function(top,sub){ const r=g.apply(this,arguments); if(top==='on'&&sub==='arrange'&&X.live&&!D.crew){ X.crewLoad().then(ch=>{ if(ch) X.slDraw(); }); } return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-crewcol{margin-top:8px;padding-top:6px;border-top:1px dashed #cfdcd5}.c9-crewhd{font-size:11px;font-weight:700;color:var(--xmut,#777);margin:0 0 6px}.c9-crewc{background:#F4F8FF;border-color:#d6e2f5}.c9-crewc .nm b{font-size:13px}.c9-crslot{font-size:10px;color:#1f5fa8;margin-top:2px}'; document.head.appendChild(st); }
+/* ══ ANG 12:25: ON → Attendance top numbers include ATC Crew: Total, Joining and Attended = students + crew (small line shows the split). ══ */
+X.crewSum=function(){ try{ const row=document.querySelector('#x27-ed .x27-sumrow'); if(!row||X.top!=='on') return; const B=row.querySelectorAll('.x27-sumbox'); if(B.length<5) return;
+  const L=X.crewL().filter(c=>(c.name||'').trim()); const cn=L.length, ch=L.filter(c=>c.at).length;
+  const put=(btn,add,stuLbl)=>{ const b=btn.querySelector('b'); if(!b) return; if(b.dataset.stu==null) b.dataset.stu=b.textContent; const s=+b.dataset.stu||0; b.textContent=s+add;
+    let sm=btn.querySelector('.c9-crsum'); if(!cn){ if(sm) sm.remove(); b.textContent=s; return; } if(!sm){ sm=document.createElement('small'); sm.className='c9-crsum'; btn.appendChild(sm); }
+    sm.textContent=X.T(stuLbl+' '+s+' · Crew '+add,(stuLbl==='Students'?'学生 ':'学生 ')+s+' · Crew '+add); };
+  put(B[0],cn,'Students'); put(B[1],cn,'Students'); put(B[4],ch,'Students'); }catch(err){ console.warn(err); } };
+{ const eu=X.edUI; X.edUI=function(){ const r=eu.apply(this,arguments); X.crewSum(); return r; }; }
+{ const cr=X.crewRoll; X.crewRoll=function(){ const r=cr.apply(this,arguments); X.crewSum(); return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-crsum{display:block;font-size:10px;color:var(--xmut,#888);margin-top:2px;font-weight:600}'; document.head.appendChild(st); }
+
+/* ══ Concert v9 (ANG 11 Dec 12:30): 📷 pCloud photo links, on OFF → WhatsApp (top).
+   kv 'photoLinks' = {ev:{<eventId>:[{id,label,url,by,at}]}}. More than one link is fine (e.g. Photos, Video).
+   The "Thank You + Photos Ready" message fills [PHOTO_LINK] with these links (shown and copied). ══ */
+X.phL=()=>{ const e=X.evt(); return (e&&D.photoLinks&&D.photoLinks.ev&&D.photoLinks.ev[e.id])||[]; };
+X.phLoad=async function(){ if(!X.live) return false; try{ const v=await X.kvRead('photoLinks'); const nv=v&&v.ev?v:{ev:{}}; if(JSON.stringify(nv)!==JSON.stringify(D.photoLinks||null)){ D.photoLinks=nv; return true; } }catch(err){ console.warn(err); } return false; };
+X._phQ=Promise.resolve();
+X.phMut=function(fn){ const e=X.evt(); if(!e) return Promise.resolve(); X._phQ=X._phQ.then(async()=>{ const out=await X.kvMutate('photoLinks',{ev:{}},v=>{ const val=(v&&v.ev)?v:{ev:{}}; const L=val.ev[e.id]=val.ev[e.id]||[]; fn(L); return val; }); if(out) D.photoLinks=out; }).catch(err=>console.warn(err)); return X._phQ; };
+X.phCan=()=>X.live&&X.isMgmt();
+X.phOk=u=>/^https?:\/\/[^\s"<>]+$/i.test(u);
+X.phAdd=async function(){ if(!X.phCan()) return X.denied();
+  const v=await X.dlg(`<h3>📷 ${X.T('Add photo link','加照片链接')}</h3><p class="sub">${X.T('Paste the pCloud share link.','贴上 pCloud 分享链接。')}</p>
+    <div class="fgrp"><label>${X.T('Name (optional)','名称（可不填）')}</label><input type="text" id="c9-phl" maxlength="60" placeholder="${X.esc2(X.T('e.g. Photos, Video, Morning session','例如 照片、视频、早上场'))}"></div>
+    <div class="fgrp" style="margin-top:8px"><label>pCloud URL</label><input type="url" id="c9-phu" placeholder="https://u.pcloud.link/…"></div>
+    <p class="xfine" id="c9-pherr" style="color:#c62828;min-height:14px;margin:4px 0 0"></p>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Save','保存')}</button></div>`,
+    m=>{ m._check=()=>{ const u=(m.querySelector('#c9-phu').value||'').trim(); const ok=X.phOk(u); m.querySelector('#c9-pherr').textContent=ok?'':X.T('Paste a full link that starts with https://','请贴完整链接（https:// 开头）'); return ok; };
+         m._val=x=>x==='ok'?{label:(m.querySelector('#c9-phl').value||'').trim().replace(/[<>"]/g,''),url:(m.querySelector('#c9-phu').value||'').trim()}:null; setTimeout(()=>{ const i=m.querySelector('#c9-phu'); if(i) i.focus(); },50); });
+  if(!v) return; const id='ph'+Date.now().toString(36); await X.phMut(L=>{ L.push({id,label:v.label,url:v.url,by:X.me||'',at:Date.now()}); }); toast(X.T('📷 Link saved','📷 链接已存')); X.draw(); };
+X.phDel=async function(id){ if(!X.phCan()) return X.denied(); const c=X.phL().find(x=>x.id===id); if(!c) return;
+  const ok=await X.dlg(`<h3>${X.T('Remove this link?','删除这条链接？')}</h3><p class="sub" style="word-break:break-all">${X.esc(c.label||'')} ${X.esc(c.url)}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Keep','保留')}</button><button class="xbtn p" data-v="ok">${X.T('Remove','删除')}</button></div>`); if(!ok) return;
+  await X.phMut(L=>{ const i=L.findIndex(x=>x.id===id); if(i>=0) L.splice(i,1); }); X.draw(); };
+X.phCopy=function(id){ const c=X.phL().find(x=>x.id===id); if(!c) return; const ok=()=>toast(X.T('📋 Copied','📋 已复制')); const fb=()=>{ const ta=document.createElement('textarea'); ta.value=c.url; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove(); ok(); }; try{ navigator.clipboard.writeText(c.url).then(ok).catch(fb); }catch(e){ fb(); } };
+X.phText=()=>{ const L=X.phL(); if(!L.length) return ''; if(L.length===1) return L[0].url; return L.map(c=>(c.label?c.label+': ':'')+c.url).join('\n'); };
+X.phBox=function(){ const L=X.phL(); const can=X.phCan();
+  return `<section class="xpanel notr c9-ph" id="c9-ph"><h2>📷 pCloud ${X.T('photo links','照片链接')}</h2>
+   ${L.length?`<div class="c9-phl">${L.map(c=>`<div class="c9-phrow" data-ph="${c.id}"><div class="nm">${c.label?`<b>${X.esc(c.label)}</b>`:''}<a href="${X.esc2(c.url)}" target="_blank" rel="noopener">${X.esc(c.url)}</a></div><button type="button" class="xbtn sm" onclick="X.phCopy('${c.id}')">📋 ${X.T('Copy','复制')}</button>${can?`<button type="button" class="xbtn sm" onclick="X.phDel('${c.id}')">${X.T('Remove','删除')}</button>`:''}</div>`).join('')}</div>`:`<p class="xm" style="margin:0 0 12px">${X.T('No photo link yet','还没有照片链接')}</p>`}
+   ${can?`<button type="button" class="xbtn sm" onclick="X.phAdd()">＋ ${X.T('Add Link','加链接')}</button>`:''}
+   <span class="xfine" style="margin-left:8px">${X.T('The “Thank You + Photos” message below uses this link for [PHOTO_LINK].','下面「谢谢＋照片」讯息里的 [PHOTO_LINK] 会自动换成这条链接。')}</span></section>`; };
+/* draw: card on top of OFF → WhatsApp, and fill [PHOTO_LINK] in the shown messages (Copy copies the shown text) */
+X.phFill=function(){ const t=X.phText(); if(!t) return; document.querySelectorAll('#page-x .x27-watext').forEach(el=>{ if(el.isContentEditable||el.classList.contains('c7-editing')) return; if(el.textContent.includes('[PHOTO_LINK]')) el.textContent=el.textContent.split('[PHOTO_LINK]').join(t); }); };
+{ const af=X.after; X.after=function(){ const r=af.apply(this,arguments); try{ if(X.top==='off'&&X.sub==='wa'){ const px=document.getElementById('page-x'); if(px&&!document.getElementById('c9-ph')){ const h=px.querySelector('.xh1'); const anchor=px.querySelector('section.xpanel')||null; const tmp=document.createElement('div'); tmp.innerHTML=X.phBox(); const box=tmp.firstElementChild; if(anchor) anchor.before(box); else if(h) (h.nextElementSibling||h).after(box); else px.prepend(box); } X.phFill(); } }catch(err){ console.warn(err); } return r; }; }
+{ const g=X.go; X.go=function(top,sub){ const r=g.apply(this,arguments); if(top==='off'&&sub==='wa'&&X.live){ X.phLoad().then(ch=>{ if(ch&&X.top==='off'&&X.sub==='wa') X.draw(); }); } return r; }; }
+Object.assign(X.ZH,{});
+{ const st=document.createElement('style'); st.textContent='.c9-ph{margin-bottom:14px}.c9-phl{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.c9-phrow{display:flex;gap:8px;align-items:center;border:1px solid var(--xbd,#e5e5e5);border-radius:8px;padding:6px 10px}.c9-phrow .nm{flex:1;min-width:0;font-size:13px;display:flex;flex-direction:column}.c9-phrow a{color:#1f5fa8;word-break:break-all;font-size:12px}'; document.head.appendChild(st); }
+/* ══ ANG 12:41: the photo links get their own OFF tab, next to Trophies. OFF → WhatsApp keeps only a one-line pointer (and still fills [PHOTO_LINK]). ══ */
+X.SUBS.off=X.SUBS.off.filter(s=>s[0]!=='photo'); { const i=X.SUBS.off.findIndex(s=>s[0]==='trophy'); X.SUBS.off.splice(i>=0?i+1:1,0,['photo','pCloud photo link']); }
+Object.assign(X.ZH,{'pCloud photo link':'pCloud 照片链接'});
+X.PAGENAME['off/photo']=['pCloud photo link','pCloud 照片链接']; X.EDITS['off/photo']=[]; X.GKEY['off/photo']='photo photos video link pcloud 照片 视频 链接';
+X.pPhoto=function(){ return X.head('03','OFF',X.T('Where are the photos?','照片放在哪里？'),X.evtLine())+X.phBox().replace('下面「谢谢＋照片」讯息','OFF → WhatsApp「谢谢＋照片」讯息').replace('The “Thank You + Photos” message below','The “Thank You + Photos” message in OFF → WhatsApp'); };
+{ const d=X.draw; X.draw=function(){ const el=document.getElementById('page-x'); if(el&&el.classList.contains('active')&&X.top==='off'&&X.sub==='photo'&&X.evt()){ el.innerHTML=X.pPhoto(); X.after(); return; } return d.apply(this,arguments); }; }
+{ const g=X.go; X.go=function(top,sub){ const r=g.apply(this,arguments); if(top==='off'&&sub==='photo'&&X.live){ X.phLoad().then(ch=>{ if(ch&&X.top==='off'&&X.sub==='photo') X.draw(); }); } return r; }; }
+X.phBoxWA=function(){ const L=X.phL(); return `<p class="xfine notr" id="c9-ph" style="margin:0 0 12px">📷 ${L.length?X.T(L.length+' photo link(s) — [PHOTO_LINK] below is filled in.',L.length+' 条照片链接，下面讯息的 [PHOTO_LINK] 已自动换好。'):X.T('No photo link yet — [PHOTO_LINK] stays as it is.','还没有照片链接，[PHOTO_LINK] 先不换。')} <a href="#" onclick="X.go('off','photo');return false">${X.T('Open pCloud photo link →','打开 pCloud 照片链接 →')}</a></p>`; };
+X.phBoxOrig=X.phBoxOrig||X.phBox;
+{ const af=X.after; X.after=function(){ const box=X.phBox; if(X.top==='off'&&X.sub==='wa') X.phBox=X.phBoxWA; try{ return af.apply(this,arguments); } finally{ X.phBox=box; } }; }
+/* ══ ANG 13:21: OFF order = Summary, Wrap-up, Trophies, pCloud photo link, WhatsApp, Print. ══ */
+{ const W=X.SUBS.off.find(s=>s[0]==='wrap'); if(W){ X.SUBS.off=X.SUBS.off.filter(s=>s!==W); const i=X.SUBS.off.findIndex(s=>s[0]==='trophy'); X.SUBS.off.splice(i>=0?i:1,0,W); } }
+
+/* ══ Concert v9 (ANG 11 Dec 14:21, plan A): ⚙ → Students → "🎵 Add students by dance song".
+   Pick a song (or type a new one), the students are listed by class; tick a whole class or single children, Save once.
+   Ticked children get the song added, unticked children who had it lose it; their other songs stay. Same data (group_name, ", "). ══ */
+/* 14:44 look: a card above the list (same style as 💐 Graduate flower / ➕ Add students), with each song as a chip (count) that opens it */
+X.songBulkBtn=function(){ const sec=document.getElementById('pt-list-section'); let box=document.getElementById('c9-sbulkbox'); const old=document.getElementById('c9-sbulk'); if(old&&!old.closest('#c9-sbulkbox')) old.remove();
+  const on=X.top==='cfg'&&!X.onStu&&sec&&X.pts().length; if(!on){ if(box) box.remove(); return; }
+  if(!box){ box=document.createElement('div'); box.id='c9-sbulkbox'; box.className='card notr c9-sbbox'; } if(box.nextElementSibling!==sec) sec.before(box);
+  const can=X.canPeople(); const cnt={}; X.pts().forEach(p=>X.songsOf(p.groupName).forEach(g=>{ cnt[g]=(cnt[g]||0)+1; })); const none=X.pts().filter(p=>!X.songsOf(p.groupName).length).length;
+  const G=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  box.innerHTML=`<div class="c9-sbhd"><div><div class="t">🎵 ${X.T('Dance songs','舞曲和学生')}</div><div class="s">${X.T('Pick a song, tick whole classes or single children, save once. Tap a song below to change who dances it.','选一首舞曲，勾整班或个别孩子，一次保存。点下面的舞曲可以改谁跳。')}</div></div>
+     <button type="button" id="c9-sbulk" class="xbtn p" ${can?'':'disabled'} title="${can?'':X.esc2(X.T('Turn on Edit (and reopen the list if it is confirmed) first.','先开编辑模式（名单确认了要先重开）。'))}" onclick="X.songBulk()">＋ ${X.T('Add students by dance song','按舞曲加学生')}</button></div>
+   <div class="c9-sbchips">${G.map(g=>`<button type="button" class="c9-sbchip" ${can?'':'disabled'} onclick="X.songBulk(this.dataset.s)" data-s="${X.esc2(g)}">${X.teamDot(g)} ${X.esc(g)} <b>${cnt[g]}</b></button>`).join('')||`<span class="xfine">${X.T('No dance song yet.','还没有舞曲。')}</span>`}${none?`<span class="c9-sbnone">${X.T(none+' without a song','没舞曲 '+none)}</span>`:''}</div>`; };
+X.songBulk=async function(song0){ if(!X.canPeople()) return X.peopleDenied(); const S=X.stu(); const P=X.pts();
+  const cls=p=>X.clsOf?X.clsOf(p):(X.cls(S[p.studentId])||'—'); const nm=p=>(S[p.studentId]||{}).name||'?';
+  const byC={}; P.forEach(p=>{ (byC[cls(p)]=byC[cls(p)]||[]).push(p); }); const C=Object.keys(byC).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  C.forEach(c=>byC[c].sort((a,b)=>nm(a).localeCompare(nm(b),'en',{numeric:true})));
+  const songs=X.namesOf('groupName');
+  const v=await X.dlg(`<h3>🎵 ${X.T('Add students by dance song','按舞曲加学生')}</h3>
+    <p class="sub">${X.T('1 · Pick or type the song. 2 · Tick a whole class or single children. 3 · Save.','1 · 选或打舞曲名　2 · 勾整班或个别孩子　3 · 保存')}</p>
+    <div class="c9-sbrow"><select id="c9-sbsel"><option value="">${X.T('— Pick a dance song —','— 选舞曲 —')}</option>${songs.map(s=>`<option value="${X.esc2(s)}">${X.esc(s)}</option>`).join('')}<option value="__new">＋ ${X.T('New dance song…','新舞曲…')}</option></select>
+      <input type="text" id="c9-sbnew" maxlength="60" placeholder="${X.esc2(X.T('New dance song, e.g. Let It Go','新舞曲名，例如 Let It Go'))}" style="display:none"></div>
+    <div class="x27-err" id="c9-sberr"></div>
+    <div class="c9-sbrow"><input type="search" id="c9-sbq" placeholder="${X.esc2(X.T('Find a class or child…','找班级或孩子…'))}"><span class="xfine" id="c9-sbn"></span></div>
+    <div class="c9-sblist" id="c9-sblist">${C.map(c=>`<div class="c9-sbc" data-c="${X.esc2(c)}"><label class="c9-sbch"><input type="checkbox" class="c9-sbcls"> <b>${X.esc(c)}</b> <span class="xfine c9-sbcn"></span><span class="xfine" style="margin-left:auto">${X.T('tick = whole class','勾这里 = 整班')}</span></label>
+      <div class="c9-sbkids">${byC[c].map(p=>`<label class="c9-sbk" data-n="${X.esc2(nm(p).toLowerCase())}"><input type="checkbox" class="c9-sbkid" value="${X.esc2(p.id)}"><span class="c9-sbw">${X.esc(nm(p))}<span class="c9-sbo"></span></span></label>`).join('')}</div></div>`).join('')}</div>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Save','保存')}</button></div>`,
+    m=>{ const sel=m.querySelector('#c9-sbsel'), nw=m.querySelector('#c9-sbnew'), err=m.querySelector('#c9-sberr'), q=m.querySelector('#c9-sbq');
+      const song=()=>sel.value==='__new'?nw.value.trim():sel.value;
+      const kids=()=>[...m.querySelectorAll('.c9-sbkid')];
+      const sync=()=>{ m.querySelectorAll('.c9-sbc').forEach(box=>{ const K=[...box.querySelectorAll('.c9-sbkid')]; const n=K.filter(k=>k.checked).length; const cb=box.querySelector('.c9-sbcls'); cb.checked=n===K.length&&n>0; cb.indeterminate=n>0&&n<K.length; box.querySelector('.c9-sbcn').textContent=n+' / '+K.length; });
+        m.querySelector('#c9-sbn').textContent=X.T(kids().filter(k=>k.checked).length+' ticked',kids().filter(k=>k.checked).length+' 个已勾'); };
+      const load=()=>{ const s=song().toLowerCase(); kids().forEach(k=>{ const p=P.find(x=>x.id===k.value); const L=X.songsOf(p&&p.groupName); k.checked=!!s&&L.some(x=>x.toLowerCase()===s);
+          const o=L.filter(x=>x.toLowerCase()!==s); k.closest('.c9-sbk').querySelector('.c9-sbo').textContent=o.length?'🎵 '+o.join(', '):''; }); sync(); };
+      sel.onchange=()=>{ nw.style.display=sel.value==='__new'?'':'none'; if(sel.value==='__new') nw.focus(); err.textContent=''; load(); };
+      nw.oninput=()=>{ err.textContent=''; load(); };
+      m.querySelectorAll('.c9-sbcls').forEach(cb=>cb.onchange=()=>{ cb.closest('.c9-sbc').querySelectorAll('.c9-sbkid').forEach(k=>{ if(k.closest('.c9-sbk').style.display!=='none') k.checked=cb.checked; }); sync(); });
+      m.querySelectorAll('.c9-sbkid').forEach(k=>k.onchange=sync);
+      q.oninput=()=>{ const t=q.value.trim().toLowerCase(); m.querySelectorAll('.c9-sbc').forEach(box=>{ const cm=box.dataset.c.toLowerCase().includes(t); let any=false; box.querySelectorAll('.c9-sbk').forEach(l=>{ const sh=!t||cm||l.dataset.n.includes(t); l.style.display=sh?'':'none'; if(sh) any=true; }); box.style.display=any?'':'none'; }); };
+      if(song0){ const o=[...sel.options].find(x=>x.value===song0); if(o) sel.value=song0; } load();
+      m._check=()=>{ const s=song(); if(!s){ err.textContent=X.T('Pick or type a dance song first.','请先选或打舞曲名。'); return false; } if(/[,，]/.test(s)){ err.textContent=X.T('A song name cannot contain a comma.','舞曲名称不能有逗号。'); return false; } if(/["<>]/.test(s)){ err.textContent=X.T('A song name cannot contain " < or >.','舞曲名称不能有 " < > 这几个符号。'); return false; } return true; };
+      m._val=()=>({song:song(),on:kids().filter(k=>k.checked).map(k=>k.value)}); setTimeout(()=>sel.focus(),40); });
+  if(!v) return; const s=v.song, sl=s.toLowerCase(); const ex=X.namesOf('groupName').find(x=>x.toLowerCase()===sl); const name=ex||s; const on=new Set(v.on);
+  const ch=[]; P.forEach(p=>{ const L=X.songsOf(p.groupName); const has=L.some(x=>x.toLowerCase()===sl); if(on.has(p.id)&&!has) ch.push([p.id,X.songsJoin(L.concat([name]))]); else if(!on.has(p.id)&&has) ch.push([p.id,X.songsJoin(L.filter(x=>x.toLowerCase()!==sl))]); });
+  if(!ch.length){ toast(X.T('No change','没有改动')); return; }
+  toast(X.T('Saving '+ch.length+'…','正在保存 '+ch.length+' 个…')); for(const [pid,val] of ch){ await updateParticipant(pid,'groupName',val); }
+  toast(X.T('🎵 '+name+' · '+on.size+' students (changed '+ch.length+')','🎵 '+name+' · '+on.size+' 个学生（改了 '+ch.length+' 个）')); try{ await renderParticipants(); }catch(e){} };
+{ const rp=renderParticipants; renderParticipants=async function(){ const r=await rp.apply(this,arguments); try{ X.songBulkBtn(); }catch(e){ console.warn(e); } return r; }; }
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); try{ X.songBulkBtn(); }catch(e){} return r; }; }
+{ const se=X.setEdit; if(se) X.setEdit=function(){ const r=se.apply(this,arguments); try{ X.songBulkBtn(); }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-sbbox{margin:0 0 12px}.c9-sbhd{display:flex;gap:12px;align-items:center;justify-content:space-between}.c9-sbhd .t{font-weight:700;font-size:13px}.c9-sbhd .s{font-size:11px;color:var(--mut,#888);margin-top:2px}'
+  +'.c9-sbchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.c9-sbchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bdr,#e4e1da);background:#FAFAF7;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}.c9-sbchip:hover:not(:disabled){border-color:#24665a;background:#F1F8F5}.c9-sbchip b{background:#24665a;color:#fff;border-radius:999px;padding:0 6px;font-size:10px}.c9-sbchip:disabled{cursor:default;opacity:.8}.c9-sbnone{font-size:11px;color:#b26b00;background:#FFF3CD;border-radius:999px;padding:4px 10px}'
+  +'.c9-sbrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}.c9-sbrow select,.c9-sbrow input{flex:1;padding:7px 9px;border:1px solid var(--bdr,#ddd);border-radius:8px;font:inherit;font-size:13px}'
+  +'.c9-sblist{max-height:380px;overflow:auto;padding:2px 2px 2px 0}.c9-sbc{border:1px solid var(--bdr,#e7e4dc);border-radius:10px;margin:0 0 8px;overflow:hidden;background:#fff}.c9-sbch{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:8px 10px;background:#F6F8F7;border-bottom:1px solid #eef0ee}.c9-sbch input{width:16px;height:16px;accent-color:#24665a}.c9-sbcn{background:#fff;border:1px solid #dfe6e2;border-radius:999px;padding:0 7px}'
+  +'.c9-sbkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:8px 10px}.c9-sbk{font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center;border:1px solid #e6e6e1;border-radius:8px;padding:5px 8px;background:#fff;line-height:1.25}.c9-sbk input{accent-color:#24665a;flex:none}.c9-sbk:has(input:checked){background:#EAF5F0;border-color:#9fcdb9;font-weight:600}.c9-sbo{display:block;color:var(--mut,#999);font-size:10px;font-weight:400}.c9-sbk>span.c9-sbw{min-width:0}'; document.head.appendChild(st); }
 </script>
 </body>
 </html>
