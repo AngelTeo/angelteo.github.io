@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MasterHub — Calendar v16</title>
+<title>MasterHub — Calendar v17</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -181,7 +181,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home" style="background:none;border:none;color:rgba(255,255,255,.6);font-size:15px;cursor:pointer;padding:11px 10px 11px 0;flex-shrink:0">←</button>
-  <div class="nav-logo">MasterHub — Calendar <span class="ver">v16</span></div>
+  <div class="nav-logo">MasterHub — Calendar <span class="ver">v17</span></div>
   <button class="ntab on" onclick="goPage('holidays')">Holidays</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
   <div class="nav-r">
@@ -202,7 +202,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
     <div style="font-size:12px;line-height:2.2">
       <div>System: <b>MasterHub — Calendar</b></div>
       <div>Storage: <code style="background:var(--sur2);padding:2px 6px;border-radius:4px;font-size:11px">masterhub_calendar_v6</code></div>
-      <div>Version: <span class="ver">v16</span></div>
+      <div>Version: <span class="ver">v17</span></div>
     </div>
   </div>
   <!-- v15 · 10/9 Centre Name 搬到 NoticeGo-Holiday（印在通知上的名字由通知系统管） -->
@@ -219,7 +219,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 // STATE
 // ═══════════════════════════════════════════════════════════════════════════
 const STORAGE_KEY = 'masterhub_calendar_v6';
-const APP_VERSION = 16;
+const APP_VERSION = 17;   /* 16 → 17（2026-12-11 Owner）：卡 D 关门可勾「Teachers work」（学生停课、老师照常上班）；卡 G 公假星期五一个一个按「Move to Saturday」才补课（不再自动） */
 
 /* ══════════════════════════════════════════════════════════════════
    v13 · 2026-09-25 · 存档统一逻辑（claude/Academee_存档统一逻辑_提案_20260924.md 五条规则）
@@ -1708,7 +1708,8 @@ function _staffMap(){
     const subs = new Set(_getSubHols(y).filter(s=>s.srcCat!=='OFF').map(s=>s.date));
     for(let mo=1; mo<=12; mo++) for(let d=1; d<=_daysInMonth(y,mo); d++){
       const ds = _isoDate(y,mo,d); if(_holidayDow(ds)===0) continue;
-      const v = (_isPH_base(ds) || subs.has(ds)) ? 'paid' : ((isCentreOff(ds) || isCentreClosed(ds)) ? 'al' : '');
+      const co = _coFind(ds);   /* v17 · 勾了 Teachers work 的关门：老师上班，不扣年假 */
+      const v = (_isPH_base(ds) || subs.has(ds)) ? 'paid' : ((isCentreOff(ds) || (co && !co.tw)) ? 'al' : '');
       if(v) m[ds] = v;
     }
   });
@@ -1941,6 +1942,7 @@ function _coNew(yr,slot,start,end,name){
 function _coRowHTML(yr,c){
   const own=_canManage(), locked = (c.status==='active' || c.req==='remove') && !own;
   const n = c.start ? _scDayCount(c.start, c.end||c.start).al : 0;
+  const tw = `<label title="Students have no class, teachers still come to work (no annual leave taken)" style="display:flex;gap:4px;align-items:center;font-size:11px;white-space:nowrap;cursor:${locked?'default':'pointer'}"><input type="checkbox" ${c.tw?'checked':''} ${locked?'disabled':''} onchange="_coUpdate(${yr},'${c.id}','tw',this.checked)">Teachers work</label>`;
   const chip = c.status==='active' ? '<span class="st st-done">active</span>' : `<span class="st st-wait">pending · ${c.req==='remove'?'remove':'add'}</span>`;
   let act='';
   if(c.status==='pending') act = own
@@ -1952,7 +1954,7 @@ function _coRowHTML(yr,c){
     <input type="date" value="${c.start||''}" ${locked?'disabled':''} class="cp-date ${c.start?'ok':''}" onchange="_coUpdate(${yr},'${c.id}','start',this.value)">
     <span class="cp-note">to</span>
     <input type="date" value="${c.end||''}" ${locked?'disabled':''} class="cp-date ${c.end?'ok':''}" onchange="_coUpdate(${yr},'${c.id}','end',this.value)">
-    ${c.start?`<span class="st st-off">${n} day${n===1?'':'s'} OFF</span>`:''} ${chip}
+    ${c.start?(c.tw?`<span class="st st-wait">${n} day${n===1?'':'s'} no class · teachers work</span>`:`<span class="st st-off">${n} day${n===1?'':'s'} OFF</span>`):''} ${tw} ${chip}
     <span style="margin-left:auto;display:flex;gap:6px;align-items:center">${act}</span>
   </div>`;
 }
@@ -2346,9 +2348,13 @@ function _festIn(det){ const days=Object.assign({}, det.days||{}); (det.auto||[]
    每年几个星期五、几个星期六 SRT 不上课（NoticeGo 原本固定 4 ＋ 4，这里可以加）。
    星期五遇到公共假期 → 那个星期六 SRT 补课（照 NoticeGo 原规则）。
    云端存成 calendar_events type = dept_off、depts = [SRT]，一个日期一笔。只影响 SRT。 */
-function _srtGet(yr){ const s=((S.srtDates||{})[yr])||{}; return { fridays:(s.fridays||[]).slice(), saturdays:(s.saturdays||[]).slice() }; }
-function _srt(yr){ if(!S.srtDates) S.srtDates={}; if(!S.srtDates[yr]) S.srtDates[yr]={ fridays:[], saturdays:[] }; const s=S.srtDates[yr]; if(!Array.isArray(s.fridays)) s.fridays=[]; if(!Array.isArray(s.saturdays)) s.saturdays=[]; return s; }
-function _srtMakeup(fri){ if(!fri || !isPH(fri)) return null; return _addD(fri,1); }
+function _srtGet(yr){ const s=((S.srtDates||{})[yr])||{}; return { fridays:(s.fridays||[]).slice(), saturdays:(s.saturdays||[]).slice(), makeups:(s.makeups||[]).slice() }; }
+function _srt(yr){ if(!S.srtDates) S.srtDates={}; if(!S.srtDates[yr]) S.srtDates[yr]={ fridays:[], saturdays:[], makeups:[] }; const s=S.srtDates[yr]; ['fridays','saturdays','makeups'].forEach(k=>{ if(!Array.isArray(s[k])) s[k]=[]; }); return s; }
+/* v17 · 公假星期五：SRT 星期五班不自动补；按了「Move to Saturday」才把那堂补在隔天星期六（makeups 存星期五的日期） */
+function _srtMakeup(fri, yr){ if(!fri) return null; const y=yr||parseInt(fri.slice(0,4)); return (_srtGet(y).makeups||[]).includes(fri) ? _addD(fri,1) : null; }
+function _srtHolFridays(yr){ const out=[]; let d=`${yr}-01-01`; while(_holidayDow(d)!==5) d=_addD(d,1);
+  while(d.slice(0,4)===String(yr)){ if(_centreRow(d)) out.push(d); d=_addD(d,7); } return out; }
+function _gMove(yr,fri,on){ const a=_srt(yr).makeups, i=a.indexOf(fri); if(on && i<0) a.push(fri); if(!on && i>=0) a.splice(i,1); a.sort(); saveAll(); _renderCards(); }
 function _gSet(yr,kind,i,val){
   if(val && !_inYear(val,yr)){ _renderCards(); return; }
   const a=_srt(yr)[kind]; while(a.length<=i) a.push(''); a[i]=val||'';
@@ -2359,27 +2365,37 @@ function _gDel(yr,kind,i){ const a=_srt(yr)[kind]; if(i<a.length) a.splice(i,1);
 function _gStat(yr){
   const g=_srtGet(yr), f=g.fridays.filter(Boolean), s=g.saturdays.filter(Boolean);
   const bad=f.filter(d=>_holidayDow(d)!==5).concat(s.filter(d=>_holidayDow(d)!==6));
-  const mk=f.map(_srtMakeup).filter(Boolean), clash=s.filter(d=>mk.includes(d));
+  const mk=g.makeups.filter(Boolean).map(d=>_addD(d,1)), clash=s.filter(d=>mk.includes(d));
   return { f, s, n:f.length+s.length, bad, mk, clash };
 }
 function _gPage(yr){
   const g=_srtGet(yr), st=_gStat(yr);
   const row=(kind,i,ds)=>{
-    const fri=kind==='fridays', bad=ds && _holidayDow(ds)!==(fri?5:6), mk=fri && ds ? _srtMakeup(ds) : null, clash=!fri && ds && st.mk.includes(ds);
+    const fri=kind==='fridays', bad=ds && _holidayDow(ds)!==(fri?5:6), mk=fri && ds ? _srtMakeup(ds,yr) : null, clash=!fri && ds && st.mk.includes(ds);
     return `<div class="cp-row"><span style="width:84px;font-size:12px;color:var(--mut)">${fri?'Friday':'Saturday'} ${i+1}</span>
       <input type="date" class="cp-date ${ds&&!bad&&!clash?'ok':''}" value="${ds||''}" onchange="_gSet(${yr},'${kind}',${i},this.value)">
       ${ds?`<span style="font-size:11px;color:var(--mut)">${_DOW(ds)}</span>`:''}
       ${bad?`<span class="yc-hint">Not a ${fri?'Friday':'Saturday'}</span>`:''}
-      ${mk?`<span class="yc-hint">PH on this Friday → SRT makeup class ${_ddmmS(mk)} ${_DOW(mk)}</span>`:''}
+      ${mk?`<span class="yc-hint">SRT makeup class ${_ddmmS(mk)} ${_DOW(mk)}</span>`:''}
       ${clash?`<span class="yc-hint">This Saturday is an SRT makeup class day</span>`:''}
       ${(ds||i>=4)?`<button class="btn-plain" style="margin-left:auto;color:var(--red)" onclick="if(confirm('Delete this SRT day?'))_gDel(${yr},'${kind}',${i})">Delete</button>`:''}</div>`;
   };
   const sec=(kind,title)=>{ const a=g[kind], n=Math.max(4,a.length); let h=''; for(let i=0;i<n;i++) h+=row(kind,i,a[i]||'');
     return `<div class="card" style="padding:0;overflow:hidden"><div class="cp-sec">${title}</div>${h}
       <div class="cp-row"><button class="btn-plain" onclick="_gAdd(${yr},'${kind}')">+ Add ${kind==='fridays'?'Friday':'Saturday'}</button></div></div>`; };
+  /* v17 · 公假星期五：一个一个决定要不要补在星期六 */
+  const hf=_srtHolFridays(yr);
+  const hfRows=hf.map(fri=>{ const sat=_addD(fri,1), on=g.makeups.includes(fri), r=_centreRow(fri)||{}, satShut=!!_centreRow(sat), satOff=g.saturdays.includes(sat);
+    const blocked=!on && (satShut || satOff || sat.slice(0,4)!==String(yr));
+    return `<div class="cp-row"><span style="width:110px;font-size:12px">${_ddmmS(fri)} ${_DOW(fri)}</span><span class="cp-note" style="flex:1">${escapeHTML(r.name||'Holiday')}</span>
+      ${on?`<span class="st st-done">SRT class moved to ${_ddmmS(sat)} ${_DOW(sat)}</span><button class="btn-plain" onclick="_gMove(${yr},'${fri}',false)">Undo</button>`
+          :(blocked?`<span class="yc-hint">${satShut?'Saturday '+_ddmmS(sat)+' is also closed':(satOff?'Saturday '+_ddmmS(sat)+' is an SRT off day':'Saturday is next year')}</span>`
+                   :`<button class="btn-plain" onclick="_gMove(${yr},'${fri}',true)">Move SRT to Sat ${_ddmmS(sat)}</button>`)}</div>`; }).join('');
   return _cardHead('G',`<span class="cp-note">SRT only — the other departments are not affected.</span>`)
     + sec('fridays','SRT Friday off days') + sec('saturdays','SRT Saturday off days')
-    + (st.mk.length ? `<div class="card"><div style="font-size:12px;font-weight:600">SRT makeup classes (worked out automatically)</div><div style="font-size:12px;margin-top:4px">${st.mk.map(d=>_ddmmS(d)+' '+_DOW(d)).join(' · ')}</div></div>` : '');
+    + `<div class="card" style="padding:0;overflow:hidden"><div class="cp-sec">Public-holiday Fridays · <span style="font-weight:400">SRT Friday class is off. Tap a button to make it up on that Saturday — no button, no makeup.</span></div>
+       ${hfRows || '<div class="cp-row"><span class="cp-note">No public holiday falls on a Friday this year (fill card A first).</span></div>'}</div>`
+    + (st.mk.length ? `<div class="card"><div style="font-size:12px;font-weight:600">SRT makeup classes</div><div style="font-size:12px;margin-top:4px">${st.mk.map(d=>_ddmmS(d)+' '+_DOW(d)).join(' · ')}</div></div>` : '');
 }
 
 /* ── 每日结果表 calendar_days ──
@@ -2402,7 +2418,7 @@ function _dayItems(ds){
   _getSubHols(yr).concat(ds.slice(5,7)==='01' ? _getSubHols(yr-1) : []).forEach(s=>{ if(s.date!==ds) return;
     const sy=parseInt(String(s.srcDate||ds).slice(0,4)), fid=Object.keys(S.festivalDates[sy]||{}).find(k=>FESTIVAL_CONFIG.some(x=>x.id===k) && _festSlots(sy,k).slots.includes(s.srcDate));
     add(s.name,'sub', fid ? _festNm(sy,fid) : null); });   // 节日的补假：记下是哪个节日（通知的节日整段才连得起来）
-  const c=_coFind(ds); if(c) add(c.name||'Centre closed', c.slot==='ph' ? 'gazette' : 'closure');
+  const c=_coFind(ds); if(c){ add(c.name||'Centre closed', c.slot==='ph' ? 'gazette' : 'closure'); if(c.tw && c.slot!=='ph'){ const it=out.find(x=>x.n===(c.name||'Centre closed') && x.s==='closure'); if(it) it.tw=1; } }   /* v17 · tw = 学生停课、老师上班 */
   return out;
 }
 function _centreRow(ds){
@@ -2424,7 +2440,7 @@ function _dayRows(yr){
   const g=_srtGet(yr);
   [...new Set(g.fridays.filter(Boolean))].forEach(ds=>{ if(ds.slice(0,4)===Y) rows.push({ day:ds, kind:'DEPT_OFF', name:'SRT Friday off', depts:['SRT'], no_class:true, detail:{ slot:'fri' } }); });
   [...new Set(g.saturdays.filter(Boolean))].forEach(ds=>{ if(ds.slice(0,4)===Y) rows.push({ day:ds, kind:'DEPT_OFF', name:'SRT Saturday off', depts:['SRT'], no_class:true, detail:{ slot:'sat' } }); });
-  [...new Set(g.fridays.map(_srtMakeup).filter(Boolean))].forEach(ds=>{ if(ds.slice(0,4)===Y && !g.saturdays.includes(ds)) rows.push({ day:ds, kind:'EXTRA', name:'SRT makeup class', depts:['SRT'], no_class:false, detail:{ srt:true } }); });
+  [...new Set(g.makeups.filter(Boolean))].forEach(fri=>{ const ds=_addD(fri,1); if(ds.slice(0,4)===Y && !g.saturdays.includes(ds)) rows.push({ day:ds, kind:'EXTRA', name:'SRT makeup class', depts:['SRT'], no_class:false, detail:{ srt:true, from:fri } }); });   /* v17 · 只补按过的 */
   return rows.sort((a,b)=>a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
 }
 /* 跟云端比：一样就不写（每次存档不用重写整年） */
@@ -2721,8 +2737,9 @@ const Store = {
           (S2.extraClasses[yr]=S2.extraClasses[yr]||[]).push({ id:r.id, name:r.name, start:r.start_date, end:r.end_date, time:(det.time||''), msg:(det.msg||''), depts:depts, kpm:(det.kpm||'') });
         } else if(r.type==='centre_off'){   /* v15 */
           (S2.centreOff[yr]=S2.centreOff[yr]||[]).push(Object.assign({ status:'active', req:null }, det, { id:r.id, name:r.name, start:r.start_date, end:(r.end_date||r.start_date) }));
-        } else if(r.type==='dept_off' && (det.slot==='fri' || det.slot==='sat')){   /* v15 · 卡 G：SRT */
-          const g=(S2.srtDates[yr]=S2.srtDates[yr]||{ fridays:[], saturdays:[] }); g[det.slot==='fri'?'fridays':'saturdays'].push(r.start_date); g.fridays.sort(); g.saturdays.sort();
+        } else if(r.type==='dept_off' && (det.slot==='fri' || det.slot==='sat' || det.slot==='mk')){   /* v15 · 卡 G：SRT（v17 加 mk = 公假星期五补在星期六） */
+          const g=(S2.srtDates[yr]=S2.srtDates[yr]||{ fridays:[], saturdays:[], makeups:[] }); if(!g.makeups) g.makeups=[];
+          g[det.slot==='fri'?'fridays':(det.slot==='sat'?'saturdays':'makeups')].push(r.start_date); g.fridays.sort(); g.saturdays.sort(); g.makeups.sort();
         } else if(r.type==='special_holiday'){
           (S2.specialHolidays[yr]=S2.specialHolidays[yr]||[]).push(Object.assign({ date:r.start_date, name:r.name }, det, { id:r.id }));   /* v12 · 带上编号，存档时不再每次换新编号 */
         }
@@ -2817,8 +2834,8 @@ function _calRows(obj){
     }
     for(const yr in (obj.srtDates||{})){   /* v15 · 卡 G：SRT 放假日，一个日期一笔；编号用日期，排序变了也不换号 */
       const g=obj.srtDates[yr]||{};
-      [['fri',g.fridays],['sat',g.saturdays]].forEach(([slot,a])=>[...new Set((a||[]).filter(Boolean))].forEach(ds=>{
-        rows.push({ id:'srt_'+slot+'_'+ds, year:parseInt(yr), type:'dept_off', name:(slot==='fri'?'SRT Friday off':'SRT Saturday off'), start_date:ds, end_date:ds, depts:['SRT'], details:{ slot } });
+      [['fri',g.fridays],['sat',g.saturdays],['mk',g.makeups]].forEach(([slot,a])=>[...new Set((a||[]).filter(Boolean))].forEach(ds=>{
+        rows.push({ id:'srt_'+slot+'_'+ds, year:parseInt(yr), type:'dept_off', name:(slot==='fri'?'SRT Friday off':(slot==='sat'?'SRT Saturday off':'SRT Friday class moved to Saturday')), start_date:ds, end_date:ds, depts:['SRT'], details:{ slot } });
       }));
     }
     return rows;

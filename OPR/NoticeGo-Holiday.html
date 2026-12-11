@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>NoticeGo-Holiday v41</title>
+<title>NoticeGo-Holiday v42</title>
 <style>
 :root{
   --acc:#5C1010; --grn:#0F6E56; --org:#854F0B; --red:#A32D2D; --pur:#534AB7;
@@ -227,7 +227,7 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 41;   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
+const APP_VERSION = 42;   /* 41 → 42（2026-12-11 Owner）：Year Calendar 和 Teacher Notice 可勾「Hide KPM school holiday」；Teacher Notice 认得 Calendar v17 的「Teachers work」关门（学生停课、老师上班） */ /* v41 */ //   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
   const el = document.getElementById('saved');
   el.style.display='inline';
@@ -1809,7 +1809,7 @@ function _miniCal(yr, mo, allRows, dept, P, opt){
     const rs=byDay[ds]||[], c=rs.find(r=>_CENTRE.includes(r.kind));
     if(c){ const ss=((c.detail&&c.detail.items)||[]).map(i=>i.s); return (!ss.length || ss.some(s=>s!=='fest_off')) ? DARK : LIGHT; }
     if(!all && rs.some(r=>r.kind==='DEPT_OFF')) return DARK;
-    if(rs.some(r=>r.kind==='SCHOOL')) return LIGHT;
+    if(!opt.hideKPM && rs.some(r=>r.kind==='SCHOOL')) return LIGHT;
     return WHITE;
   };
   let cells='';
@@ -1845,7 +1845,7 @@ function _miniCal(yr, mo, allRows, dept, P, opt){
   const sec=(bd,bg,title,body)=>`<div style="padding:6px 10px;border-top:${bd};background:${bg};"><div style="font-size:8px;font-weight:700;color:${P.ttl};text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">${title}</div>${body.join('')}</div>`;
   let secs='';
   if(ph.length)   secs+=sec(P.line, P.sec[0], 'Public Holiday', ph);
-  if(sh.length)   secs+=sec(ph.length?P.dash:P.line, P.sec[1], 'KPM School Holiday', sh);
+  if(sh.length && !opt.hideKPM)   secs+=sec(ph.length?P.dash:P.line, P.sec[1], 'KPM School Holiday', sh);
   if(fest.length) secs+=sec(P.line, P.sec[2], 'Our Festive Holidays', fest);
   if(cl.length)   secs+=sec(fest.length?P.dash:P.line, P.sec[3], dOff.length?'Centre Closed / No Class':'Centre Closed', cl);
   if(ec.length)   secs+=sec((fest.length||cl.length)?P.dash:P.line, P.sec[4], '★ Our Extra Learning Day', ec);
@@ -1907,7 +1907,7 @@ function _inMonths(h, months){
 
 
 // ── 迷你月历：共用 _miniCal（跟 Calendar 总览同一份）──
-const _v39Mini = (yr, mo, dept, P) => _miniCal(yr, mo, _DAYS[yr], dept, P);
+const _v39Mini = (yr, mo, dept, P, opt) => _miniCal(yr, mo, _DAYS[yr], dept, P, opt);
 
 // ── 换上新的读法（有每日结果的年份才换；没有就照 v38）──
 const _v38 = { collect:_collectAllHolidays, period:_filterPeriodHolidays, dept:_filterPeriodHolidaysForDept, mini:_buildNoticeMiniCal, book:_buildBookMiniCal, upcoming:_homeUpcoming };
@@ -1962,6 +1962,11 @@ render_home = function(){
     <style>.quick-card{display:block;text-align:left;padding:14px;border:.5px solid var(--bdr);border-radius:8px;cursor:pointer;font-family:inherit;transition:.15s;color:var(--txt)}
       .quick-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}</style>`;
 };
+/* v42 · 勾了就不显示 KPM 学校假期（灰色和下面那一栏都拿掉），这台电脑记住 */
+function _ngHideKPM(){ try{ return localStorage.getItem('ng_hide_kpm')==='1'; }catch(e){ return false; } }
+function _ngSetHideKPM(on){ try{ localStorage.setItem('ng_hide_kpm', on?'1':'0'); }catch(e){} window._ngHideKPMmem=on; }
+function _ngHide(){ return (typeof window._ngHideKPMmem==='boolean') ? window._ngHideKPMmem : _ngHideKPM(); }
+function _kpmTick(rerender){ return `<label class="no-print" style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;white-space:nowrap"><input type="checkbox" ${_ngHide()?'checked':''} onchange="_ngSetHideKPM(this.checked);${rerender}()">Hide KPM school holiday</label>`; }
 function _yearOpts(yr){ const ys=new Set([yr, new Date().getFullYear(), ...Object.keys(_DAYS).map(Number)]); return [...ys].filter(Boolean).sort().map(y=>`<option value="${y}"${y===yr?' selected':''}>${y}</option>`).join(''); }
 
 // ── Year Calendar（10/9 从 Calendar 的 Parent View 搬过来）：按部门看全年，读每日结果表，只给看与印 ──
@@ -1981,7 +1986,8 @@ render_holidays = function(){
     <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <span style="font-size:11px;color:var(--mut)">DEPT:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}
       <span style="font-size:11px;color:var(--mut);margin-left:6px">Dates come from MasterHub Calendar (view only).</span>
-      <select onchange="window._holYear=parseInt(this.value);render_holidays()" style="margin-left:auto;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
+      <span style="margin-left:auto"></span>${_kpmTick('render_holidays')}
+      <select onchange="window._holYear=parseInt(this.value);render_holidays()" style="padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
       <button onclick="window.print()" style="padding:5px 14px;font-size:11px;background:#5C1010;color:#fff;border:none;border-radius:5px;cursor:pointer;font-family:inherit">🖨️ Print</button>
     </div>
     ${srtHint}
@@ -1990,7 +1996,7 @@ render_holidays = function(){
       ${leg('#5C1010','none','<b>Holiday / Off</b> 假期/休息')}${leg('#F2DADA','1px solid #C47B7B','School / Festival 学校/节日假期')}${leg('#fff','1px solid #ccc','Class Day 上课日')}<span>★ Extra Learning Day 补课</span>
     </div>
     <div id="hol-tab-content">${_dOK(yr)
-      ? `<div id="cal-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>_v39Mini(yr,m,_ycDept,_PAL_PARENT)).join('')}</div>`
+      ? `<div id="cal-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>_v39Mini(yr,m,_ycDept,_PAL_PARENT,{hideKPM:_ngHide()})).join('')}</div>`
       : `<div class="empty">${yr} is not published in MasterHub Calendar yet.</div>`}</div>`;
 };
 
@@ -2006,9 +2012,11 @@ const _T_PAID = ['PH1','PH2','SUB'];
 function _teacherDay(byDay, ds){
   const rs = byDay[ds]||[], c = rs.find(r=>_CENTRE.includes(r.kind));
   const its = c ? (((c.detail&&c.detail.items)||[]).length ? c.detail.items : [{ n:c.name, s:'gazette' }]) : [];
-  return { rs, c, its, paid: !!(c && _T_PAID.includes(c.kind)), off: !!(c && c.kind==='OFF'),
+  /* v42 · Calendar v17 关门勾了「Teachers work」（items 全是 closure 且 tw）→ 学生停课、老师照常上班 */
+  const tWork = !!(c && c.kind==='OFF' && its.length && its.every(i=>i.s==='closure' && i.tw));
+  return { rs, c, its, tWork, paid: !!(c && _T_PAID.includes(c.kind)), off: !!(c && c.kind==='OFF' && !tWork),
     festOnly: !!(c && c.kind==='OFF' && its.length && its.every(i=>i.s==='fest_off')),
-    sch: rs.some(r=>r.kind==='SCHOOL'), ec: rs.some(r=>r.kind==='EXTRA') };
+    sch: !_ngHide() && rs.some(r=>r.kind==='SCHOOL'), ec: rs.some(r=>r.kind==='EXTRA') };
 }
 function _teacherMini(yr, mo, rows){
   const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2027,7 +2035,7 @@ function _teacherMini(yr, mo, rows){
       if(t.paid) nPH++; else if(t.off) nOFF++;
       if(t.sch) sh=true;
       if(t.c){ const nm=[...new Set(t.its.map(i=>i.s==='sub'?_stripPar(i.n):i.n))].join(' / ');
-        list.push(`<div style="font-size:9px;line-height:1.6${t.paid?';font-weight:700':''}"><b>${d}</b> ${escapeHTML(nm)} <span style="color:#666">· ${t.paid?'PH':'OFF (AL)'}</span></div>`); }
+        list.push(`<div style="font-size:9px;line-height:1.6${t.paid?';font-weight:700':''}"><b>${d}</b> ${escapeHTML(nm)} <span style="color:#666">· ${t.paid?'PH':(t.tWork?'no class · teachers work':'OFF (AL)')}</span></div>`); }
     }
     const tip=[...new Set(t.rs.map(r=>r.name))].join(' · ');
     cells+=`<div title="${escapeHTML(tip)}" style="min-height:26px;padding:2px;background:${bg};border:1px solid #e8e8e8;display:flex;flex-direction:column;align-items:center;justify-content:center">
@@ -2040,7 +2048,7 @@ function _teacherMini(yr, mo, rows){
     const k=r.name+'|'+a+'|'+b; if(!shM[k]) shM[k]={ a, b, n:r.name, dp:new Set() }; (r.depts||[]).forEach(x=>shM[k].dp.add(x)); });
   const shL=Object.values(shM).sort((x,y)=>x.a.localeCompare(y.a)).map(x=>`<div style="font-size:9px;line-height:1.6">${_ddmmS(x.a)} – ${_ddmmS(x.b)} (${escapeHTML(String(x.n).replace(/^School Holiday \((.+)\)$/,'$1'))})${x.dp.size?' · '+escapeHTML([...x.dp].sort().join(' ')):''}</div>`);
   const sec=(title,body,bg)=>`<div style="padding:6px 10px;border-top:1px solid #000;background:${bg}"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${title}</div>${body.join('')}</div>`;
-  let secs=''; if(list.length) secs+=sec('Holiday / Off',list,'#f8f8f8'); if(shL.length) secs+=sec('KPM School Holiday (work as usual)',shL,'#f0f0f0');
+  let secs=''; if(list.length) secs+=sec('Holiday / Off',list,'#f8f8f8'); if(shL.length && !_ngHide()) secs+=sec('KPM School Holiday (work as usual)',shL,'#f0f0f0');
   const badge=(t,bg,c)=>`<span style="background:${bg};color:${c};border-radius:2px;padding:1px 5px;font-weight:700">${t}</span>`;
   return { nPH, nOFF, html:`<div style="background:#fff;border:3px solid #000;overflow:hidden;font-family:Arial,sans-serif">
     <div style="padding:5px 10px;background:#222;color:#fff;display:flex;justify-content:space-between;align-items:center">
@@ -2068,7 +2076,8 @@ function render_teacher(){
     <div class="no-print" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <span style="font-size:13px;font-weight:700">👔 Teacher Notice</span>
       <span style="font-size:11px;color:var(--mut)">Holidays from the teacher's side · dates come from MasterHub Calendar (view only).</span>
-      <select onchange="window._holYear=parseInt(this.value);render_teacher()" style="margin-left:auto;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
+      <span style="margin-left:auto"></span>${_kpmTick('render_teacher')}
+      <select onchange="window._holYear=parseInt(this.value);render_teacher()" style="padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
       <button onclick="window.print()" style="padding:5px 14px;font-size:11px;background:#3d1a1a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-family:inherit">🖨️ Print</button>
     </div>
     <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Teacher Holiday Calendar</div></div>
