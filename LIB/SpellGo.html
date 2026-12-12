@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpellGo (v15) — Academee</title>
+<title>SpellGo (v16) — Academee</title>
 <style>
 :root{
   /* ══ LAYER (LIB 层 · 改这一行换色) ══ */
@@ -172,6 +172,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
   <button class="ntab"     onclick="goPage('settings')">⚙️ Settings</button>
   <button class="ntab"     onclick="goPage('manage')">🔧 Manage</button>
   <div class="nav-r">
+    <select id="yr-sel" title="School year" onchange="_sgSetYear(parseInt(this.value))" style="padding:4px 6px;font-size:12px;border-radius:5px;border:none;font-weight:700"></select>
     <span class="saved" id="saved">✓ Saved</span>
     <button class="btn" onclick="exportAll()">⬇ Export</button>
     <label class="btn" style="cursor:pointer">⬆ Import<input type="file" accept=".json" onchange="importAll(event)" style="display:none"/></label>
@@ -362,6 +363,10 @@ const DEFAULT_CLASSES = [
 // ═══════════════════════════════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════════════════════════════
+/* v16 · 年份：每年一套字词 / 班级 / 学期日期（资料表多一栏 year） */
+let SG_YEAR = (()=>{ try{ const v=parseInt(localStorage.getItem('spellgo_year')); if(v) return v; }catch(e){} return new Date().getFullYear(); })();
+let SG_YEARS = [];          // 云端有资料的年份
+let SG_EMPTY = false;       // 这一年还没有资料
 const S = {
   settings:   {},     // { SR:{yearStart,term1End,term2End}, IN:{...}, JR:{...} }
   classes:    [],     // [{ id, level, num, sp_day, ej_day, tx_day }]
@@ -444,7 +449,7 @@ function importAll(event){
 // UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 function genId(prefix){ return (prefix||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
-const SPELLGO_BUILD = 15;
+const SPELLGO_BUILD = 16;   // v16（2026-12-12 Owner）：分年份 + 年份切换 + Copy from 上一年（字词＋班级，日期留空）
 function _ddmmS(ds){ return ds.slice(8)+'/'+ds.slice(5,7); }
 function _ddmmL(ds){ return ds.slice(8)+'/'+ds.slice(5,7)+'/'+ds.slice(0,4); }
 function escapeHTML(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -483,7 +488,8 @@ const DAY_FULL = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
 // SCHEDULE ENGINE
 // ═══════════════════════════════════════════════════════════════════════════
 function _buildDates(dayNum, level){
-  const st = S.settings[level] || DEFAULT_SETTINGS.SR;
+  const st = S.settings[level] || (SG_YEAR===2026 ? DEFAULT_SETTINGS.SR : {});
+  if(!st.yearStart || !st.term1End || !st.term2End) return [];   // v16 · 新年份还没填日期
   const t1s = fromISO(st.yearStart);
   const t1e = fromISO(st.term1End);
   const t2s = new Date(t1e.getTime() + 86400000*2);
@@ -1560,15 +1566,21 @@ function _printParent(){
 // CLOUD DATA LAYER (v3 · Supabase SSOT) — C hybrid: settings/classes/words normalized
 // ═══════════════════════════════════════════════════════════════════════════
 async function cloudLoad(){
-  const [st,cl,wd]=await Promise.all([
-    DB.from('spellgo_settings').select('*'),
-    DB.from('spellgo_classes').select('*'),
-    DB.from('spellgo_words').select('*').order('grp_idx')
+  const [st,cl,wd,yy]=await Promise.all([
+    DB.from('spellgo_settings').select('*').eq('year',SG_YEAR),
+    DB.from('spellgo_classes').select('*').eq('year',SG_YEAR),
+    DB.from('spellgo_words').select('*').eq('year',SG_YEAR).order('grp_idx'),
+    DB.from('spellgo_settings').select('year')
   ]);
+  if(st.error||cl.error||wd.error) throw (st.error||cl.error||wd.error);
+  SG_YEARS=[...new Set((yy.data||[]).map(r=>r.year))].sort();
+  SG_EMPTY = !(wd.data&&wd.data.length) && !(cl.data&&cl.data.length);
   // baseline = defaults, overlay cloud (cloud is SSOT — bypass localStorage count-match guard)
-  S.settings   = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-  S.classes    = JSON.parse(JSON.stringify(DEFAULT_CLASSES));
-  S.levelWords = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+  // v16 · 只有 2026 用内建预设；新年份没资料 = 空的，等「Copy from」
+  const _old = SG_YEAR===2026;
+  S.settings   = _old ? JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) : {};
+  S.classes    = _old ? JSON.parse(JSON.stringify(DEFAULT_CLASSES)) : [];
+  S.levelWords = _old ? JSON.parse(JSON.stringify(DEFAULT_WORDS)) : { SR:{sp:[],ej:[],tx:[]}, IN:{sp:[],ej:[],tx:[]}, JR:{sp:[],ej:[],tx:[]} };
   if(st.data && st.data.length){
     S.settings={};
     st.data.forEach(r=>{ S.settings[r.level]={yearStart:r.year_start,term1End:r.term1_end,term2End:r.term2_end}; });
@@ -1577,7 +1589,7 @@ async function cloudLoad(){
     S.classes=cl.data.map(r=>({id:r.id,level:r.level,num:r.num,sp_day:r.sp_day,ej_day:r.ej_day,tx_day:r.tx_day}));
   }
   if(wd.data && wd.data.length){
-    const lw=JSON.parse(JSON.stringify(DEFAULT_WORDS));
+    const lw=_old ? JSON.parse(JSON.stringify(DEFAULT_WORDS)) : { SR:{sp:[],ej:[],tx:[]}, IN:{sp:[],ej:[],tx:[]}, JR:{sp:[],ej:[],tx:[]} };
     const fresh={};
     wd.data.forEach(r=>{
       if(!lw[r.level]) lw[r.level]={sp:[],ej:[],tx:[]};
@@ -1619,36 +1631,77 @@ async function cloudLoad(){
 async function cloudSave(){
   S.meta.lastUpdated=new Date().toISOString();
   // build rows
+  // v16 · 空年份什么都没加就不写（避免空的 settings 行）
+  if(SG_EMPTY && !(S.classes||[]).length && !Object.values(S.levelWords||{}).some(o=>Object.values(o||{}).some(x=>(x||[]).length))) return;
   const settingsRows=Object.keys(S.settings||{}).map(lv=>({
-    level:lv,
+    year:SG_YEAR, level:lv,
     year_start:(S.settings[lv]||{}).yearStart||null,
     term1_end:(S.settings[lv]||{}).term1End||null,
     term2_end:(S.settings[lv]||{}).term2End||null
   }));
-  const classRows=(S.classes||[]).map(cc=>({id:cc.id,level:cc.level,num:cc.num||'',sp_day:cc.sp_day,ej_day:cc.ej_day,tx_day:cc.tx_day}));
+  const classRows=(S.classes||[]).map(cc=>({year:SG_YEAR,id:cc.id,level:cc.level,num:cc.num||'',sp_day:cc.sp_day,ej_day:cc.ej_day,tx_day:cc.tx_day}));
   const wordRows=[];
   for(const lv in (S.levelWords||{})){
     for(const stm of ['sp','ej','tx']){
       const arr=(S.levelWords[lv]||{})[stm]||[];
-      arr.forEach((g,i)=>wordRows.push({id:lv+'_'+stm+'_'+i,level:lv,stream:stm,grp_idx:i,words:g}));
+      arr.forEach((g,i)=>wordRows.push({year:SG_YEAR,id:lv+'_'+stm+'_'+i,level:lv,stream:stm,grp_idx:i,words:g}));
     }
   }
   // upsert (settings/words counts are fixed → upsert-only safe)
-  if(settingsRows.length){ const {error}=await DB.from('spellgo_settings').upsert(settingsRows,{onConflict:'level'}); if(error) throw error; }
-  if(wordRows.length){ const {error}=await DB.from('spellgo_words').upsert(wordRows,{onConflict:'id'}); if(error) throw error; }
-  if(classRows.length){ const {error}=await DB.from('spellgo_classes').upsert(classRows,{onConflict:'id'}); if(error) throw error; }
+  if(settingsRows.length){ const {error}=await DB.from('spellgo_settings').upsert(settingsRows,{onConflict:'year,level'}); if(error) throw error; }
+  if(wordRows.length){ const {error}=await DB.from('spellgo_words').upsert(wordRows,{onConflict:'year,id'}); if(error) throw error; }
+  if(classRows.length){ const {error}=await DB.from('spellgo_classes').upsert(classRows,{onConflict:'year,id'}); if(error) throw error; }
   // WRITE-CLEAR for classes (can be added/removed): fetch-diff-delete orphans (eq filter, safe)
   try{
-    const {data:existing}=await DB.from('spellgo_classes').select('id');
+    const {data:existing}=await DB.from('spellgo_classes').select('id').eq('year',SG_YEAR);
     const cur=new Set(classRows.map(r=>r.id));
-    for(const row of (existing||[])){ if(!cur.has(row.id)){ await DB.from('spellgo_classes').delete().eq('id',row.id); } }
+    for(const row of (existing||[])){ if(!cur.has(row.id)){ await DB.from('spellgo_classes').delete().eq('year',SG_YEAR).eq('id',row.id); } }
   }catch(e){ console.error('class orphan-clean failed', e); }
   // WRITE-CLEAR words orphans (BUG-B fix: _wDelete shrinks groups → stale high-index rows)
   try{
-    const {data:existingW}=await DB.from('spellgo_words').select('id');
+    const {data:existingW}=await DB.from('spellgo_words').select('id').eq('year',SG_YEAR);
     const curW=new Set(wordRows.map(r=>r.id));
-    for(const row of (existingW||[])){ if(!curW.has(row.id)){ await DB.from('spellgo_words').delete().eq('id',row.id); } }
+    for(const row of (existingW||[])){ if(!curW.has(row.id)){ await DB.from('spellgo_words').delete().eq('year',SG_YEAR).eq('id',row.id); } }
   }catch(e){ console.error('word orphan-clean failed', e); }
+  if(SG_EMPTY || !SG_YEARS.includes(SG_YEAR)){ SG_EMPTY=false; if(!SG_YEARS.includes(SG_YEAR)) SG_YEARS.push(SG_YEAR); SG_YEARS.sort(); }
+  try{ _sgYearUI(); }catch(e){}
+}
+/* ═══ v16 · 年份切换 ＋ Copy from 上一年 ═══ */
+function _sgYearUI(){
+  const sel=document.getElementById('yr-sel'); if(sel){
+    const ys=[...new Set([...SG_YEARS, SG_YEAR, new Date().getFullYear(), new Date().getFullYear()+1])].sort();
+    sel.innerHTML=ys.map(y=>`<option value="${y}"${y===SG_YEAR?' selected':''}>${y}${SG_YEARS.includes(y)?'':' (empty)'}</option>`).join('');
+  }
+  let b=document.getElementById('yr-banner');
+  if(!b){ b=document.createElement('div'); b.id='yr-banner'; const nav=document.querySelector('.nav'); nav.parentNode.insertBefore(b, nav.nextSibling); }
+  const prev=[...SG_YEARS].filter(y=>y<SG_YEAR).pop();
+  b.innerHTML = SG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <b>${SG_YEAR} has no word lists or classes yet.</b>
+      ${prev?`<button class="btn-pri" style="padding:7px 16px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-weight:600" onclick="_sgCopyFrom(${prev})">⧉ Copy from ${prev}</button><span style="font-size:12px;color:#854F0B">Copies the word lists and class test days. Year start and term dates stay blank — fill them in Settings.</span>`:'<span style="font-size:12px">No earlier year to copy from.</span>'}
+    </div>` : ((()=>{ const miss=['SR','IN','JR'].filter(lv=>{ const t=S.settings[lv]; return !t||!t.yearStart||!t.term1End||!t.term2End; }); return miss.length && S.classes.some(c=>miss.includes(c.level))
+      ? `<div style="margin:12px 16px;padding:10px 14px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;font-size:12px"><b>${SG_YEAR}: fill Year Start / Term 1 End / Term 2 End for ${miss.join(', ')} in ⚙️ Settings</b> — until then no test dates are worked out.</div>` : ''; })());
+}
+async function _sgSetYear(y){
+  if(!y || y===SG_YEAR) return;
+  SG_YEAR=y; try{ localStorage.setItem('spellgo_year',String(y)); }catch(e){}
+  document.getElementById('loading-screen').style.display='flex';
+  try{ await cloudLoad(); _sgYearUI(); _recomputeSchedule(); _weekClass=''; _schedClass=''; _bookClass=''; _parClass=''; goPage('week'); }
+  catch(e){ alert('Load failed: '+(e.message||e)); }
+  document.getElementById('loading-screen').style.display='none';
+}
+async function _sgCopyFrom(src){
+  if(!SG_EMPTY) return;
+  const [cl,wd]=await Promise.all([ DB.from('spellgo_classes').select('*').eq('year',src), DB.from('spellgo_words').select('*').eq('year',src) ]);
+  if(cl.error||wd.error){ alert('Could not read '+src+': '+((cl.error||wd.error).message)); return; }
+  if(!confirm(`Copy ${src} into ${SG_YEAR}?\n\n• Classes and their test days: ${(cl.data||[]).length}\n• Word groups: ${(wd.data||[]).length}\n• Year start and term dates: left blank (fill them in Settings)\n\n${src} is not changed.`)) return;
+  const strip=r=>{ const o=Object.assign({},r); delete o.updated_at; o.year=SG_YEAR; return o; };
+  const lv=[...new Set((cl.data||[]).map(r=>r.level).concat((wd.data||[]).map(r=>r.level)))];
+  try{
+    let r=await DB.from('spellgo_settings').upsert(lv.map(l=>({year:SG_YEAR,level:l,year_start:null,term1_end:null,term2_end:null})),{onConflict:'year,level'}); if(r.error) throw r.error;
+    if((cl.data||[]).length){ r=await DB.from('spellgo_classes').upsert(cl.data.map(strip),{onConflict:'year,id'}); if(r.error) throw r.error; }
+    if((wd.data||[]).length){ r=await DB.from('spellgo_words').upsert(wd.data.map(strip),{onConflict:'year,id'}); if(r.error) throw r.error; }
+  }catch(e){ alert('Copy failed: '+(e.message||e)+'\nNothing in '+src+' was changed.'); return; }
+  await cloudLoad(); _sgYearUI(); _recomputeSchedule(); _weekClass=''; _schedClass=''; _bookClass=''; _parClass=''; goPage('settings');
 }
 async function migrateToCloudIfNeeded(){
   // one-time seed: if cloud words empty, push local (or defaults) to cloud
@@ -1693,6 +1746,7 @@ async function initApp(){
     const who=document.getElementById('who'); if(who) who.textContent=MY_EMAIL||'';
     await migrateToCloudIfNeeded();
     await cloudLoad();
+    _sgYearUI();
     _recomputeSchedule(); // BUG-C fix: schedule is derived — recompute on load (was blank after cloud load)
     _weekClass  = S.classes[0]?.id || '';
     _schedClass = S.classes[0]?.id || '';

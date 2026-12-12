@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SpellTrack v1</title>
+<title>SpellTrack v2</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{
@@ -174,12 +174,13 @@ table.ex td.t{text-align:center}
 <!-- ══════ NAV (TOPBAR) ══════ -->
 <div class="nav" id="nav">
   <button class="nav-home" onclick="location.href='../index.html'" title="Back to Platform Home">←</button>
-  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v1</span></div>
+  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v2</span></div>
   <button class="ntab on" data-p="week" onclick="goPage('week')">This Week</button>
   <button class="ntab" data-p="overview" onclick="goPage('overview')">Overview</button>
   <button class="ntab" data-p="follow" onclick="goPage('follow')">Follow-up</button>
   <button class="ntab" data-p="manage" id="ntab-manage" onclick="goPage('manage')" style="display:none">Manage</button>
   <div class="nav-r">
+    <select id="yr-sel" title="School year" onchange="setYear(parseInt(this.value))" style="padding:4px 6px;font-size:12px;border-radius:5px;border:none;font-weight:700"></select>
     <span class="saved" id="last-saved"></span>
     <button class="sync" id="sync" onclick="flushPending(true)" title="Upload status"><span class="d"></span><span id="sync-t">Connecting…</span></button>
     <button class="btn-nav" onclick="exportData()">↓ Export</button>
@@ -213,7 +214,9 @@ table.ex td.t{text-align:center}
 const SUPABASE_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
 const _sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const APP_VERSION = 1;
+const APP_VERSION = 2;   // v2（2026-12-12 Owner）：分年份 + 年份切换 + 不考名单 Copy from 上一年
+let ST_YEAR=(()=>{ try{ const v=parseInt(localStorage.getItem('spelltrack_year')); if(v) return v; }catch(e){} return new Date().getFullYear(); })();
+let ST_SGYEARS=[], ST_EXPREV=0;
 const SYSTEM_CODE='LIB-SpellTrack';
 const UI_KEY='spelltrack_ui_v1';          // 只存画面偏好（选了哪一班、哪一科）
 const PENDING_KEY='spelltrack_pending_v1'; // 还没上云的纪录（断线时先存这台机器）
@@ -355,7 +358,7 @@ function setSync(){
 function rowFor(r){ return {id:r.id,student_id:r.student_id,class_id:r.class_id,sg_class:r.sg_class,level:r.level,stream:r.stream,grp_idx:r.grp_idx,test_date:r.test_date,
   words:r.words,wrong:r.wrong,score:r.score,total:r.total,outcome:r.outcome,note:r.note||null,client_uid:r.client_uid,updated_by:S.me.email||null,voided_at:r.voided_at||null,void_reason:r.void_reason||null}; }
 function queue(r){ const m=pendingMap(); m[r.id]={t:'result',row:rowFor(r)}; setPendingMap(m); setSync(); scheduleFlush(); }
-function queueEx(r){ const m=pendingMap(); m['ex:'+r.id]={t:'exempt',row:{id:r.id,student_id:r.student_id,stream:r.stream,reason:r.reason||null,updated_by:S.me.email||null,voided_at:r.voided_at||null,void_reason:r.void_reason||null}}; setPendingMap(m); setSync(); scheduleFlush(); }
+function queueEx(r){ const m=pendingMap(); m['ex:'+r.id]={t:'exempt',row:{id:r.id,student_id:r.student_id,stream:r.stream,year:r.year||ST_YEAR,reason:r.reason||null,updated_by:S.me.email||null,voided_at:r.voided_at||null,void_reason:r.void_reason||null}}; setPendingMap(m); setSync(); scheduleFlush(); }
 let _ft=null, _busy=false;
 function scheduleFlush(){ clearTimeout(_ft); _ft=setTimeout(()=>flushPending(),600); }
 async function flushPending(manual){
@@ -369,7 +372,7 @@ async function flushPending(manual){
       let {error}=await _sb.from(tbl).upsert(it.row,{onConflict:'id'});
       if(error && error.code==='23505' && it.t==='result'){
         /* 另一位老师先建了同一位学生同一次考试 → 改成更新那一笔 */
-        const r=it.row; const {data:ex}=await _sb.from('spelltrack_result').select('id').eq('student_id',r.student_id).eq('level',r.level).eq('stream',r.stream).eq('grp_idx',r.grp_idx).is('voided_at',null).limit(1);
+        const r=it.row; const {data:ex}=await _sb.from('spelltrack_result').select('id').eq('student_id',r.student_id).eq('level',r.level).eq('stream',r.stream).eq('grp_idx',r.grp_idx).gte('test_date',String(r.test_date).slice(0,4)+'-01-01').lte('test_date',String(r.test_date).slice(0,4)+'-12-31').is('voided_at',null).limit(1);
         if(ex&&ex[0]){ const old=r.id; r.id=ex[0].id; const k2=r.student_id+'|'+r.level+'|'+r.stream+'|'+r.grp_idx; if(S.results[k2]) S.results[k2].id=r.id; ({error}=await _sb.from('spelltrack_result').update(r).eq('id',r.id)); }
       }
       if(error) throw error;
@@ -406,21 +409,25 @@ async function loadAll(){
   S.loadError='';
   try{
     const q=await Promise.all([
-      _sb.from('spellgo_classes').select('id,level,num,sp_day,ej_day,tx_day'),
-      _sb.from('spellgo_settings').select('level,year_start,term1_end,term2_end'),
-      _sb.from('spellgo_words').select('level,stream,grp_idx,words').order('grp_idx'),
+      _sb.from('spellgo_classes').select('id,level,num,sp_day,ej_day,tx_day').eq('year',ST_YEAR),
+      _sb.from('spellgo_settings').select('level,year_start,term1_end,term2_end').eq('year',ST_YEAR),
+      _sb.from('spellgo_words').select('level,stream,grp_idx,words').eq('year',ST_YEAR).order('grp_idx'),
       _sb.from('calendar_events').select('type,start_date,end_date,details,depts'),
       _sb.from('hub_classes').select('id,dept,class_name,status').eq('dept','SRK'),
       _sb.from('hub_student_memberships').select('student_id,class_id,num,start_date,end_date,status').like('class_id','SRK%'),
       _sb.from('hub_students').select('id,name,name_cn,status'),
-      _sb.from('spelltrack_result').select('*').is('voided_at',null),
-      _sb.from('spelltrack_exempt').select('*').is('voided_at',null)
+      _sb.from('spelltrack_result').select('*').is('voided_at',null).gte('test_date',ST_YEAR+'-01-01').lte('test_date',ST_YEAR+'-12-31'),
+      _sb.from('spelltrack_exempt').select('*').is('voided_at',null).eq('year',ST_YEAR),
+      _sb.from('spellgo_settings').select('year'),
+      _sb.from('spelltrack_exempt').select('id',{count:'exact',head:true}).is('voided_at',null).eq('year',ST_YEAR-1)
     ]);
-    const names=['SpellGo classes','SpellGo terms','SpellGo word lists','Calendar','Classes','Class lists','Students','Saved marks','Students who do not take a test'];
+    const names=['SpellGo classes','SpellGo terms','SpellGo word lists','Calendar','Classes','Class lists','Students','Saved marks','Students who do not take a test','SpellGo years','Last year list'];
     q.forEach((r,i)=>{ if(r.error) throw new Error(names[i]+': '+r.error.message); });
-    const [cl,st,wd,cal,hc,mem,stu,res,ex]=q.map(r=>r.data||[]);
+    const [cl,st,wd,cal,hc,mem,stu,res,ex,yy]=q.map(r=>r.data||[]);
+    ST_SGYEARS=[...new Set(yy.map(r=>r.year))].sort(); ST_EXPREV=q[10].count||0; yearUI();
     /* 读到 0 笔就停，不画、不让改 */
-    if(!cl.length||!st.length||!wd.length) throw new Error('SpellGo has no classes / terms / word lists yet');
+    if(!cl.length||!st.length||!wd.length) throw new Error('SpellGo has no classes / terms / word lists for '+ST_YEAR+' yet. Open SpellGo, pick '+ST_YEAR+' and press "Copy from '+(ST_YEAR-1)+'", then fill the term dates.');
+    if(st.some(r=>cl.some(c=>c.level===r.level)&&(!r.year_start||!r.term1_end||!r.term2_end))) throw new Error('SpellGo '+ST_YEAR+': Year Start / Term 1 End / Term 2 End are not filled yet. Fill them in SpellGo ⚙️ Settings.');
     if(!stu.length||!mem.length) throw new Error('Student list is empty');
     S.settings={}; st.forEach(r=>S.settings[r.level]={yearStart:r.year_start,term1End:r.term1_end,term2End:r.term2_end});
     S.words={}; wd.forEach(r=>{ const L=(S.words[r.level]=S.words[r.level]||{}); (L[r.stream]=L[r.stream]||[])[r.grp_idx]=r.words; });
@@ -435,7 +442,7 @@ async function loadAll(){
     S.exempt={}; ex.forEach(r=>{ S.exempt[r.student_id+'|'+r.stream]=r; });
     /* 这台机器还没上云的，盖在上面（不准被云端盖掉） */
     const pm=pendingMap();
-    for(const k in pm){ const it=pm[k]; if(it.t==='result'){ const r=it.row; const kk=r.student_id+'|'+r.level+'|'+r.stream+'|'+r.grp_idx; if(r.voided_at) delete S.results[kk]; else S.results[kk]=r; } else { const r=it.row; S.exempt[r.student_id+'|'+r.stream]=r; } }
+    for(const k in pm){ const it=pm[k]; if(it.t==='result' && String(it.row.test_date).slice(0,4)!==String(ST_YEAR)) continue; if(it.t==='exempt' && (it.row.year||2026)!==ST_YEAR) continue; if(it.t==='result'){ const r=it.row; const kk=r.student_id+'|'+r.level+'|'+r.stream+'|'+r.grp_idx; if(r.voided_at) delete S.results[kk]; else S.results[kk]=r; } else { const r=it.row; S.exempt[r.student_id+'|'+r.stream]=r; } }
     buildTests();
     if(!S.ui.cls||!S.sgClasses.find(c=>c.id===S.ui.cls)) S.ui.cls=S.sgClasses[0]&&S.sgClasses[0].id;
     S.ok=true;
@@ -666,6 +673,8 @@ function renderFollow(){
 function renderManage(){
   const el=document.getElementById('page-manage');
   let h='<div class="h1">Manage</div><div class="sub">Children who do not take a test (for example, Malay children do not take 听写). They are left out of marks and follow-up.</div>';
+  const exN=Object.values(S.exempt).filter(r=>!r.voided_at).length;
+  if(!exN && ST_EXPREV) h+='<div class="alert info" style="background:#FFF9E6;border-color:#F9CB42"><div><b>'+ST_YEAR+' list is empty.</b> '+(ST_YEAR-1)+' had '+ST_EXPREV+' entries. <button class="btn btn-pri" style="margin-left:8px" onclick="copyExempt()">⧉ Copy from '+(ST_YEAR-1)+'</button><div class="tip">Only children still in an SRK class are copied.</div></div></div>';
   h+='<div class="alert info"><div>Test days, terms and word lists come from <b>SpellGo</b>. Holidays come from the <b>Calendar</b>. To change them, change them there — SpellTrack follows automatically.</div></div>';
   h+='<div class="card"><table class="ex"><thead><tr><th>Class</th><th>Student</th>'+STREAMS.map(s=>'<th style="text-align:center">'+SM[s].label+'</th>').join('')+'</tr></thead><tbody>';
   const td=today();
@@ -677,7 +686,30 @@ function renderManage(){
 function toggleEx(sid,st){
   if(!S.perm.approve) return; const k=sid+'|'+st; const cur=S.exempt[k];
   if(cur&&!cur.voided_at){ const v={...cur,voided_at:new Date().toISOString(),void_reason:'Takes the test again'}; S.exempt[k]=v; queueEx(v); }
-  else { const r={id:uid(),student_id:sid,stream:st,reason:'Set in SpellTrack'}; S.exempt[k]=r; queueEx(r); }
+  else { const r={id:uid(),student_id:sid,stream:st,year:ST_YEAR,reason:'Set in SpellTrack'}; S.exempt[k]=r; queueEx(r); }
+  renderManage();
+}
+
+/* ══ v2 · 年份 ══ */
+function yearUI(){ const sel=document.getElementById('yr-sel'); if(!sel) return;
+  const ys=[...new Set([...ST_SGYEARS, ST_YEAR, new Date().getFullYear()])].sort();
+  sel.innerHTML=ys.map(y=>'<option value="'+y+'"'+(y===ST_YEAR?' selected':'')+'>'+y+(ST_SGYEARS.includes(y)?'':' (not set up)')+'</option>').join(''); }
+async function setYear(y){
+  if(!y||y===ST_YEAR) return;
+  if(Object.keys(pendingMap()).length){ await flushPending(true); if(Object.keys(pendingMap()).length){ toast('Some marks are not uploaded yet. Try again when the internet is back.',3500); yearUI(); return; } }
+  ST_YEAR=y; try{ localStorage.setItem('spelltrack_year',String(y)); }catch(e){}
+  S.ui.cls=null; document.getElementById('gate').innerHTML='<div class="loading">Loading…</div>'; document.getElementById('gate').classList.add('on');
+  await loadAll();
+}
+async function copyExempt(){
+  if(!S.perm.approve) return;
+  const {data,error}=await _sb.from('spelltrack_exempt').select('student_id,stream,reason').is('voided_at',null).eq('year',ST_YEAR-1);
+  if(error){ toast('Could not read '+(ST_YEAR-1)+': '+error.message,3500); return; }
+  const td=today(); const inCls=new Set(); S.sgClasses.forEach(c=>rosterFor({hub:c.hub,date:td}).forEach(s=>inCls.add(s.id)));
+  const rows=(data||[]).filter(r=>inCls.has(r.student_id));
+  if(!rows.length){ toast('None of the '+(ST_YEAR-1)+' children are in an SRK class now.',3500); return; }
+  if(!confirm('Copy '+rows.length+' of '+(data||[]).length+' entries from '+(ST_YEAR-1)+' to '+ST_YEAR+'?\n(Children no longer in an SRK class are skipped.)')) return;
+  rows.forEach(r=>{ const k=r.student_id+'|'+r.stream; if(S.exempt[k]&&!S.exempt[k].voided_at) return; const x={id:uid(),student_id:r.student_id,stream:r.stream,year:ST_YEAR,reason:(r.reason||'')+' (copied from '+(ST_YEAR-1)+')'}; S.exempt[k]=x; queueEx(x); });
   renderManage();
 }
 
@@ -685,7 +717,7 @@ function toggleEx(sid,st){
 function exportData(){
   const rows=Object.values(S.results);
   const blob=new Blob([JSON.stringify({system:'SpellTrack',version:APP_VERSION,exported_at:new Date().toISOString(),results:rows,exempt:Object.values(S.exempt)},null,1)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='SpellTrack_'+today()+'.json'; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='SpellTrack_'+ST_YEAR+'_'+today()+'.json'; a.click();
 }
 
 document.getElementById('ver-badge').textContent='v'+APP_VERSION;
