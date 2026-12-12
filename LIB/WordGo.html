@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WordGo (v9) — Academee</title>
+<title>WordGo (v10) — Academee</title>
 <style>
 :root{
   /* ══ LAYER (LIB 层 · 改这一行换色) ══ */
@@ -208,6 +208,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
   <button class="ntab"     onclick="goPage('settings')">⚙️ Settings</button>
   <button class="ntab"     onclick="goPage('manage')">🔧 Manage</button>
   <div class="nav-r">
+    <select id="yr-sel" title="School year" onchange="_wgSetYear(parseInt(this.value))" style="padding:4px 6px;font-size:12px;border-radius:5px;border:none;font-weight:700"></select>
     <span class="saved" id="saved">✓ Saved</span>
     <button class="btn" onclick="exportAll()">⬇ Export</button>
     <label class="btn" style="cursor:pointer">⬆ Import<input type="file" accept=".json" onchange="importAll(event)" style="display:none"/></label>
@@ -751,10 +752,104 @@ const S = {
 // ═══════════════════════════════════════════════════════════════════════════
 // PERSISTENCE
 // ═══════════════════════════════════════════════════════════════════════════
-// Phase 0 = localStorage SSOT. Supabase 只用于 Auth + Calendar 假期读取。
+// v10 · 云端 SSOT：wordgo_year（每年一行：classes / levelWords / levelDates / sched）。localStorage 只当本机备份。
+//       假期不存，一律从 CORE-Calendar 读。
+let WG_YEAR = (()=>{ try{ const v=parseInt(localStorage.getItem('wordgo_year')); if(v) return v; }catch(e){} return new Date().getFullYear(); })();
+let WG_YEARS = [], WG_EMPTY = false, WG_AT = null, WG_SAVING = false;
+function _wgEmptyWords(){ return { SR:{cp:[],ej:[],tx:[]}, IN:{cp:[],ej:[],tx:[]}, JR:{cp:[],ej:[],tx:[]} }; }
 async function saveAll(){
   S.meta.lastUpdated = new Date().toISOString();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+  try{ localStorage.setItem(STORAGE_KEY+'_'+WG_YEAR, JSON.stringify(S)); }catch(e){}
+  if(WG_EMPTY && !(S.classes||[]).length) return;          // 空年份什么都没加 → 不写
+  if(WG_SAVING) return; WG_SAVING=true;
+  try{
+    const {data:cur,error:e1}=await DB.from('wordgo_year').select('updated_at').eq('year',WG_YEAR);
+    if(e1) throw e1;
+    const cloudAt = cur&&cur[0] ? cur[0].updated_at : null;
+    if(cloudAt && WG_AT && new Date(cloudAt).getTime()!==new Date(WG_AT).getTime()){
+      alert('⚠ Someone else saved WordGo '+WG_YEAR+' after you opened it.\n\nYour change was NOT uploaded. Reload the page (Ctrl+F5) and do it again.');
+      return;
+    }
+    if(cloudAt && !WG_AT){ alert('⚠ WordGo '+WG_YEAR+' was created on another device. Reload the page first.'); return; }
+    const at=new Date().toISOString();
+    const row={ year:WG_YEAR, data:{classes:S.classes, levelWords:S.levelWords, levelDates:S.levelDates, sched:S.sched}, updated_at:at, updated_by:MY_EMAIL||null };
+    const {error}=await DB.from('wordgo_year').upsert(row,{onConflict:'year'});
+    if(error) throw error;
+    WG_AT=at;
+    if(WG_EMPTY || !WG_YEARS.includes(WG_YEAR)){ WG_EMPTY=false; if(!WG_YEARS.includes(WG_YEAR)) WG_YEARS.push(WG_YEAR); WG_YEARS.sort(); _wgYearUI(); }
+  }catch(e){
+    console.error('WordGo cloud save failed', e);
+    alert('⚠ Could not save to the cloud: '+(e.message||e)+'\nYour change is kept on this computer only. Check the internet and press Save again.');
+  }finally{ WG_SAVING=false; }
+}
+async function cloudLoad(){
+  const [r,yy]=await Promise.all([ DB.from('wordgo_year').select('data,updated_at').eq('year',WG_YEAR), DB.from('wordgo_year').select('year') ]);
+  if(r.error) throw r.error; if(yy.error) throw yy.error;
+  WG_YEARS=[...new Set((yy.data||[]).map(x=>x.year))].sort();
+  const row=r.data&&r.data[0];
+  WG_AT=row?row.updated_at:null; WG_EMPTY=!row;
+  S.classes=[]; S.levelWords=_wgEmptyWords(); S.levelDates={}; S.sched=JSON.parse(JSON.stringify(DEFAULT_SCHED));
+  if(row){ _applySaved(row.data||{}); }
+  _syncWords(); _padAllDates();
+}
+function _applySaved(p){
+    if(p.classes  && p.classes.length) S.classes = p.classes;
+    if(p.sched){
+      for(const lv of ['SR','IN','JR']){
+        if(p.sched[lv]) S.sched[lv] = Object.assign({}, S.sched[lv], p.sched[lv]);
+      }
+    }
+    if(p.levelWords){
+      for(const lv of Object.keys(p.levelWords)){
+        if(!p.levelWords[lv]) continue;
+        if(!S.levelWords[lv]) S.levelWords[lv]={cp:[],ej:[],tx:[]};
+        for(const subj of STREAMS){ const saved=p.levelWords[lv][subj]; if(Array.isArray(saved)) S.levelWords[lv][subj]=saved; }
+      }
+    }
+    if(p.levelDates){
+      for(const lv of Object.keys(p.levelDates)){
+        if(!p.levelDates[lv]) continue;
+        if(!S.levelDates[lv]) S.levelDates[lv]={cp:[],ej:[],tx:[]};
+        for(const subj of STREAMS){ const saved=p.levelDates[lv][subj]; if(Array.isArray(saved)) S.levelDates[lv][subj]=saved; }
+      }
+    }
+}
+/* ═══ v10 · 年份切换 ＋ Copy from 上一年 ═══ */
+function _wgYearUI(){
+  const sel=document.getElementById('yr-sel'); if(sel){
+    const ys=[...new Set([...WG_YEARS, WG_YEAR, new Date().getFullYear(), new Date().getFullYear()+1])].sort();
+    sel.innerHTML=ys.map(y=>`<option value="${y}"${y===WG_YEAR?' selected':''}>${y}${WG_YEARS.includes(y)?'':' (empty)'}</option>`).join('');
+  }
+  let b=document.getElementById('yr-banner');
+  if(!b){ b=document.createElement('div'); b.id='yr-banner'; const nav=document.querySelector('.nav'); nav.parentNode.insertBefore(b, nav.nextSibling); }
+  const prev=[...WG_YEARS].filter(y=>y<WG_YEAR).pop();
+  b.innerHTML = WG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <b>${WG_YEAR} has no word lists or classes yet.</b>
+      ${prev?`<button class="btn btn-pri" style="padding:7px 16px" onclick="_wgCopyFrom(${prev})">⧉ Copy from ${prev}</button><span style="font-size:12px;color:#854F0B">Copies the classes and word lists. All COPY / H/W dates and schedule start dates stay blank — set them in Schedule / Settings.</span>`:'<span style="font-size:12px">No earlier year to copy from.</span>'}
+    </div>` : '';
+}
+async function _wgSetYear(y){
+  if(!y || y===WG_YEAR) return;
+  WG_YEAR=y; try{ localStorage.setItem('wordgo_year',String(y)); }catch(e){}
+  document.getElementById('loading-screen').style.display='flex';
+  try{ await cloudLoad(); _wgYearUI(); _weekClass=S.classes[0]?.id||''; goPage('week'); }
+  catch(e){ alert('Load failed: '+(e.message||e)); }
+  document.getElementById('loading-screen').style.display='none';
+}
+async function _wgCopyFrom(src){
+  if(!WG_EMPTY) return;
+  const {data,error}=await DB.from('wordgo_year').select('data').eq('year',src);
+  if(error||!data||!data[0]){ alert('Could not read '+src+': '+(error?error.message:'no data')); return; }
+  const p=data[0].data||{};
+  const nW=Object.values(p.levelWords||{}).reduce((a,o)=>a+Object.values(o||{}).reduce((b,x)=>b+(x||[]).length,0),0);
+  if(!confirm(`Copy ${src} into ${WG_YEAR}?\n\n• Classes: ${(p.classes||[]).length}\n• Word groups: ${nW}\n• COPY / H/W dates and schedule start dates: left blank\n\n${src} is not changed.`)) return;
+  S.classes=JSON.parse(JSON.stringify(p.classes||[])); S.levelWords=_wgEmptyWords(); S.levelDates={}; S.sched=JSON.parse(JSON.stringify(DEFAULT_SCHED));
+  _applySaved({classes:p.classes, levelWords:p.levelWords, sched:p.sched});
+  for(const lv in S.sched){ S.sched[lv].copyStartWeek=''; S.sched[lv].hwStartDate=''; S.sched[lv].lastGen=null; }
+  _syncWords(); _padAllDates();
+  await saveAll();
+  if(WG_EMPTY){ alert('Copy was not saved. Nothing changed.'); return; }
+  _wgYearUI(); _weekClass=S.classes[0]?.id||''; goPage('settings');
 }
 function loadData(){
   const raw = localStorage.getItem(STORAGE_KEY);
@@ -812,7 +907,7 @@ function exportAll(){
   const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href = url; a.download = `WordGo_${toISO(new Date())}.json`; a.click();
+  a.href = url; a.download = `WordGo_${WG_YEAR}_${toISO(new Date())}.json`; a.click();
   URL.revokeObjectURL(url);
 }
 function importAll(event){
@@ -833,7 +928,8 @@ function importAll(event){
       _padAllDates();                                 // [v5] dates 数组补齐到跟 words 等长
       await loadCalendarHolidays();                   // [v6] 假期一律重新从 Master Calendar 拉
       await saveAll();
-      alert('Import successful!'); location.reload();
+      if(WG_EMPTY){ alert('Import was not saved to the cloud.'); return; }
+      alert('Import successful! Saved to '+WG_YEAR+'.'); location.reload();
     }catch(err){ alert('Import failed: '+err.message); }
   };
   reader.readAsText(file);
@@ -843,7 +939,7 @@ function importAll(event){
 // UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 function genId(prefix){ return (prefix||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
-const WORDGO_BUILD = 9;
+const WORDGO_BUILD = 10;   // v10（2026-12-12 Owner）：资料搬上云端（wordgo_year）+ 年份切换 + Copy from 上一年（字词＋班级，日期留空）
 // [v7] 平台层色 — Master Redirect Card 的按钮用「目标层」的颜色, 不是本系统的层色。
 // WordGo 是 LIB (橄榄 #6B6B3A), 但跳去 CORE-Calendar 的按钮是 CORE 红。
 const CORE_COLOR = '#5C1010';
@@ -1434,7 +1530,7 @@ async function _wDelete(lv, subj, idx){
 async function _wReset(){
   if(!confirm(`Reset ${_wLevel} / ${SUBJ_META[_wSubj].name} words AND dates to the Excel defaults?`)) return;
   S.levelWords[_wLevel][_wSubj] = JSON.parse(JSON.stringify(DEFAULT_WORDS[_wLevel][_wSubj]||[]));
-  S.levelDates[_wLevel][_wSubj] = JSON.parse(JSON.stringify(DEFAULT_DATES[_wLevel][_wSubj]||[]));
+  S.levelDates[_wLevel][_wSubj] = WG_YEAR===2026 ? JSON.parse(JSON.stringify(DEFAULT_DATES[_wLevel][_wSubj]||[])) : [];   // v10 · 2026 的 Excel 日期只用在 2026
   _syncWords(); _padDates(_wLevel,_wSubj);
   await saveAll(); flashSaved(); _wEdit=null; render_wordlist();
 }
@@ -1490,7 +1586,7 @@ function render_manage(){
       <div class="card-title" style="margin-bottom:16px">SYSTEM INFORMATION</div>
       <div style="font-size:13px;line-height:2.2">
         <div>System: <strong>LIB — WordGo</strong> · Student word-copying system</div>
-        <div>Storage: <code>${STORAGE_KEY}</code> · <strong>localStorage</strong> (Phase 0)</div>
+        <div>Storage: <strong>Cloud</strong> · table <code>wordgo_year</code> · year ${WG_YEAR}</div>
         <div>Data: <strong>${counts.classes}</strong> classes · <strong>${counts.words}</strong> word groups · <strong>${counts.dated}</strong> dated · <strong>${counts.holidays}</strong> holidays</div>
         <div>Cloud: <strong>Supabase Auth</strong> + Calendar holidays (CORE-Calendar, SRK only) — read-only</div>
         <div>Streams: <code>cp</code> Copy (E) · <code>ej</code> Salin (BM) · <code>tx</code> 抄写 (中文, SR only)</div>
@@ -1619,9 +1715,8 @@ async function syncCalendarHolidays(){
   alert('✓ Synced '+S.holidays.length+' holiday dates from CORE-Calendar.');
 }
 async function clearAll(){
-  if(!confirm('⚠️ Delete ALL WordGo data (local)? Resets to defaults. Cannot be undone.')) return;
-  if(!confirm('Really sure? Click OK to confirm.')) return;
-  localStorage.removeItem(STORAGE_KEY); location.reload();
+  if(!confirm('Clear the copy kept on this computer? The cloud data is NOT deleted — the page reloads from the cloud.')) return;
+  try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY+'_'+WG_YEAR); }catch(e){} location.reload();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1998,12 +2093,13 @@ async function initApp(){
     const {data:{user}}=await _sb.auth.getUser();
     MY_UID=user?.id||null; MY_EMAIL=user?.email||null;
     const who=document.getElementById('who'); if(who) who.textContent=MY_EMAIL||'';
-    loadData();                    // Phase 0: localStorage SSOT (defaults if empty)
+    await cloudLoad();             // v10: 云端 SSOT
+    _wgYearUI();
     const calOK = await loadCalendarHolidays();  // [v6] 假期从 CORE-Calendar 只读拉取 (SRK) — 唯一权威
     if(!calOK){                                  // [v6] 静默失败是危险的 — 引擎会用陈旧假期排错
       console.warn('CORE-Calendar unreachable — holidays may be stale');
       setTimeout(()=>alert('⚠ Could not reach CORE-Calendar.\n\nShowing cached holidays. Schedule generation is BLOCKED until Calendar is reachable.'), 400);
-    } else { await saveAll(); }
+    }   // v10: 假期只读，不再因为开页面就写一次
       _weekClass  = S.classes[0]?.id || '';
     document.getElementById('build-badge').textContent = 'v' + WORDGO_BUILD;
     render_week();
