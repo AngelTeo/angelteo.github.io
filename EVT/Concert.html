@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v10</title>
+<title>Event System — Concert v11</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1432,7 +1432,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v10';
+const APP_VERSION='v11';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -5579,7 +5579,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v10'; X.cfg.shirts=false; document.title='Event System — Concert v10';
+X.cfg.name='Concert'; X.cfg.ver='v11'; X.cfg.shirts=false; document.title='Event System — Concert v11';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -6659,6 +6659,63 @@ X.songBulk=async function(song0){ if(!X.canPeople()) return X.peopleDenied(); co
   +'.c9-sbrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}.c9-sbrow select,.c9-sbrow input{flex:1;padding:7px 9px;border:1px solid var(--bdr,#ddd);border-radius:8px;font:inherit;font-size:13px}'
   +'.c9-sblist{max-height:380px;overflow:auto;padding:2px 2px 2px 0}.c9-sbc{border:1px solid var(--bdr,#e7e4dc);border-radius:10px;margin:0 0 8px;overflow:hidden;background:#fff}.c9-sbch{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:8px 10px;background:#F6F8F7;border-bottom:1px solid #eef0ee}.c9-sbch input{width:16px;height:16px;accent-color:#24665a}.c9-sbcn{background:#fff;border:1px solid #dfe6e2;border-radius:999px;padding:0 7px}'
   +'.c9-sbkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:8px 10px}.c9-sbk{font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:center;border:1px solid #e6e6e1;border-radius:8px;padding:5px 8px;background:#fff;line-height:1.25}.c9-sbk input{accent-color:#24665a;flex:none}.c9-sbk:has(input:checked){background:#EAF5F0;border-color:#9fcdb9;font-weight:600}.c9-sbo{display:block;color:var(--mut,#999);font-size:10px;font-weight:400}.c9-sbk>span.c9-sbw{min-width:0}'; document.head.appendChild(st); }
+/* ══ Concert v11 (ANG 12 Dec 13:38, plan A; Teo 12 Dec: only this one, no "pick children"):
+   ON → Arrange slots: non-SR class card → "Move to…" → "🎓 Choose who goes with SR…": tick names, Save.
+   Ticked children sit in one "🎓 IN graduates" card right under the SR class cards and follow the SR slot.
+   The home class card says "🎓 N graduates go with SR (time)". ↩ = back to the class slot.
+   Saved in kv 'slots' → slots[eventId].withSR = {participantId:1}. Graduate flower (gradClasses) is not touched. ══ */
+X.isSRc=c=>/(^|_)SR(_|$)/i.test(c||'');
+X.slOfP=(S,p)=>S.list.some(x=>x.id===S.of[p.id])?S.of[p.id]:'';
+X.mode1=a=>{ const n={}; a.forEach(v=>n[v]=(n[v]||0)+1); let b=null,m=-1; Object.keys(n).forEach(k=>{ if(n[k]>m){m=n[k];b=k;} }); return b; };
+X.srSlot=()=>{ const S=X.sl(X.evt()); const v=X.mode1(X.pts().filter(p=>X.isSRc(X.clsOf(p))).map(p=>X.slOfP(S,p)).filter(Boolean)); return v||''; };
+X.wsr=()=>{ const e=X.evt(); const v=e&&(D.slots||{})[e.id]; return (v&&v.withSR)||{}; };
+X.autoGradOK=p=>!X.isSRc(X.clsOf(p))&&!!X.wsr()[p.id];
+X.rawSR=(list,of)=>{ const v=X.mode1((D.participants||[]).filter(p=>X.isSRc(X.clsOf(p))).map(p=>list.some(x=>x.id===of[p.id])?of[p.id]:'').filter(Boolean)); return v||''; };
+{ const sl=X.sl; X.sl=function(e){ const S=sl.apply(this,arguments); try{ const v=(e&&(D.slots||{})[e.id])||{}; const w=v.withSR||{}; const sr=X.rawSR(S.list,S.of); if(!sr) return S;
+    const of=Object.assign({},S.of); (D.participants||[]).forEach(p=>{ if(e&&p.eventId!==e.id) return; if(w[p.id]&&!X.isSRc(X.clsOf(p))) of[p.id]=sr; }); return {list:S.list,of}; }catch(_){ return S; } }; }
+X.clsHome=cls=>{ const S=X.sl(X.evt()); const w=X.wsr(); const K=X.pts().filter(p=>X.clsOf(p)===cls); const ng=K.filter(p=>!w[p.id]); const v=X.mode1((ng.length?ng:K).map(p=>X.slOfP(S,p))); return v==null?'':v; };
+X.awayGrads=()=>X.pts().filter(p=>X.autoGradOK(p));
+// a child moved by hand (class move, drag) to somewhere else leaves the SR group; moved into the SR slot joins it
+{ const sp=X.slPut; X.slPut=function(fn,msg){ return sp.call(this,M=>{ const tg=M.of, touched=new Set();
+      M.of=new Proxy(tg,{set(o,k,v){ touched.add(k); o[k]=v; return true; },deleteProperty(o,k){ touched.add(k); delete o[k]; return true; }});
+      try{ fn(M); } finally{ M.of=tg; } M.withSR=M.withSR||{}; const sr=X.rawSR((M.list||[]),M.of);
+      touched.forEach(id=>{ if(M._wsrSet&&M._wsrSet.has(id)) return; const p=(D.participants||[]).find(q=>q.id===id); if(!p||X.isSRc(X.clsOf(p))) return; if(sr&&M.of[id]===sr) M.withSR[id]=1; else delete M.withSR[id]; });
+      delete M._wsrSet; },msg); }; }
+X.wsrPick=async function(cls){ const e=X.evt(); if(!e) return; if(!X.live) return X.denied(); const sr=X.srSlot(); if(!sr) return toast(X.T('Put the SR classes in a time slot first.','请先把 SR 班排进时段。'));
+  const st=X.stu(); const w=X.wsr(); const L=X.pts().filter(p=>X.clsOf(p)===cls).sort((a,b)=>((st[a.studentId]||{}).name||'').localeCompare((st[b.studentId]||{}).name||'','en',{numeric:true})); if(!L.length) return;
+  const t=X.sl(e).list.find(x=>x.id===sr);
+  const v=await X.dlg(`<h3>🎓 ${X.T('Who goes with SR?','哪些孩子跟 SR？')}</h3><p class="sub">${X.esc(cls)} · ${X.T('ticked children go to the SR time slot','勾的孩子排到 SR 的时段')} (${X.esc(X.slTxt(t))})</p>
+    <div class="c9-pkkids">${L.map(p=>`<label class="c9-sbk"><input type="checkbox" value="${X.esc2(p.id)}" ${w[p.id]?'checked':''}><span class="c9-sbw">${X.esc((st[p.studentId]||{}).name||'?')}</span></label>`).join('')}</div>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Save','保存')}</button></div>`,
+    m=>{ m._val=()=>[...m.querySelectorAll('.c9-pkkids input')].map(k=>({id:k.value,on:k.checked})); });
+  if(!v) return; const home=X.clsHome(cls); const n=v.filter(x=>x.on).length;
+  await X.slPut(M=>{ M.withSR=M.withSR||{}; M._wsrSet=new Set(v.map(x=>x.id)); v.forEach(x=>{ if(x.on){ M.withSR[x.id]=1; M.of[x.id]=sr; } else if(M.withSR[x.id]){ delete M.withSR[x.id]; if(home) M.of[x.id]=home; else delete M.of[x.id]; } }); },
+    cls+' · '+X.T(n+' go with SR',n+' 个跟 SR')); };
+X.gradBack=async function(pid){ if(!X.live) return X.denied(); const p=X.pts().find(q=>q.id===pid); if(!p) return; const h=X.clsHome(X.clsOf(p));
+  await X.slPut(M=>{ M.withSR=M.withSR||{}; M._wsrSet=new Set([pid]); delete M.withSR[pid]; if(h) M.of[pid]=h; else delete M.of[pid]; },X.clsOf(p)+' ↩'); };
+{ const pa=X.pArrange; X.pArrange=function(){ const h=pa.apply(this,arguments); const e=X.evt(); if(!e) return h; const S=X.sl(e); const st=X.stu(); const can=X.live&&(!X.crewCanMove||X.crewCanMove());
+    const t=document.createElement('template'); t.innerHTML=h; const away=X.awayGrads(); const awayIds=new Set(away.map(p=>p.id)); const sr=X.srSlot(); const P=X.pts();
+    const q=(X.slQ||'').trim().toLowerCase();
+    t.content.querySelectorAll('#c3-grid .c3-col').forEach(col=>{ const sid=col.dataset.slot||''; const here=away.filter(p=>X.slOfP(S,p)===sid);
+      // drop class cards that only hold children who go with SR
+      col.querySelectorAll('.c7-clsc').forEach(card=>{ const cls=card.dataset.cls; const kids=P.filter(p=>X.clsOf(p)===cls&&X.slOfP(S,p)===sid); if(kids.length&&kids.every(p=>awayIds.has(p.id))) card.remove(); });
+      if(here.length){ here.sort((a,b)=>(X.clsOf(a)+((st[a.studentId]||{}).name||'')).localeCompare(X.clsOf(b)+((st[b.studentId]||{}).name||''),'en',{numeric:true}));
+        const hit=!!q&&here.some(p=>(((st[p.studentId]||{}).name||'')+' '+X.clsOf(p)).toLowerCase().includes(q));
+        const html=`<div class="c9-gradc${hit?' hit':''}" data-from="${sid}"><div class="c9-gch"><b>🎓 ${X.T('IN graduates','IN 毕业生')}</b><span class="xfine">${X.T(here.length+' · with SR',here.length+' 个人 · 跟 SR')}</span></div>
+          ${here.map(p=>`<div class="c9-gk"><span>${X.esc((st[p.studentId]||{}).name||'?')}</span><span class="c9-gcls">${X.esc(X.clsOf(p))}</span>${can?`<button type="button" class="c9-gb" title="${X.esc2(X.T('Back to class slot','移回原班时段'))}" onclick="X.gradBack('${X.esc2(p.id)}')">↩</button>`:''}</div>`).join('')}</div>`;
+        const srCards=[...col.querySelectorAll('.c7-clsc')].filter(c=>X.isSRc(c.dataset.cls)); const anchor=srCards[srCards.length-1];
+        if(anchor) anchor.insertAdjacentHTML('afterend',html); else { const f=col.querySelector('.c7-clsc,.c3-kid'); if(f) f.insertAdjacentHTML('beforebegin',html); else col.insertAdjacentHTML('beforeend',html); }
+        const pe=col.querySelector(':scope > p.xfine'); if(pe&&sid==='') pe.remove(); }
+      // home class cards: say where the children went; add "Choose who goes with SR…"
+      col.querySelectorAll('.c7-clsc').forEach(card=>{ const cls=card.dataset.cls; if(X.isSRc(cls)) return; const all=P.filter(p=>X.clsOf(p)===cls); const gone=all.filter(p=>awayIds.has(p.id));
+        const sub=card.querySelector('.nm .xfine');
+        if(gone.length&&sub){ const ts=[...new Set(gone.map(p=>X.slOfP(S,p)))].map(id=>{ const x=S.list.find(y=>y.id===id); return x?X.slTxt(x):X.T('no slot','没时段'); }).join(' / ');
+          sub.insertAdjacentHTML('beforeend',`<div class="c9-gone">🎓 ${X.T(gone.length+' graduates go with SR ('+ts+')',gone.length+' 个毕业生跟 SR（'+ts+'）')}</div>`); }
+        const sel=card.querySelector('select'); if(!sel||!sr) return; const n=gone.length;
+        const f=sel.querySelector('option[value="-"]'); if(f) f.insertAdjacentHTML('afterend',`<option value="__wsr">🎓 ${X.T('Choose who goes with SR…','选跟 SR 的孩子…')}${n?' ('+n+')':''}</option>`);
+        sel.setAttribute('onchange',"if(this.value==='__wsr'){this.value='-';X.wsrPick(this.closest('.c7-clsc').dataset.cls);return;}"+(sel.getAttribute('onchange')||'')); }); });
+    return t.innerHTML; }; }
+{ const st=document.createElement('style'); st.textContent='.c9-pkkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:10px;max-height:300px;overflow:auto}.c9-gradc{border:1.5px solid #9cc1ec;border-left:5px solid #1f5fa8;background:#F2F7FD;border-radius:10px;padding:8px 10px;margin:-2px 0 8px 14px}.c9-gradc.hit{box-shadow:0 0 0 2px #f5c542}.c9-gch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.c9-gch b{color:#1f5fa8;font-size:13px}.c9-gk{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px dashed #d3e2f5;font-size:13px}.c9-gk span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c9-gcls{background:#fff;border:1px solid #c9dbf1;color:#1f5fa8;border-radius:999px;padding:0 7px;font-size:11px;font-weight:600;white-space:nowrap}.c9-gb{border:1px solid #c9dbf1;background:#fff;border-radius:6px;cursor:pointer;padding:0 6px;color:#1f5fa8}.c9-gone{color:#1f5fa8;font-weight:600;font-size:11px;margin-top:2px}'; document.head.appendChild(st); }
 </script>
 </body>
 </html>
