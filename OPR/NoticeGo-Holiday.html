@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>NoticeGo-Holiday v42</title>
+<title>NoticeGo-Holiday v44</title>
 <style>
 :root{
   --acc:#5C1010; --grn:#0F6E56; --org:#854F0B; --red:#A32D2D; --pur:#534AB7;
@@ -104,6 +104,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
 .stat-n{font-size:26px;font-weight:700;color:var(--acc)}
 .stat-l{font-size:10px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
 
+  /* v44 · 量高度用：在萤幕上模拟列印版面（A4 去掉 8mm 边 = 733px 宽） */
+  body.fit-measure .nav, body.fit-measure .sub-nav, body.fit-measure .no-print { display: none !important; }
+  body.fit-measure .print-only { display: block !important; }
+  body.fit-measure .page.on { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  body.fit-measure #cal-grid, body.fit-measure #cal-grid-t { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
   /* ── Print styles ── */
   @media print {
     /* Hide everything except the calendar content */
@@ -112,15 +117,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
     .sub-nav { display: none !important; }
     .no-print { display: none !important; }
     .print-only { display: block !important; }
-    /* Hide all pages except holidays */
+    /* v44 · 只印正在看的那一页（Year Calendar 或 Teacher Notice），缩放由 _fitPrint() 算好 */
+    @page { size: A4 portrait; margin: 8mm; }
     .page { display: none !important; }
-    #page-holidays { display: block !important; }
+    .page.on { display: block !important; padding: 0 !important; max-width: none !important; margin: 0 !important; }
+    #cal-grid > div, #cal-grid-t > div { break-inside: avoid; }
     /* Hide the holidays sub-nav and controls */
     #page-holidays .sub-nav { display: none !important; }
     /* Show only the calendar tab content */
     #hol-tab-content { padding: 0 !important; }
     /* 4-column calendar grid */
-    #cal-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+    #cal-grid, #cal-grid-t { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
     /* Force colors to print */
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     /* Remove scrollbar space */
@@ -227,7 +234,8 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 43;   /* 42 → 43（2026-12-15 Owner）：Hide KPM 只藏下方的文字列表，日历上的灰色照样显示 */
+const APP_VERSION = 44;   /* 43 → 44（2026-12-15 Owner）：Year Calendar / Teacher Notice 列印自动缩到一页 A4；Teacher Notice 也能印 */
+/* 42 → 43（2026-12-15 Owner）：Hide KPM 只藏下方的文字列表，日历上的灰色照样显示 */
 /* 41 → 42（2026-12-11 Owner）：Year Calendar 和 Teacher Notice 可勾「Hide KPM school holiday」；Teacher Notice 认得 Calendar v17 的「Teachers work」关门（学生停课、老师上班） */ /* v41 */ //   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
   const el = document.getElementById('saved');
@@ -238,6 +246,26 @@ function flashSaved(){
 // ═══════════════════════════════════════════════════════════════════════════
 // NAV
 // ═══════════════════════════════════════════════════════════════════════════
+/* v44 · 列印前把正在看的日历缩到刚好一页 A4（直式，边 8mm）。只动 Year Calendar / Teacher Notice。 */
+const _PRINT_W = 733, _PRINT_H = 1056;   // 194mm × 280mm（281mm 留 1mm 余量）@96dpi
+function _fitPrint(){
+  const pg = document.querySelector('.page.on'); if(!pg) return;
+  pg.style.zoom = ''; pg.style.width = '';
+  if(!/^page-(holidays|teacher)$/.test(pg.id)) return;
+  document.body.classList.add('fit-measure');
+  let z = 1;
+  for(let i=0;i<8;i++){
+    pg.style.width = (_PRINT_W / z) + 'px'; pg.style.zoom = z;
+    const h = pg.getBoundingClientRect().height;
+    if(h <= _PRINT_H) break;
+    z = z * (_PRINT_H / h) * 0.995;
+  }
+  document.body.classList.remove('fit-measure');
+  if(z >= 1){ pg.style.zoom=''; pg.style.width=''; }
+}
+function _unfitPrint(){ document.querySelectorAll('.page').forEach(p=>{ p.style.zoom=''; p.style.width=''; }); }
+window.addEventListener('beforeprint', _fitPrint);
+window.addEventListener('afterprint', _unfitPrint);
 function goPage(p){
   document.querySelectorAll('.page').forEach(el=>el.classList.remove('on'));
   document.querySelectorAll('.ntab').forEach(el=>el.classList.remove('on'));
