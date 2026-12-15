@@ -227,7 +227,8 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 42;   /* 41 → 42（2026-12-11 Owner）：Year Calendar 和 Teacher Notice 可勾「Hide KPM school holiday」；Teacher Notice 认得 Calendar v17 的「Teachers work」关门（学生停课、老师上班） */ /* v41 */ //   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
+const APP_VERSION = 43;   /* 42 → 43（2026-12-15 Owner）：Hide KPM 只藏下方的文字列表，日历上的灰色照样显示 */
+/* 41 → 42（2026-12-11 Owner）：Year Calendar 和 Teacher Notice 可勾「Hide KPM school holiday」；Teacher Notice 认得 Calendar v17 的「Teachers work」关门（学生停课、老师上班） */ /* v41 */ //   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
   const el = document.getElementById('saved');
   el.style.display='inline';
@@ -1809,7 +1810,7 @@ function _miniCal(yr, mo, allRows, dept, P, opt){
     const rs=byDay[ds]||[], c=rs.find(r=>_CENTRE.includes(r.kind));
     if(c){ const ss=((c.detail&&c.detail.items)||[]).map(i=>i.s); return (!ss.length || ss.some(s=>s!=='fest_off')) ? DARK : LIGHT; }
     if(!all && rs.some(r=>r.kind==='DEPT_OFF')) return DARK;
-    if(!opt.hideKPM && rs.some(r=>r.kind==='SCHOOL')) return LIGHT;
+    if(rs.some(r=>r.kind==='SCHOOL')) return LIGHT;   // v43 · 灰色永远显示，Hide 只藏下方列表
     return WHITE;
   };
   let cells='';
@@ -1966,7 +1967,7 @@ render_home = function(){
 function _ngHideKPM(){ try{ return localStorage.getItem('ng_hide_kpm')==='1'; }catch(e){ return false; } }
 function _ngSetHideKPM(on){ try{ localStorage.setItem('ng_hide_kpm', on?'1':'0'); }catch(e){} window._ngHideKPMmem=on; }
 function _ngHide(){ return (typeof window._ngHideKPMmem==='boolean') ? window._ngHideKPMmem : _ngHideKPM(); }
-function _kpmTick(rerender){ return `<label class="no-print" style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;white-space:nowrap"><input type="checkbox" ${_ngHide()?'checked':''} onchange="_ngSetHideKPM(this.checked);${rerender}()">Hide KPM school holiday</label>`; }
+function _kpmTick(rerender){ return `<label class="no-print" style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;white-space:nowrap"><input type="checkbox" ${_ngHide()?'checked':''} onchange="_ngSetHideKPM(this.checked);${rerender}()">Hide KPM school holiday list</label>`; }
 function _yearOpts(yr){ const ys=new Set([yr, new Date().getFullYear(), ...Object.keys(_DAYS).map(Number)]); return [...ys].filter(Boolean).sort().map(y=>`<option value="${y}"${y===yr?' selected':''}>${y}</option>`).join(''); }
 
 // ── Year Calendar（10/9 从 Calendar 的 Parent View 搬过来）：按部门看全年，读每日结果表，只给看与印 ──
@@ -2016,7 +2017,7 @@ function _teacherDay(byDay, ds){
   const tWork = !!(c && c.kind==='OFF' && its.length && its.every(i=>i.s==='closure' && i.tw));
   return { rs, c, its, tWork, paid: !!(c && _T_PAID.includes(c.kind)), off: !!(c && c.kind==='OFF' && !tWork),
     festOnly: !!(c && c.kind==='OFF' && its.length && its.every(i=>i.s==='fest_off')),
-    sch: !_ngHide() && rs.some(r=>r.kind==='SCHOOL'), ec: rs.some(r=>r.kind==='EXTRA') };
+    sch: rs.some(r=>r.kind==='SCHOOL'), ec: rs.some(r=>r.kind==='EXTRA') };
 }
 function _teacherMini(yr, mo, rows){
   const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
