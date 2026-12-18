@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v12</title>
+<title>Event System — Concert v13</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1482,7 +1482,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v12';
+const APP_VERSION='v13';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -5629,7 +5629,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v12'; X.cfg.shirts=false; document.title='Event System — Concert v12';
+X.cfg.name='Concert'; X.cfg.ver='v13'; X.cfg.shirts=false; document.title='Event System — Concert v13';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -10331,6 +10331,1098 @@ X.edCopyVvip=function(){ const s=X.edNums(); const S=X.stu(); const e=s.e;
   const t='*VVIP brief · '+e.name+'*\n'+s.c.vvip.map((p,i)=>{ const st=S[p.studentId]||{}; const vv=(s.R(p)||{}).vvip; const L=(typeof vv==='string'?vv:'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     return `${i+1}. ${st.name||'?'} (${X.cls(st)})\n`+(L.length?L:['-']).map(x=>'- '+x.replace(/^[-•]\s*/,'')).join('\n'); }).join('\n');
   const ok=()=>toast(X.T('📋 Copied','📋 已复制')); try{ navigator.clipboard.writeText(t).then(ok).catch(()=>{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(err){} ta.remove(); ok(); }); }catch(err){ ok(); } X._lastCopy=t; };
+
+/* ══ Concert v13 draft (ANG 17-12-2026): "Change event dates" lives in ⚙ Settings → Event dates, not on PRE → Today.
+   Same page, same rules, same data as before (X.pDates). PRE → Today keeps the event day as plain text. ══ */
+(function(){
+  const c=(X.SUBS.cfg||[]).filter(x=>x[0]!=='dates'); const i=c.findIndex(x=>x[0]==='events');
+  c.splice(i<0?0:i+1,0,['dates','Event dates']); X.SUBS.cfg=c;
+  if(X.ZH) X.ZH['Event dates']=X.ZH['Event dates']||'活动日期';
+})();
+{ const g=X.go; X.go=function(top,sub){
+    if((top==='cfg'||top==='pre')&&sub==='dates'){
+      const r=g.call(this,'cfg','dates');
+      if(X.top==='cfg'&&X.sub==='dates'){ X.vtop=''; X.vsub=''; try{ X.drawBars(); }catch(e){} const b=document.querySelector('#page-x .c12-back'); if(b) b.remove(); }
+      return r; }
+    return g.apply(this,arguments); }; }
+{ const h=X.head; X.head=function(){ const out=h.apply(this,arguments);
+    return typeof out==='string'?out.replace(/ ?<button class="xbtn sm" onclick="X\.go\('pre','dates'\)">[^<]*<\/button>/,''):out; }; }
+X.fixWords=t=>String(t).replace(/⚙ → Students/g,'PRE → Students').replace(/⚙ → 学生/g,'PRE → 学生').replace(/设定 → 学生/g,'PRE → 学生').replace(/PRE → Today → Change event dates/g,'⚙ → Event dates').replace(/PRE → 今天要做 → 改活动日期/g,'⚙ → 活动日期').replace(/⚙ → Calendar/g,'Calendar').replace(/⚙ → (行事历|日历)/g,'行事历');
+/* Events & template: a "📅 Change dates" button next to the event being used, and the date boxes in ✎ Edit are read-only
+   with a link to ⚙ → Event dates. One way to change dates, one rule (preview first, 📌 dates stay). */
+X.dtLink=()=>`<div class="xfine c41-dtnote" style="margin:4px 0 8px">📅 ${X.T('Dates are changed in ⚙ → Event dates (preview first).','日期在 ⚙ →「活动日期」改（会先预览）。')} <a href="javascript:void 0" onclick="X.go('cfg','dates')">${X.T('Change dates →','去改日期 →')}</a></div>`;
+X.dtLock=function(on){ ['f-practice-start','f-actual-day','f-start','f-end'].forEach(id=>{ const el=document.getElementById(id); if(!el) return; el.readOnly=!!on; el.style.background=on?'#f1f1f1':''; el.style.pointerEvents=on?'none':''; });
+  document.querySelectorAll('.c41-dtnote').forEach(n=>n.remove());
+  if(on){ const s=document.getElementById('dual-anchor-section'); if(s) s.insertAdjacentHTML('afterend',X.dtLink()); } };
+{ const ee=editEvt; editEvt=function(){ const r=ee.apply(this,arguments); try{ X.dtLock(true); }catch(e){} return r; }; }
+{ const fi=initForm; initForm=function(){ const r=fi.apply(this,arguments); try{ X.dtLock(false); }catch(e){} return r; }; }
+X.dtBtns=function(){ const cur=X.evt&&X.evt(); if(!cur) return; document.querySelectorAll('#evt-settings-list button').forEach(b=>{ const oc=b.getAttribute('onclick')||'';
+    if(oc.indexOf("editEvt('"+cur.id+"')")>=0&&!(b.previousElementSibling&&b.previousElementSibling.classList.contains('c41-dtbtn')))
+      b.insertAdjacentHTML('beforebegin',`<button class="xbtn sm c41-dtbtn" onclick="X.go('cfg','dates')">📅 ${X.T('Change dates','改日期')}</button>`); }); };
+{ const rs=renderSettings; renderSettings=function(){ const r=rs.apply(this,arguments); try{ X.dtBtns(); }catch(e){} return r; }; }
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); try{ if(X.top==='cfg'&&X.sub==='events') X.dtBtns(); }catch(e){} return r; }; }
+
+/* ══ Concert v13 draft (ANG 17-12-2026): committee chart picture = the Excel template "CONCERT PRACTICE COMMITTEE 2026".
+   Red title, big black Top Management box, black head boxes, blue connector lines, black level boxes with a red "Team Leader" label,
+   grey dance boxes with the teachers written ABOVE the box, "(pending)" boxes empty with a red label. Bigger names.
+   Same data, same tap areas (each box still opens its editor), same picture for WhatsApp / PDF / Print. ══ */
+X.cmCanvas=function(side){ const S=X.cmOf()[side]; const W=1240, P=36, sc=2; const cv=document.createElement('canvas'); const g=cv.getContext('2d');
+  const F='"DM Sans","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif';
+  const BLUE='#4472c4', RED='#ff0000', BLK='#000000', GREY='#a6a6a6';
+  const wrap=(t,w,font)=>{ g.font=font; const out=[]; String(t||'').split('\n').forEach(par=>{ let line=''; for(const ch of par.split(/(\s+)/)){ const tryL=line+ch; if(g.measureText(tryL).width>w&&line.trim()){ out.push(line.trim()); line=ch.trimStart(); } else line=tryL; } if(line.trim()) out.push(line.trim()); }); return out.length?out:['']; };
+  const pend=b=>/pending|待定/i.test(String(b.name||''));
+  const pjoin=pp=>(pp||[]).some(n=>/\s/.test(String(n).trim()))?pp.join(' & '):pp.join('.');
+  const L=[]; let y=P+86; const AB=(b,k)=>X.cgAbove?String(X.cgAbove(b,k)||'').trim():''; const topAb=AB(S.top,'top'); if(topAb) y+=24;
+  /* Top Management: centred, as wide as its words need */
+  const mw=(t,font)=>{ g.font=font; return g.measureText(String(t||'')).width; };
+  const tpj=(S.top.ppl||[]).join(', ');
+  const tw0=Math.round(Math.min(W-2*P-120,Math.max(320,Math.max(mw(S.top.name,'800 34px '+F),mw(tpj,'800 26px '+F))+80)));
+  const tN=wrap(S.top.name,tw0-40,'800 34px '+F), tP=tpj?wrap(tpj,tw0-40,'800 26px '+F):[];
+  const top={b:S.top,x:Math.round((W-tw0)/2),y,w:tw0,h:22+tN.length*40+tP.length*32+18,nm:tN,pp:tP,st:'top',ab:topAb}; L.push(top); y+=top.h+44;
+  /* heads (Admin / Event MGMT / Materials): one width for all, fitted to the longest words, centred under Top Management */
+  const hs=S.heads||[]; const n=Math.max(hs.length,1); const room=W-2*P-120;
+  const need=Math.max(0,...hs.map(b=>Math.max(mw(String(b.name||'').toUpperCase(),'800 16px '+F),mw((b.ppl||[]).join(', '),'800 16px '+F))))+40;
+  const hw=Math.round(Math.max(140,Math.min(need,280,(room-(n-1)*30)/n)));
+  const H=hs.map(b=>{ const nm=wrap(String(b.name||'').toUpperCase(),hw-20,'800 16px '+F), pp=(b.ppl||[]).length?wrap(b.ppl.join(', '),hw-20,'800 16px '+F):[]; return {b,w:hw,nm,pp,h:16+nm.length*20+pp.length*20+12,st:'head',ab:AB(b,'head')}; });
+  const hh=Math.max(0,...H.map(x=>x.h)); const hsp=H.length>1?Math.max(30,Math.min(90,(room-H.length*hw)/(H.length-1))):0; const htw=H.length*hw+(H.length-1)*hsp; const hx0=Math.max(P+100,Math.round(W/2-htw/2));
+  const hAb=H.some(x=>x.ab); if(hAb) y+=22; H.forEach((x,i)=>{ x.x=hx0+i*(hw+hsp); x.y=y; x.h=hh; L.push(x); });
+  if(H.length) y+=hh+40;
+  /* rows: level box (Team Leader) + dance boxes */
+  const LX=P+40, GAP=12, LABH=22;
+  const LW=Math.round(Math.max(110,Math.min(200,Math.max(0,...(S.rows||[]).map(r=>Math.max(...String(r.name||'').toUpperCase().split(/\s+/).map(w=>mw(w,'800 24px '+F)),...((r.items||[]).length?(r.ppl||[]).map(x=>mw(x,'800 24px '+F)):[0]))))+28)));
+  const IX=LX+LW+36;
+  const allI=[].concat(...(S.rows||[]).map(r=>(r.items||[]).length?r.items.map(b=>[X.cgIn?X.cgIn(b):b.name,X.cgAbove?String(X.cgAbove(b,'item')).toUpperCase():'']):(r.ppl||[]).map(x=>[x,''])));
+  const IW=Math.round(Math.max(150,Math.min(230,Math.max(0,...allI.map(([a,b])=>Math.max(Math.min(mw(a,'800 19px '+F),260)+30,mw(b,'800 13px '+F)+12)))))); const rowsGeo=[];
+  (S.rows||[]).forEach(r=>{ const hasItems=(r.items||[]).length>0;
+    let fs=24; const words=(String(r.name||'')+' '+(hasItems?(r.ppl||[]).join(' '):'')).toUpperCase().split(/\s+/);
+    while(fs>14){ g.font='800 '+fs+'px '+F; if(Math.max(...words.map(w=>g.measureText(w).width))<=LW-14) break; fs--; }
+    const lnm=wrap(String(r.name||'').toUpperCase(),LW-14,'800 '+fs+'px '+F), lpp=hasItems&&(r.ppl||[]).length?wrap(r.ppl.join(', '),LW-14,'800 '+fs+'px '+F):[];
+    const rAb=AB(r,'row'); const lab={b:r,x:LX,y:y+LABH,w:LW,nm:lnm,pp:lpp,fs,h:Math.max(66,14+(lnm.length+lpp.length)*(fs+4)+10),st:'level',tl:rAb};
+    const kids=hasItems?r.items.map(b=>{ const p=X.cgPend?X.cgPend(b):pend(b); const inT=X.cgIn?X.cgIn(b):(p?'':b.name); const nm=inT?wrap(inT,IW-20,'800 19px '+F):[];
+        const lb=String(X.cgAbove?X.cgAbove(b,'item'):(p?b.name:pjoin(b.ppl||[]))).toUpperCase();
+        return {b,w:IW,nm,lab:lb?wrap(lb,IW+8,'800 13px '+F):[],labRed:p,h:Math.max(66,20+nm.length*24+12),st:'item'}; })
+      :(r.ppl||[]).map(n=>({b:r,w:IW,nm:wrap(String(n),IW-20,'800 19px '+F),lab:[],h:52,st:'item'}));
+    if(!kids.length) kids.push({b:r,w:IW,nm:['—'],lab:[],h:52,st:'item'});
+    let cx=IX, cy=y, lh=0; const per=Math.max(1,Math.floor((W-P-IX+GAP)/(IW+GAP)));
+    kids.forEach((k,i)=>{ if(i&&i%per===0){ cx=IX; cy+=lh+GAP; lh=0; } const lt=Math.max(1,k.lab.length)*16+6; k.ly=cy; k.x=cx; k.y=cy+lt; cx+=k.w+GAP; lh=Math.max(lh,lt+k.h); });
+    const rowH=Math.max(LABH+lab.h,cy-y+lh);
+    L.push(lab,...kids); rowsGeo.push({lab,kids}); y+=rowH+26; });
+  const Hc=y+P-10; cv.width=W*sc; cv.height=Hc*sc; g.scale(sc,sc);
+  g.fillStyle='#fff'; g.fillRect(0,0,W,Hc);
+  /* title: red, like the Excel */
+  const e=X.evt&&X.evt(); const yr=e&&evtDate(e)?String(evtDate(e)).slice(0,4):String(new Date().getFullYear());
+  g.fillStyle=RED; g.font='800 40px '+F; g.textAlign='left'; g.textBaseline='middle'; g.fillText(('CONCERT '+X.CM_SIDE[side][2]+' '+yr).toUpperCase(),P+20,P+20);
+  /* lines */
+  g.strokeStyle=BLUE; g.lineWidth=1.6; const ln=(a,b,c,d)=>{ g.beginPath(); g.moveTo(a,b); g.lineTo(c,d); g.stroke(); };
+  const tcx=top.x+top.w/2;
+  if(H.length){ const my=top.y+top.h+18; ln(tcx,top.y+top.h,tcx,my); ln(Math.min(tcx,H[0].x+hw/2),my,Math.max(tcx,H[H.length-1].x+hw/2),my); H.forEach(x=>ln(x.x+hw/2,my,x.x+hw/2,x.y)); }
+  if(rowsGeo.length){ const sx=LX-20, last=rowsGeo[rowsGeo.length-1].lab, ty=top.y+top.h/2; ln(top.x,ty,sx,ty); ln(sx,ty,sx,last.y+last.h/2);
+    rowsGeo.forEach(({lab})=>ln(sx,lab.y+lab.h/2,lab.x,lab.y+lab.h/2)); }
+  /* boxes */
+  const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  const shadowBox=(k,fill)=>{ g.save(); g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=6; g.shadowOffsetX=2; g.shadowOffsetY=3; rr(k.x,k.y,k.w,k.h,10); g.fillStyle=fill; g.fill(); g.restore();
+    rr(k.x,k.y,k.w,k.h,10); g.strokeStyle='#fff'; g.lineWidth=3; g.stroke(); };
+  const lines=(arr,x,y0,font,lh,col)=>{ g.fillStyle=col; g.font=font; g.textAlign='center'; g.textBaseline='top'; arr.forEach((t,i)=>g.fillText(t,x,y0+i*lh)); return y0+arr.length*lh; };
+  L.forEach(k=>{ const cx=k.x+k.w/2;
+    if(k.ab&&(k.st==='top'||k.st==='head')) lines([k.ab],cx,k.y-21,'800 15px '+F,18,BLK);
+    if(k.st==='top'){ shadowBox(k,BLK); let t=k.y+20; t=lines(k.nm,cx,t,'800 34px '+F,40,'#fff'); lines(k.pp,cx,t,'800 26px '+F,32,'#fff'); }
+    else if(k.st==='head'){ shadowBox(k,BLK); const tot=k.nm.length*20+k.pp.length*20; let t=k.y+(k.h-tot)/2; t=lines(k.nm,cx,t,'800 16px '+F,20,'#fff'); lines(k.pp,cx,t,'800 16px '+F,20,'#fff'); }
+    else if(k.st==='level'){ if(k.tl) lines([k.tl],cx,k.y-LABH+2,'800 15px '+F,18,RED); shadowBox(k,BLK); const lh=k.fs+4, tot=(k.nm.length+k.pp.length)*lh; let t=k.y+(k.h-tot)/2; t=lines(k.nm,cx,t,'800 '+k.fs+'px '+F,lh,'#fff'); lines(k.pp,cx,t,'800 '+k.fs+'px '+F,lh,'#fff'); }
+    else { if(k.lab.length) lines(k.lab,cx,k.ly+2,'800 13px '+F,16,k.labRed?RED:BLK); shadowBox(k,GREY); const tot=k.nm.length*24; lines(k.nm,cx,k.y+(k.h-tot)/2+3,'800 19px '+F,24,BLK); } });
+  cv._hits=L.filter(k=>k.b&&k.b.id).map(k=>({id:k.b.id,x:k.x,y:k.y,w:k.w,h:k.h})); cv._W=W; cv._H=Hc; return cv; };
+X.cmTitle=side=>{ const e=X.evt&&X.evt(); const y=e&&evtDate(e)?String(evtDate(e)).slice(0,4):String(new Date().getFullYear()); return 'CONCERT '+X.CM_SIDE[side][2]+' '+y; };
+
+/* ══ Concert v13 draft (ANG 17-12-2026): keep the chart where you tap a box to change it. Every box now also has
+   "words above the box" (e.g. Team Leader, TOP MANAGEMENT title, "TAY & DANCE TEACHER", "2ND DANCE (PENDING)"),
+   typed by hand in the same pop-up. Left empty = nothing above the box. Not changed by hand = the system's default:
+   groups with dances → "Team Leader", dances → their teachers, pending dances → their name.
+   The separate "Add post / group / dance" and "Cancel post / group / dance" pop-ups are gone: the box pop-up already has
+   ＋ box in this row, ＋ new row below, ＋ box beside, and 🗑 cancel this. ══ */
+X.cgPend=b=>!String(b.name||'').trim()||/pending|待定/i.test(String(b.name||''));
+X.cgDef=(b,k)=>{ if(k==='row') return (b.items||[]).length?'Team Leader':''; if(k!=='item') return '';
+  const pp=b.ppl||[]; if(X.cgPend(b)&&!pp.length) return String(b.name||''); return pp.some(n=>/\s/.test(String(n).trim()))?pp.join(' & '):pp.join('.'); };
+X.cgKind=b=>{ const f=X.cmFind(X.cmOf(),b.id); return f?f.k:'item'; };
+X.cgAbove=(b,k)=>b.lab!=null?String(b.lab):X.cgDef(b,k||X.cgKind(b));
+X.cgIn=b=>/pending|待定/i.test(String(b.name||''))?'':String(b.name||'');
+{ const o=X.cmOpen; X.cmOpen=function(id){ const r=o.apply(this,arguments); try{ const m=X._cmM; const f=X.cmFind(X.cmOf(),id); if(!m||!f||!X.cmCan()||!m._val) return r;
+      const def=X.cgDef(f.b,f.k), cur=X.cgAbove(f.b,f.k);
+      const html=`<label class="c13-lb">⓪ ${X.T('Words above the box','格子上方的字')} <span class="xfine">${X.T('(e.g. Team Leader, TAY & DANCE TEACHER, 2ND DANCE (PENDING). Empty = nothing above.)','（例：Team Leader、TAY & DANCE TEACHER、2ND DANCE (PENDING)。空白 = 上方不写字）')}</span></label><input type="text" id="c44-lab" value="${X.esc2(cur)}" placeholder="${X.esc2(def||X.T('nothing above','上方不写字'))}">`;
+      const first=m.querySelector('label.c13-lb'); if(first) first.insertAdjacentHTML('beforebegin',html);
+      const v0=m._val; m._val=()=>{ const v=v0(); const t=(m.querySelector('#c44-lab')||{}).value; if(t!=null){ const s=String(t).trim(); v.lab=(s===String(def).trim())?null:s; } return v; };
+    }catch(e){ console.error('c44',e); } return r; }; }
+/* the pop-up saves with Object.assign: a null lab means "follow the default" */
+{ const p=X.cmPut; X.cmPut=function(fn,msg){ return p.call(this,c=>{ fn(c); ['practice','actual'].forEach(k=>X.cmBoxes(c[k]).forEach(x=>{ if(x.b.lab===null) delete x.b.lab; })); },msg); }; }
+{ const p=X.pCmte; X.pCmte=function(){ return p.apply(this,arguments).replace(/<button class="xbtn sm" onclick="X\.cmRmDlg\(\)">[^<]*<\/button>/,'').replace(/<button class="xbtn sm" onclick="X\.cmAddDlg\(\)">[^<]*<\/button>/,''); }; }
+
+/* ══ Concert v13 draft (ANG 17-12-2026): PRE → Print → Venue setup.
+   "Material checklist" and "Box packing & transport" no longer wait for Teo. Their content comes from the Excel
+   "2. PRE Master Copy equipment checklist" sheets CONCERT and CONCERT REHEARSAL, and MGMT can edit them (✎ Edit).
+   Saved in evt_app_settings key 'equipChk' = {concert:[lines], rehearsal:[lines]}. Until someone saves, the Excel lists are used.
+   A line that starts with "a)" "b)" … is a sub-item, a line that starts with "i." "ii." … sits one step further in. ══ */
+X.EQ_DEF={
+ concert:['Attendance Namelist','Record Books - For special notes','First Aid Kit','Music box /  Radio','CD/Pendrive','Party Packs / Stickers / Lollipop','Water','Wet Tissues','Garbage bags / Plastic bags','Umbrellas (4)','Standby Clothes / School Uniform','Potty (2)','Trophies','2 Trays For Trophies','Certs',
+  'Cloth Tape with Scissors','a) Masking Tape','i. 18mm','ii. 36mm','b) Black & Yellow (warning) Tape','c) Cellophane Tape','i. 18mm','ii. 36mm','d) Cloth Tape','i. Red','ii. Yellow','iii. Green','iv. Blue',
+  'Chart for backstage','Balloons','Balloon Sticks','Flags for barrier + notice','Deco :','a) Smart','b) Jack','c) Age showing board','d) No entry notice','Concert enrichment pack',
+  'Cosmetics :','a) lipstick','b) hair band','c) hair clip','d) blush','e) hair gel','f) hair spray','Costumes boxes','Costume :','a) safety bin','b) scissors','c) masking tape','Computer'],
+ rehearsal:['Attendance Namelist','Record Books - For special notes','First Aid Kit','Music box /  Radio','CD/Pendrive','Water','Wet Tissues','Garbage bags / Plastic bags','Umbrellas (4)','Potty (2)','Trophies','2 Trays For Trophies','Certs For Sample',
+  'Cloth Tape with Scissors','a) Masking Tape','i. 18mm','ii. 36mm','b) Black & Yellow (warning) Tape','c) Cellophane Tape','i. 18mm','ii. 36mm','d) Cloth Tape','i. Red','ii. Yellow','iii. Green','iv. Blue',
+  'Number Cards','Sticker :','a) Star','b) Cartoon']};
+X.EQ_NAME={concert:['Equipment checklist · Concert Day','物资清单 · 音乐会当天','[PRE] CONCERT'],rehearsal:['Equipment checklist · Rehearsal','物资清单 · 彩排','[PRE] CONCERT REHEARSAL']};
+X.eqData=null;
+X.eqLoad=async function(){ if(!X.live) return false; try{ const v=await X.kvRead('equipChk'); const ch=JSON.stringify(v||null)!==JSON.stringify(X.eqData); X.eqData=v||null; return ch; }catch(e){ return false; } };
+/* rows = {t, lv (0 item · 1 a) · 2 i.), rm (remarks)}. Old saves (plain lines) and the Excel list are read the same way. */
+X.eqLv=t=>/^\s*[ivx]+\.\s/i.test(t)?2:/^\s*[a-z]\)\s/i.test(t)?1:0;
+X.eqRow=x=>{ if(x&&typeof x==='object') return {t:String(x.t||''),lv:+x.lv||0,rm:String(x.rm||'')}; const t=String(x||''); const lv=X.eqLv(t); return {t:t.replace(/^\s*([ivx]+\.|[a-z]\))\s*/i,'').trim(),lv,rm:''}; };
+X.eqOf=k=>{ const d=X.eqData; return (d&&Array.isArray(d[k])?d[k]:X.EQ_DEF[k]).map(X.eqRow).filter(r=>r.t.trim()); };
+X.ROMAN=['i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii'];
+X.eqMarks=R=>{ let n=0,a=0,r=0; return R.map(x=>{ if(x.lv===0){ n++; a=0; r=0; return String(n); } if(x.lv===1){ a++; r=0; return String.fromCharCode(96+Math.min(a,26))+')'; } r++; return (X.ROMAN[r-1]||r)+'.'; }); };
+X.eqPage=function(k){ const R=X.eqOf(k); const M=X.eqMarks(R);
+  const rows=R.map((x,i)=>`<tr><td class="n" style="text-align:center;font-weight:700">${x.lv?'':M[i]}</td><td style="padding-left:${8+x.lv*22}px;${x.lv?'':'font-weight:700'}">${x.lv?M[i]+' ':''}${X.esc(x.t)}</td><td>${X.esc(x.rm)}</td><td style="text-align:center">☐</td></tr>`).join('');
+  return X.pg(X.EQ_NAME[k][2]+' — What am I forgetting?','Bottom line: Be prepared for the unexpected and always be prepared in advance.',
+    `<table class="xt" style="width:100%;border-collapse:collapse"><thead><tr><th style="width:40px">#</th><th>ITEMS TO BRING</th><th style="width:30%">REMARKS</th><th style="width:60px">TICK</th></tr></thead><tbody>${rows}</tbody></table>`); };
+X.eqEdit=function(k){ if(!X.cmCan()) return X.denied(); let R=X.eqOf(k).map(x=>Object.assign({},x));
+  const LV=[[0,X.T('Item','主项')],[1,X.T('Sub-item a)','小项 a)')],[2,X.T('Under sub-item i.','再下一层 i.')]];
+  const read=m=>{ m.querySelectorAll('tr[data-i]').forEach(tr=>{ const i=+tr.dataset.i; R[i].t=tr.querySelector('.c43-t').value; R[i].rm=tr.querySelector('.c43-rm').value; R[i].lv=+tr.querySelector('.c43-lv').value; }); };
+  const body=()=>{ const M=X.eqMarks(R); return R.map((x,i)=>`<tr data-i="${i}" class="lv${x.lv}"><td class="c43-m">${M[i]}</td>
+      <td><select class="c43-lv" onchange="X._eqAct('lv',${i})">${LV.map(([v,l])=>`<option value="${v}" ${x.lv===v?'selected':''}>${l}</option>`).join('')}</select></td>
+      <td><input class="c43-t" value="${X.esc2(x.t)}" placeholder="${X.T('Item','物品')}" style="padding-left:${6+x.lv*18}px"></td>
+      <td><input class="c43-rm" value="${X.esc2(x.rm)}" placeholder="${X.T('Remarks','备注')}"></td>
+      <td class="c43-a"><button title="${X.T('Up','上移')}" onclick="X._eqAct('up',${i})">↑</button><button title="${X.T('Down','下移')}" onclick="X._eqAct('dn',${i})">↓</button><button title="${X.T('Add a line below','下面加一行')}" onclick="X._eqAct('add',${i})">＋</button><button title="${X.T('Delete','删除')}" class="rm" onclick="X._eqAct('rm',${i})">×</button></td></tr>`).join(''); };
+  let M0=null;
+  const redraw=(focus)=>{ const tb=M0.querySelector('#c43-tb'); tb.innerHTML=body(); M0.querySelector('#c43-n').textContent=R.filter(x=>x.lv===0).length+' '+X.T('items','项'); if(focus!=null){ const el=tb.querySelector(`tr[data-i="${focus}"] .c43-t`); if(el) el.focus(); } };
+  X._eqAct=(a,i)=>{ read(M0);
+    if(a==='up'&&i>0) [R[i-1],R[i]]=[R[i],R[i-1]];
+    if(a==='dn'&&i<R.length-1) [R[i+1],R[i]]=[R[i],R[i+1]];
+    if(a==='add'){ R.splice(i+1,0,{t:'',lv:R[i]?R[i].lv:0,rm:''}); return redraw(i+1); }
+    if(a==='end'){ R.push({t:'',lv:0,rm:''}); return redraw(R.length-1); }
+    if(a==='rm') R.splice(i,1);
+    if(a==='reset') R=X.EQ_DEF[k].map(X.eqRow);
+    redraw(); };
+  X.dlg(`<h3>✎ ${X.esc(X.T(X.EQ_NAME[k][0],X.EQ_NAME[k][1]))} <small class="xfine" id="c43-n"></small></h3>
+    <p class="sub">${X.T('Numbers and a) / i. are added by the system. Choose the level for each line.','号码和 a) / i. 系统自己加，每一行选层级就好。')}</p>
+    <div class="c43-wrap"><table class="c43"><thead><tr><th>#</th><th>${X.T('Level','层级')}</th><th>${X.T('Item to bring','要带的东西')}</th><th>${X.T('Remarks','备注')}</th><th></th></tr></thead><tbody id="c43-tb"></tbody></table></div>
+    <button class="xbtn sm" style="margin-top:8px" onclick="X._eqAct('end',0)">＋ ${X.T('Add an item at the end','最后加一项')}</button>
+    <div class="btns"><button class="xbtn" style="margin-right:auto" onclick="X._eqAct('reset',0)">↺ ${X.T('Back to the Excel list','还原成 Excel 的清单')}</button><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Save','保存')}</button></div>`,
+    m=>{ M0=m; (m.querySelector('.x27-dlg')||m).classList.add('c43-dlg'); redraw(); m._val=()=>{ read(m); return R.filter(x=>String(x.t).trim()).map(x=>({t:String(x.t).trim(),lv:x.lv,rm:String(x.rm).trim()})); }; })
+  .then(async v=>{ X._eqAct=null; if(!v||!Array.isArray(v)) return;
+    const out=await X.kvMutate('equipChk',{},o=>{ o[k]=v; }); if(out){ X.eqData=out; toast(X.T('✅ Saved','✅ 已保存')); X.draw(); } }); };
+{ const st=document.createElement('style'); st.textContent=`
+.c43-dlg{max-width:980px!important;width:96vw!important}
+.c43-wrap{max-height:58vh;overflow:auto;border:1px solid var(--bdr);border-radius:10px}
+.c43{width:100%;border-collapse:collapse;font-size:13px}.c43 th{position:sticky;top:0;background:#f3f3f3;text-align:left;padding:6px 8px;font-size:12px;z-index:1}
+.c43 td{border-top:1px solid #eee;padding:4px 6px;vertical-align:middle}.c43 tr.lv0 td{background:#fafafa}
+.c43-m{width:40px;text-align:center;font-weight:800;color:#444}.c43 select{font:inherit;font-size:12px;padding:4px;border:1px solid var(--bdr);border-radius:6px}
+.c43 input{width:100%;box-sizing:border-box;font:inherit;padding:6px;border:1px solid var(--bdr);border-radius:6px}.c43 tr.lv0 .c43-t{font-weight:700}
+.c43-rm{min-width:140px}.c43-a{white-space:nowrap}.c43-a button{border:1px solid var(--bdr);background:#fff;border-radius:6px;width:28px;height:28px;margin-left:2px;cursor:pointer}.c43-a button.rm{color:#b3261e}`; document.head.appendChild(st); }
+X.P.materials={id:'materials',name:X.EQ_NAME.concert[0],desc:'Items to bring on Concert Day (from the Excel master copy). MGMT can edit.',tabs:['pre'],check:()=>({}),run:()=>X.eqPage('concert')};
+X.P.boxcar={id:'boxcar',name:X.EQ_NAME.rehearsal[0],desc:'Items to bring to the rehearsal (from the Excel master copy). MGMT can edit.',tabs:['pre'],check:()=>({}),run:()=>X.eqPage('rehearsal')};
+['cfg','base'].forEach(w=>{ const A=w==='cfg'?X.cfg.prints:X.basePrints; if(!Array.isArray(A)) return; A.forEach((p,i)=>{ if(p&&p.id==='materials') A[i]=X.P.materials; if(p&&p.id==='boxcar') A[i]=X.P.boxcar; }); });
+Object.assign(X.ZH||{},{'Equipment checklist · Concert Day':'物资清单 · 音乐会当天','Equipment checklist · Rehearsal':'物资清单 · 彩排',
+  'Items to bring on Concert Day (from the Excel master copy). MGMT can edit.':'音乐会当天要带的东西（来自 Excel 母本），MGMT 可以改。',
+  'Items to bring to the rehearsal (from the Excel master copy). MGMT can edit.':'彩排要带的东西（来自 Excel 母本），MGMT 可以改。'});
+{ const pa=X.plAll; X.plAll=function(){ const L=pa.apply(this,arguments); if(X.cmCan()) L.forEach(r=>{ if(r.id==='materials'||r.id==='boxcar'){ const k=r.id==='materials'?'concert':'rehearsal'; r.btns=[['✎ '+X.T('Edit','修改'),()=>X.eqEdit(k)]].concat(r.btns||[]); } }); return L; }; }
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); if(X.sub==='print') X.eqLoad().then(ch=>{ if(ch&&X.sub==='print') X.draw(); }); return r; }; }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 10:25): the two equipment checklists move into PRE → Rehearsal.
+   Rehearsal checklist → CHHS card, new tab "🧰 Rehearsal checklist".
+   Concert Day checklist → Actual Day agenda card, new tab "🧰 Concert Day checklist".
+   Same data (kv 'equipChk'), same table editor (MGMT), print here. Print page keeps both rows, with "Go to the rehearsal page ↗". ══ */
+X.EQ_AT={rehearsal:['chhs','eq'],concert:['ad','eqc']};
+if(!X.RH_TABS.chhs.some(x=>x[0]==='eq')) X.RH_TABS.chhs.push(['eq','🧰','Rehearsal checklist','彩排物资清单']);
+if(!X.RH_TABS.ad.some(x=>x[0]==='eqc')) X.RH_TABS.ad.push(['eqc','🧰','Concert Day checklist','当天物资清单']);
+X.rhTab.ad=X.rhTab.ad||'ag';
+X.eqGo=k=>{ const [s,t]=X.EQ_AT[k]; X.rhSide=s; if(s==='ad') X.agSide='on'; X.rhTab[s]=t; X.go('pre','reh'); };
+X.eqPrint=k=>triggerPrint(X.eqPage(k));
+X.eqTab=function(k){ const can=X.cmCan(); const R=X.eqOf(k); const n=R.filter(x=>x.lv===0).length;
+  return `<div class="c12-cmbar notr"><span class="xfine">${k==='concert'?X.T('Things to bring on Concert Day. Tick them off when packing.','音乐会当天要带的东西，打包时照着勾。'):X.T('Things to bring to the rehearsal at CHHS. Tick them off when packing.','去 CHHS 彩排要带的东西，打包时照着勾。')} · ${n} ${X.T('items','项')}</span><span style="flex:1"></span>
+    ${can?`<button class="xbtn sm" onclick="X.eqEdit('${k}')">✎ ${X.T('Edit','修改')}</button>`:''}<button class="xbtn sm p" onclick="X.eqPrint('${k}')">🖨 ${X.T('Print','打印')}</button></div>
+    <div class="c45-eq">${X.eqPage(k)}</div>`; };
+{ const pr=X.pReh; X.pReh=function(){ const h=pr.apply(this,arguments); const s=X.rhSide; const t=X.rhTab[s];
+    const k=s==='chhs'&&t==='eq'?'rehearsal':s==='ad'&&t==='eqc'?'concert':'';
+    if(!k) return h; return h.replace(/<div class="c20-body" data-rh="[^"]*">[\s\S]*$/,`<div class="c20-body" data-rh="eq">${X.eqTab(k)}</div>`); }; }
+/* Actual Day agenda tab: the agenda only mounts when its tab is open */
+{ const am=X.agMount; X.agMount=function(){ if(X.top==='pre'&&X.sub==='reh'&&X.rhSide==='ad'&&X.rhTab.ad==='eqc') return; return am.apply(this,arguments); }; }
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); if(X.sub==='reh') X.eqLoad().then(ch=>{ if(ch&&X.sub==='reh') X.draw(); }); return r; }; }
+/* Print page: rows now come from Rehearsal */
+X.PL_PH.boxcar='PRE3'; X.PL_PH.materials='PRE3';
+{ const pa=X.plAll; X.plAll=function(){ return pa.apply(this,arguments).map(r=>{ if(r.id!=='materials'&&r.id!=='boxcar') return r; const k=r.id==='materials'?'concert':'rehearsal';
+    r.src=k==='concert'?X.T('Rehearsal · Actual Day agenda','彩排 · Actual Day 议程'):X.T('Rehearsal · CHHS','彩排 · CHHS');
+    r.btns=(r.btns||[]).concat([[X.T('Go to the rehearsal page ↗','去彩排页 ↗'),()=>X.eqGo(k)]]); return r; }); }; }
+{ const st=document.createElement('style'); st.textContent=`.c45-eq{background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:18px;margin-top:10px;overflow:auto}.c45-eq table{border-collapse:collapse;margin-top:8px}.c45-eq th{background:#222;color:#fff;padding:6px 8px;border:1px solid #222}.c45-eq td{border:1px solid #bbb;padding:5px 8px}`; document.head.appendChild(st); }
+Object.assign(X.ZH||{},{'Rehearsal checklist':'彩排物资清单','Concert Day checklist':'当天物资清单'});
+
+/* ══ Concert v13 draft (ANG 17-12-2026 10:31)
+   1) PRE → Rehearsal → CHHS tab order: Agenda → Rehearsal checklist → Cars → Transport back → PM duty → Attendance → Excel files (ANG 12:19: Cars before Transport back).
+   2) Dance songs go from the youngest to the oldest (BB → JR → IN → SR).
+   3) ATC children have no dance performance: they are left out of PRE → Students → Dance songs (chips, counts, the list under a song, the editor) and the dance planner.
+   (ANG 10:53: "Dancesong" = the Dance songs on the Students page. The CHHS attendance list keeps its old order.) ══ */
+{ const want=['plan','eq','cars','tr','duty','att','files']; const T=X.RH_TABS.chhs; const pos=k=>{ const i=want.indexOf(k); return i<0?99:i; };
+  X.RH_TABS.chhs=T.slice().sort((a,b)=>pos(a[0])-pos(b[0])); }
+X.LV_UP=['BB','JR','IN','SR','SR2'];
+X.lvUp=k=>{ const i=X.LV_UP.indexOf(k); return i<0?99:i; };
+X.isATC=sid=>{ const s=X.stu()[sid]; const M=(s&&s.memberships)||[]; if(!M.length) return false; return M.every(m=>m.dept==='ATC'||/^ATC/i.test(String(m.classCode||''))); };
+{ const sm=X.dpSongMap; X.dpSongMap=function(){ const M=sm.apply(this,arguments); Object.keys(M).forEach(g=>{ M[g]=M[g].filter(sid=>!X.isATC(sid)); if(!M[g].length) delete M[g]; }); return M; }; }
+{ const ds=X.dpSongs; X.dpSongs=function(){ return ds.apply(this,arguments).sort((a,b)=>X.lvUp(a.lv)-X.lvUp(b.lv)||a.song.localeCompare(b.song,'en',{numeric:true})); }; }
+X.songLvMap=()=>{ const o={}; try{ X.dpSongs().forEach(s=>{ o[s.song]=s.lv; }); }catch(e){} return o; };
+X.noATC=fn=>function(){ const pt=X.pts; X.pts=function(){ return pt.apply(this,arguments).filter(p=>!X.isATC(p.studentId)); }; try{ return fn.apply(this,arguments); } finally{ X.pts=pt; } };
+X.sbPanel=X.noATC(X.sbPanel); X.dpNav=X.noATC(X.dpNav); X.songBulk=X.noATC(X.songBulk);
+/* Students → Dance songs chips: BB → JR → IN → SR, counts without ATC, songs only ATC had are hidden */
+{ const sb=X.songBulkBtn; X.songBulkBtn=function(){ const r=sb.apply(this,arguments); try{ const box=document.getElementById('c9-sbulkbox'); const wrap=box&&box.querySelector('.c9-sbchips'); if(!wrap) return r;
+    const P=X.pts().filter(p=>!X.isATC(p.studentId)); const cnt={}; P.forEach(p=>X.songsOf(p.groupName).forEach(g=>{ cnt[g]=(cnt[g]||0)+1; })); const LV=X.songLvMap();
+    const chips=[...wrap.querySelectorAll('.c9-sbchip')]; chips.forEach(b=>{ const g=b.dataset.s; if(!cnt[g]) b.remove(); else { const n=b.querySelector('b'); if(n) n.textContent=cnt[g]; } });
+    const nb=wrap.querySelector('.c9-sbnone');
+    chips.filter(b=>cnt[b.dataset.s]).sort((a,b)=>X.lvUp(LV[a.dataset.s])-X.lvUp(LV[b.dataset.s])||a.dataset.s.localeCompare(b.dataset.s,'en',{numeric:true})).forEach(b=>wrap.insertBefore(b,nb||null));
+    const none=P.filter(p=>!X.songsOf(p.groupName).length).length; if(nb){ if(!none) nb.remove(); else nb.innerHTML=X.T(none+' without a song','没舞曲 '+none); } }catch(e){ console.warn(e); } return r; }; }
+/* the Students page needs each song's level for the order */
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); if(X.sub==='stu'&&X.dpLoad) X.dpLoad().then(ch=>{ if(ch&&X.sub==='stu'&&X.songBulkBtn) X.songBulkBtn(); }); return r; }; }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 11:04): while a teacher is filling in a pop-up, it stays open until they press Save or Cancel.
+   - A pop-up that has a box to type or pick in no longer closes when someone taps outside it. It shakes and says
+     "Not saved yet: press Save or Cancel". Pop-ups with only a message (OK) still close by tapping outside.
+   - Closing the tab, refreshing or leaving the page while such a pop-up is open asks the browser's "Leave site?" first. ══ */
+X.dlgOpen=0;
+X.dlgHasField=m=>!!m.querySelector('input:not([type=hidden]),select,textarea,[contenteditable="true"]');
+X.dlg=function(html,onMount){ return new Promise(res=>{ const m=document.createElement('div'); m.className='x27-mask notr'; m.innerHTML=`<div class="x27-dlg" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(m); let form=false; X.dlgOpen++;
+  const close=v=>{ if(!m.isConnected) return; m.remove(); X.dlgOpen=Math.max(0,X.dlgOpen-1); res(v); };
+  m.addEventListener('click',e=>{ if(e.target!==m) return; if(!form) return close(null); X.dlgNudge(m); });
+  m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; if(v==='ok'&&m._check&&!m._check()) return; close(v==='null'?null:(m._val?m._val(v):v)); });
+  if(onMount) onMount(m); form=X.dlgHasField(m); m._form=form;
+  const f=m.querySelector('input,select,textarea,button'); if(f) setTimeout(()=>f.focus(),30); }); };
+X.dlgNudge=function(m){ const d=m.querySelector('.x27-dlg')||m; d.classList.remove('c46-shake'); void d.offsetWidth; d.classList.add('c46-shake');
+  let n=d.querySelector('.c46-hint'); if(!n){ n=document.createElement('div'); n.className='c46-hint'; const b=d.querySelector('.btns'); if(b) b.before(n); else d.appendChild(n); }
+  n.textContent=X.T('Not saved yet: press Save or Cancel.','还没保存：请按「保存」或「取消」。'); };
+window.addEventListener('beforeunload',e=>{ const open=[...document.querySelectorAll('.x27-mask')].some(m=>m._form); if(!open) return; e.preventDefault(); e.returnValue=''; return ''; });
+{ const st=document.createElement('style'); st.textContent=`@keyframes c46s{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.c46-shake{animation:c46s .35s ease}.c46-hint{background:#FFF4E0;border:1px solid #f0c36d;color:#8a5a00;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:700;margin:10px 0 0}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 11:18): PRE → Students → ② Dance Planner.
+   - "Print blank form" button removed.
+   - The cards become one table, one line per dance song (BB → SR), so MGMT sees at a glance what is missing:
+     Level · Dance song · Children · T.I.C · Group · B · G · Upper · Bottom · Prop · Note.
+     Empty = red "—"; Done / OK / 完成 / ✓ = green; anything else (Ordered, Sewing…) = yellow (in progress).
+     Tap a line (or ✎) to open the same edit pop-up as before. ══ */
+X.dpStCls=v=>{ v=String(v==null?'':v).trim(); if(!v) return 'no'; if(/^(done|ok|ready|完成|好了|已完成|✓|✔)/i.test(v)) return 'ok'; return 'wip'; };
+X.dpPlanTable=function(){ const L=X.dpSongs(); const can=X.dpCan(); if(!L.length) return '';
+  const val=v=>v!==undefined&&v!==null&&v!==''?X.esc(String(v)):'';
+  const cell=(v,k)=>{ const c=k?X.dpStCls(v):(String(v==null?'':v).trim()?'ok0':'no'); return `<td class="c47-${c}">${val(v)||'—'}</td>`; };
+  const done=x=>['up','bot','prop'].every(k=>X.dpStCls(x.m[k])==='ok');
+  const nTic=L.filter(x=>String(x.m.tic||'').trim()).length, nDone=L.filter(done).length;
+  const rows=L.map(x=>{ const m=x.m||{}; const js=X.esc2(JSON.stringify(x.song));
+    return `<tr class="${can?'c47-tap':''}" ${can?`onclick="X.dpEditSong(${js})"`:''}>
+      <td><span class="c18-lv c47-lv-${X.esc2(x.lv||'x')}">${X.esc(x.lv?X.dpLvName(x.lv):'?')}</span></td>
+      <td class="c47-song">${X.teamDot(x.song)} <b>${X.esc(x.song)}</b></td><td class="c47-n">${x.sids.length}</td>
+      ${cell(m.tic)}<td class="c47-ok0">${val(m.mix)||'—'}</td><td class="c47-n">${val(m.b)||'—'}</td><td class="c47-n">${val(m.g)||'—'}</td>
+      ${cell(m.up,1)}${cell(m.bot,1)}${cell(m.prop,1)}<td class="c47-note">${val(m.note)}</td>
+      <td>${can?`<button type="button" class="xbtn sm" onclick="event.stopPropagation();X.dpEditSong(${js})">✎</button>`:''}</td></tr>`; }).join('');
+  return `<div class="c47-sum notr"><span>🎵 ${L.length} ${X.T('songs','首舞曲')}</span><span class="${nTic<L.length?'bad':'good'}">👩‍🏫 T.I.C ${nTic} / ${L.length}</span><span class="${nDone<L.length?'bad':'good'}">👗 ${X.T('Costume all done','服装全部完成')} ${nDone} / ${L.length}</span>
+     <span class="c47-key"><i class="c47-ok"></i>${X.T('Done','完成')} <i class="c47-wip"></i>${X.T('In progress','进行中')} <i class="c47-no"></i>${X.T('Not filled','未填')}</span></div>
+   <div class="c47-wrap"><table class="c47"><thead><tr><th>${X.T('Level','级别')}</th><th>${X.T('Dance song','舞曲')}</th><th>${X.T('Kids','人数')}</th><th>T.I.C</th><th>${X.T('Group','组别')}</th><th>B</th><th>G</th>
+     <th>${X.T('Upper','上衣')}</th><th>${X.T('Bottom','下装')}</th><th>${X.T('Prop','道具')}</th><th>${X.T('Note','备注')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+   ${can?`<p class="xfine" style="margin-top:6px">${X.T('Tap a line to fill it in.','点一行就可以填。')}</p>`:''}`; };
+{ const pc=X.dpPlanCard; X.dpPlanCard=function(){ let h=pc.apply(this,arguments);
+    h=h.replace(/<button type="button" class="xbtn sm" onclick="triggerPrint\(X\.dpPlanPage\(1\)\)">[^<]*<\/button>/,'');
+    h=h.replace('Print it for teachers to fill in by hand.','Tap a line to fill it in.').replace('可以打印给老师手写。','点一行就可以填。').replace('Tap ✎ to fill','Fill');
+    return h.replace(/<div class="c18-pwrap">[\s\S]*$/,X.dpPlanTable()); }; }
+{ const st=document.createElement('style'); st.textContent=`.c47-wrap{overflow:auto;border:1px solid var(--bdr);border-radius:10px;margin-top:8px}
+.c47{width:100%;border-collapse:collapse;font-size:13px}.c47 th{background:#1f3d36;color:#fff;text-align:left;padding:7px 8px;font-size:12px;white-space:nowrap}
+.c47 td{border-top:1px solid #e8ecea;padding:7px 8px;vertical-align:middle}.c47-song{white-space:nowrap}.c47-n{text-align:center}
+.c47 td.c47-no{background:#FDECEC;color:#b3261e;text-align:center}.c47 td.c47-ok{background:#E3F4EA;color:#1d6b3a;font-weight:700}.c47 td.c47-wip{background:#FFF4D6;color:#7a5600;font-weight:700}
+.c47-note{color:#555;font-size:12px;max-width:180px}.c47-tap{cursor:pointer}.c47-tap:hover td{filter:brightness(.97)}
+.c47-sum{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;font-weight:700;margin-top:6px}.c47-sum .bad{color:#b3261e}.c47-sum .good{color:#1d6b3a}
+.c47-key{margin-left:auto;font-weight:400;color:#555;display:flex;gap:6px;align-items:center}.c47-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
+.c47-key i.c47-ok{background:#E3F4EA;border:1px solid #9fd3b2}.c47-key i.c47-wip{background:#FFF4D6;border:1px solid #f0d27a}.c47-key i.c47-no{background:#FDECEC;border:1px solid #f2b3b0}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 11:36)
+   P1 · PRE → Rehearsal → SRK → 🗂 Planner: one day is always there (the Excel template), no need to press "＋ New day" first.
+        It is saved the first time MGMT types in it. The date box is yellow until it is filled.
+   P2 · CHHS → Transport back: grey (full day) and white (half day) can sit in either part, top or bottom, as MGMT arranges,
+        because some full-day children change to half day.
+        - Tick names → "⬆ Move to top" / "⬇ Move to bottom" (saved as pos 'T' / 'B').
+        - Changing full ↔ half day only changes the colour: the child stays where they are.
+        - Children never touched still follow the old rule (full day top, half day bottom). ══ */
+/* ── P1 ── */
+X.ppDefs={};
+X.ppDef=()=>{ const e=X.evt&&X.evt(); const k=e?e.id:'_'; return X.ppDefs[k]||(X.ppDefs[k]=X.ppNew(null)); };
+{ const pl=X.ppList; X.ppList=function(){ const L=pl.apply(this,arguments); return L.length?L:[X.ppDef()]; }; }
+{ const pp=X.ppPut; X.ppPut=function(fn){ const def=X.ppDef(); return pp.call(this,d=>{ if(!d.list.length) d.list.push(JSON.parse(JSON.stringify(def))); fn(d); }); }; }
+{ const pg=X.pPlanner; X.pPlanner=function(){ const s=X.ppCur(); let h=pg.apply(this,arguments); if(s&&!s.date) h=h.replace('<div class="c12-cmbar notr"><span class="xfine">',`<div class="c12-cmbar notr"><span class="xfine"><b class="c48-need">📅 ${X.T('Fill in the date first (yellow box).','先填日期（黄色格）。')}</b> `); return h; }; }
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); try{ document.querySelectorAll('.c22-tab th.g input').forEach(i=>i.classList.toggle('c48-empty',!i.value.trim())); }catch(e){} return r; }; }
+/* ── P2 ── */
+X.rhTrTop=x=>x.pos?x.pos==='T':x.d==='F';
+{ const it=X.rhTrItems; X.rhTrItems=function(){ const G=it.apply(this,arguments); const D=X.rhD(); Object.values(G).forEach(L=>L.forEach(x=>{ const src=x.key.startsWith('x:')?(D.trx||[]).find(y=>'x:'+y.id===x.key):D.tr[x.key]; x.pos=(src&&src.pos)||''; })); return G; }; }
+X.rhTrSplit=list=>{ const s=(a,b)=>(a.d==='F'?0:1)-(b.d==='F'?0:1)||a.name.localeCompare(b.name); return {F:list.filter(X.rhTrTop).sort(s),H:list.filter(x=>!X.rhTrTop(x)).sort(s)}; };
+X.rhTrMany=v=>{ const K=[...X.rhTrSel]; if(!K.length) return toast(X.T('Tick some names first','先勾名字')); X.rhTrSel.clear();
+  X.rhPut(d=>{ d.trx=d.trx||[]; K.forEach(key=>{ const t=key.startsWith('x:')?d.trx.find(y=>'x:'+y.id===key):(d.tr[key]=d.tr[key]||{}); if(!t) return;
+    if(v==='T'||v==='B'){ t.pos=v; return; }
+    if(!t.pos&&t.d&&t.d!==v) t.pos=t.d==='F'?'T':'B'; /* was set before → keep the place, change only the colour */
+    t.d=v; }); }); };
+/* colour from the child's own full/half day, not from the part they sit in */
+X.rhTrGrid=eval('('+X.rhTrGrid.toString().replace('cell(S[c].F[L-1],1)','cell(S[c].F[L-1],(S[c].F[L-1]||{}).d===\'F\')').replace('cell(S[c].H[r],0)','cell(S[c].H[r],(S[c].H[r]||{}).d===\'F\')')
+  .replace(`<button class="xbtn sm" onclick="X.rhTrSel.clear();X.rhRedraw()">`,`<button class="xbtn sm" onclick="X.rhTrMany('T')">⬆ \${X.T('Move to top','移到上格')}</button><button class="xbtn sm" onclick="X.rhTrMany('B')">⬇ \${X.T('Move to bottom','移到下格')}</button><button class="xbtn sm" onclick="X.rhTrSel.clear();X.rhRedraw()">`)+')');
+/* picture / print: copy of the v12 drawing, with the colour taken from each child (black-and-white print kept) */
+X.rhTrCanvas=function(K){ const D=X.rhD(); const G=X.rhTrItems(); K=K||X.rhTrCls(); const S={}; K.forEach(c=>S[c]=X.rhTrSplit(G[c]||[]));
+  const nf=Math.max(0,...K.map(c=>S[c].F.length)), nh=Math.max(0,...K.map(c=>S[c].H.length));
+  const Fn=X.rhFont(), sc=2, pad=16, NW=34, CN=170, CD=120, RH=26, HH=40, YB=24; const W=pad*2+NW+Math.max(1,K.length)*(CN+CD); const H=pad+44+HH+YB*2+RH*nf+12+RH*nh+YB+30+pad;
+  const cv=document.createElement('canvas'); cv.width=W*sc; cv.height=H*sc; const c=cv.getContext('2d'); c.scale(sc,sc); c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.textBaseline='middle';
+  const T=(t,x,y,w,al,b,sz,col)=>{ c.fillStyle=col||'#000'; c.font=`${b?700:400} ${sz||14}px ${Fn}`; c.textAlign=al||'left'; let s=String(t==null?'':t); while(s.length>1&&c.measureText(s).width>w-8) s=s.slice(0,-1); c.fillText(s,al==='center'?x+w/2:x+4,y); };
+  const ln=(x1,y1,x2,y2,w,col)=>{ c.strokeStyle=col||'#000'; c.lineWidth=w||1; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); };
+  T(X.rhTitle('CHHS · TRANSPORT BACK TO SRK'),pad,pad+18,W,'left',1,28); let y=pad+44; const x0=pad+NW, x1=W-pad; const colX=i=>x0+i*(CN+CD);
+  K.forEach((k,i)=>T(X.rhClsLbl(k),colX(i),y+HH/2,CN+CD,'center',1,15)); ln(x0,y,x1,y,2); y+=HH; const yB=y;
+  c.fillStyle='#ffff00'; c.fillRect(x0,y,x1-x0,YB); T('Q up for going back',x0,y+YB/2,x1-x0,'center',1,14); ln(x0,y,x1,y,2); y+=YB;
+  c.fillStyle='#ffff00'; c.fillRect(x0,y,x1-x0,YB); K.forEach((k,i)=>T((D.q[k]||{}).gak||'',colX(i),y+YB/2,CN+CD,'center',1,14)); ln(x0,y,x1,y,1); y+=YB; ln(x0,y,x1,y,2); const yTop=y;
+  const cell=(it,i,yy,full)=>{ if(full){ c.fillStyle='#a6a6a6'; c.fillRect(colX(i),yy,CN,RH); } T(it.name,colX(i),yy+RH/2,CN,'left',0,14); T(X.rhTrLbl(it),colX(i)+CN,yy+RH/2,CD,'left',0,14); };
+  for(let r=0;r<nf;r++){ const L=nf-r; T(L,pad,y+RH/2,NW,'center',0,13); K.forEach((k,i)=>{ const it=S[k].F[L-1]; if(it) cell(it,i,y,it.d==='F'); }); ln(x0,y+RH,x1,y+RH,.5,'#bbb'); y+=RH; }
+  ln(x0,y,x1,y,2); y+=12;
+  for(let r=0;r<nh;r++){ K.forEach((k,i)=>{ const it=S[k].H[r]; if(it) cell(it,i,y,it.d==='F'); }); ln(x0,y+RH,x1,y+RH,.5,'#bbb'); y+=RH; }
+  const yBot=y; ln(x0,y,x1,y,2); c.fillStyle='#ffff00'; c.fillRect(x0,y,x1-x0,YB); K.forEach((k,i)=>T((D.q[k]||{}).srk||'',colX(i),y+YB/2,CN+CD,'center',1,14)); y+=YB; ln(x0,y,x1,y,2);
+  K.forEach((k,i)=>{ ln(colX(i),pad+44,colX(i),yB,2); ln(colX(i),yB+YB,colX(i),y,2); ln(colX(i)+CN,yTop,colX(i)+CN,yBot,.5,'#bbb'); }); ln(x1,pad+44,x1,yB,2); ln(x1,yB+YB,x1,y,2);
+  T(X.T('Grey = full day · White = half day · beside the name: the teacher who drives','灰色 = 全天 · 白色 = 半天 · 名字旁边：负责载送的老师'),pad,y+16,W,'left',0,12,'#555');
+  return cv; };
+{ const f=X.rhTrCanvas; X.rhTrCanvas=function(){ const r=f.apply(this,arguments); return (r&&r.getContext&&X.uxBlack)?X.uxBlack(r):r; }; }
+{ const tp=X.rhTrPage; X.rhTrPage=function(){ return tp.apply(this,arguments).replace('Grey = full day (numbered, top). White = half day (bottom). Type the teacher who drives next to each name.','Grey = full day, white = half day. Both can be in the top or bottom part: tick names, then “Move to top / bottom”. Type the teacher who drives next to each name.')
+    .replace('灰色 = 全天（有号码，上面）；白色 = 半天（下面）。名字旁边打负责载送的老师。','灰色 = 全天，白色 = 半天。上格、下格两种都可以放：勾名字，再按「移到上格 / 移到下格」。名字旁边打负责载送的老师。'); }; }
+{ const st=document.createElement('style'); st.textContent=`.c22-tab th.g input.c48-empty{background:#FFF6C2!important;outline:2px solid #e0b400}.c48-need{color:#8a5a00}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 12:11): CHHS → Transport back class columns.
+   - Children are grouped by their class CODE from the student record (e.g. SRK_K1A). The name typed on top of a column is only
+     a label (q[code].lbl), so renaming a column never moves children.
+   - ATC children are not in Transport back (no dance, they do not go to the rehearsal).
+   - Columns go from the youngest to the oldest: BB → JR → IN → SR (level from the trophy class settings, else from the code),
+     then by name. MGMT can move a column ◀ ▶; that order is saved (rehearsal.trOrd). "↺ By level" goes back to the default.
+     A class that is new later is put in by level after the saved ones. ══ */
+X.clsLv=c=>{ const u=String(c||'').toUpperCase(); if(/(^|[^A-Z])BB([^A-Z]|$)/.test(u)) return 0; const k=X.trCatOfCls?X.trCatOfCls(c):''; return {jr:1,in:2,sr:3}[k]??(/^ATC/.test(u)?9:5); };
+{ const it=X.rhTrItems; X.rhTrItems=function(){ const G=it.apply(this,arguments); const D=X.rhD(); const own=new Set(D.trc||[]);
+    Object.keys(G).forEach(c=>{ G[c]=G[c].filter(x=>!(x.auto&&X.isATC(x.key))); if(!G[c].length&&!own.has(c)) delete G[c]; }); return G; }; }
+X.rhTrDef=K=>K.slice().sort((a,b)=>X.clsLv(a)-X.clsLv(b)||a.localeCompare(b,'en',{numeric:true}));
+X.rhTrCls=function(){ const K=Object.keys(X.rhTrItems()); const O=(X.rhD().trOrd||[]).filter(c=>K.includes(c)); return O.concat(X.rhTrDef(K.filter(c=>!O.includes(c)))); };
+X.rhTrMv=(c,dir)=>{ const K=X.rhTrCls(); const i=K.indexOf(c), j=i+dir; if(i<0||j<0||j>=K.length) return; [K[i],K[j]]=[K[j],K[i]]; X.rhPut(d=>{ d.trOrd=K; }); };
+X.rhTrOrdReset=()=>X.rhPut(d=>{ delete d.trOrd; });
+{ const g=X.rhTrGrid; X.rhTrGrid=function(){ let h=g.apply(this,arguments); if(!X.rhCan()) return h;
+    h=h.replace(/(<input type="text" class="c20-bi c20-clsin"[^>]*onchange="X\.rhClsSet\('([^']*)',this\.value\.trim\(\)\)">)/g,(m,inp,c)=>`<button type="button" class="c49-mv" title="${X.esc2(X.T('Move left','往左移'))}" onclick="X.rhTrMv('${c}',-1)">◀</button>${inp}<button type="button" class="c49-mv" title="${X.esc2(X.T('Move right','往右移'))}" onclick="X.rhTrMv('${c}',1)">▶</button>`);
+    if((X.rhD().trOrd||[]).length) h=h.replace(`<span style="flex:1"></span>`,`<button class="xbtn sm" onclick="X.rhTrOrdReset()">↺ ${X.T('Classes by level','班级照年级排')}</button><span style="flex:1"></span>`);
+    return h.replace('<div class="c20-trbar notr">',`<div class="c20-trbar notr"><span class="xfine c49-hint">${X.T('The class name is only a label; children follow their class code.','班名只是显示用，孩子跟着班级代号走。')}</span>`); }; }
+{ const st=document.createElement('style'); st.textContent=`.c49-mv{border:1px solid var(--bdr);background:#fff;border-radius:6px;width:24px;height:24px;font-size:11px;cursor:pointer;flex:none;padding:0}.c20-bp th .c49-mv{margin:0 3px}.c49-hint{flex-basis:100%;margin-bottom:4px}`; document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent=`.c20-bp th .c20-clsin{width:calc(100% - 90px)!important}`; document.head.appendChild(st); }
+/* the "N children come from Attendance" line counts without ATC too */
+{ const tp=X.rhTrPage; X.rhTrPage=function(){ const n=Object.values(X.rhTrItems()).flat().filter(x=>x.auto).length; return tp.apply(this,arguments).replace(/(🚌 )\d+( children come from| 个孩子自动从)/,`$1${n}$2`); }; }
+/* class levels come from the trophy class settings (MGMT sets JR / IN / SR per class there), so load them on this page too */
+{ const g=X.go; X.go=function(){ const r=g.apply(this,arguments); if(X.sub==='reh'&&X.trLoad) Promise.resolve(X.trLoad()).then(ch=>{ if(X.sub==='reh'&&X.rhSide==='chhs') X.rhRedraw(); }).catch(()=>{}); return r; }; }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 12:26): CHHS → Transport back: Print, PDF and Copy WhatsApp picture sit on the same line
+   as "Big picture / By driver" (right side). The hint line keeps only the words. ══ */
+X.trBarFix=function(){ if(!(X.top==='pre'&&X.sub==='reh'&&X.rhSide==='chhs'&&X.rhTab.chhs==='tr')) return;
+  const body=document.querySelector('#page-x .c20-body'); if(!body) return; const sw=body.querySelector('.c20-sw'); const bar=body.querySelector('.c12-cmbar'); if(!sw||!bar||sw.parentElement.classList.contains('c50-row')) return;
+  const btns=[...bar.querySelectorAll('button')]; if(!btns.length) return;
+  const row=document.createElement('div'); row.className='c50-row notr'; sw.before(row); row.appendChild(sw);
+  const g=document.createElement('div'); g.className='c50-btns'; btns.forEach(b=>g.appendChild(b)); row.appendChild(g); };
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); try{ X.trBarFix(); }catch(e){ console.warn(e); } return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.c50-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0}.c50-row .c20-sw{margin:0;flex:1 1 320px}.c50-btns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 12:28): PRE → Rehearsal → 🎤 Actual Day agenda is edited box by box, like the CHHS
+   rehearsal agenda (left: the boxes, right: the live picture), instead of typing marks (★ | 👥 !! ---) in one big text box.
+   One card per time:  ★ yellow row · time · words under the time (e.g. SHARP!) · the lines (tick "red" for red bold)
+                       · 👥 team columns (leader, groups + names, tasks) · yellow notes across (tick red) · black bar below.
+   The data stays the same (agenda rows), so the picture, print, PDF, WhatsApp and ON → Run sheet do not change.
+   Each box saves when you leave it. ＋ buttons add an empty box (kept on screen until you type in it). ══ */
+X.AE_TM=/^[\d:.\s]+(am|pm)?\s*([–—-]\s*[\d:.\s]+(am|pm)?)?/i;
+X.aeHot=s=>/^\s*(!!|⚠)/.test(String(s)); X.aeClean=s=>String(s).replace(/^\s*(!!|⚠)\s*/,'');
+X.aeLine=s=>({t:X.aeClean(s),red:X.aeHot(s)?1:0});
+X.aeNew=()=>({y:0,time:'',note:'',lines:[],teams:[],notes:[],bar:0});
+X.aeSlot=tm=>{ let t=String(tm||'').trim(); const b=X.aeNew(); b.y=/^★/.test(t)?1:0; t=t.replace(/^★\s*/,''); const m=t.match(X.AE_TM); const tt=m?m[0]:''; b.time=tt.trim(); b.note=t.slice(tt.length).trim(); return b; };
+X.aeParse=function(rows){ const B=[]; let cur=null;
+  (rows||[]).forEach(r=>{ const [tm,h,items]=r; const head=String(h||'').trim(); const its=(items||[]).map(x=>String(x));
+    if(head==='---'&&!String(tm||'').trim()){ if(!cur){ cur=X.aeNew(); B.push(cur); } cur.bar=1; cur=null; return; }
+    if(String(tm||'').trim()){ cur=X.aeSlot(tm); cur.lines=[head].concat(its).filter(x=>x.trim()).map(X.aeLine); B.push(cur); return; }
+    if(!cur){ cur=X.aeNew(); B.push(cur); }
+    if(/^👥/.test(head)){ const T=X.adTeam(head); cur.teams.push({lead:T.lead,groups:T.groups.map(g=>({t:g.t,n:g.n})),tasks:its.filter(x=>x.trim())}); return; }
+    if(/^★/.test(head)){ const t=head.replace(/^★\s*/,''); cur.notes.push({t:X.aeClean(t),red:X.aeHot(t)?1:0}); return; }
+    cur.lines.push(...[head].concat(its).filter(x=>x.trim()).map(X.aeLine)); });
+  return B; };
+X.aeRows=function(B){ const R=[]; const ln=l=>(l.red?'!! ':'')+String(l.t||'').trim();
+  B.forEach(b=>{ const tm=((b.y?'★ ':'')+[b.time,b.note].map(s=>String(s||'').trim()).filter(Boolean).join(' ')).trim(); const L=b.lines.filter(l=>String(l.t||'').trim()).map(ln);
+    if(tm||L.length) R.push([tm,L[0]||'',L.slice(1)]);
+    b.teams.forEach(t=>{ const G=t.groups.filter(g=>String(g.t||'').trim()||String(g.n||'').trim()).map(g=>String(g.t||'').trim()+(String(g.n||'').trim()?': '+String(g.n).trim():''));
+      if(String(t.lead||'').trim()||G.length) R.push(['','👥 '+[String(t.lead||'').trim()].concat(G).join(' · '),t.tasks.map(s=>String(s||'').trim()).filter(Boolean)]); });
+    b.notes.filter(n=>String(n.t||'').trim()).forEach(n=>R.push(['','★'+(n.red?'!! ':' ')+String(n.t).trim(),[]]));
+    if(b.bar) R.push(['','---',[]]); });
+  return R; };
+/* draft: keeps empty boxes on screen; rebuilt when the saved agenda changes elsewhere */
+X.aeD=null;
+X.aeDraft=a=>{ const k=JSON.stringify(a.rows||[]); if(!X.aeD||X.aeD.id!==a.id||X.aeD.k!==k) X.aeD={id:a.id,k,B:X.aeParse(a.rows)}; return X.aeD.B; };
+X.aePath=p=>String(p).split('.').filter(s=>s!=='').map(s=>/^\d+$/.test(s)?+s:s);
+X.aeGet=(o,P)=>P.reduce((x,k)=>x==null?x:x[k],o);
+X.aeSave=function(){ const a=X.adCur(); if(!a||!X.aeD) return; const rows=X.aeRows(X.aeD.B); X.aeD.k=JSON.stringify(rows);
+  return X.agPut(L=>{ const o=L.find(x=>x.id===a.id); if(o) o.rows=rows; }); };
+X.aeV=function(p,v){ if(!X.cmCan()) return X.denied(); const a=X.adCur(); if(!a) return; const B=X.aeDraft(a); const P=X.aePath(p); const k=P.pop(); const o=X.aeGet(B,P); if(o==null) return; o[k]=v; X.aeSave(); };
+X.aeAdd=function(p,kind){ if(!X.cmCan()) return X.denied(); const a=X.adCur(); if(!a) return; const B=X.aeDraft(a);
+  const T={slot:X.aeNew,line:()=>({t:'',red:0}),team:()=>({lead:'',groups:[{t:'',n:''}],tasks:['']}),grp:()=>({t:'',n:''}),task:()=>'',note:()=>({t:'',red:1})}[kind];
+  const L=p===''?B:X.aeGet(B,X.aePath(p)); if(!Array.isArray(L)||!T) return; L.push(T()); X.draw();
+  setTimeout(()=>{ const el=document.querySelector(`[data-ae-last="${p}"]`); if(el) el.focus(); },60); };
+X.aeRm=function(p){ if(!X.cmCan()) return X.denied(); if(!X.twice('ae'+p)) return; const a=X.adCur(); if(!a) return; const B=X.aeDraft(a); const P=X.aePath(p); const i=P.pop(); const L=P.length?X.aeGet(B,P):B; if(!Array.isArray(L)) return; L.splice(i,1); X.aeSave(); };
+X.aeMv=function(p,d){ if(!X.cmCan()) return X.denied(); const a=X.adCur(); if(!a) return; const B=X.aeDraft(a); const P=X.aePath(p); const i=P.pop(); const L=P.length?X.aeGet(B,P):B; const j=i+d; if(!Array.isArray(L)||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; X.aeSave(); };
+X.aeHead=function(k,v){ if(!X.cmCan()) return X.denied(); const a=X.adCur(); if(!a) return; X.agPut(L=>{ const o=L.find(x=>x.id===a.id); if(o) o[k]=v; }); };
+X.aeEditor=function(a){ const B=X.aeDraft(a); const E=X.esc2;
+  const inp=(p,v,ph,cls,mx,last)=>`<input type="text" class="c20-i ${cls||''}" value="${E(v||'')}" placeholder="${E(ph||'')}" maxlength="${mx||120}" ${last?`data-ae-last="${E(last)}"`:''} onchange="X.aeV('${p}',this.value.trim())">`;
+  const chk=(p,v,lb,cls)=>`<label class="c51-ck ${cls||''}"><input type="checkbox" ${v?'checked':''} onchange="X.aeV('${p}',this.checked?1:0)"> ${lb}</label>`;
+  const ctl=(p,i,n)=>`<span class="c51-ctl">${i>0?`<button type="button" title="${E(X.T('Up','上移'))}" onclick="X.aeMv('${p}',-1)">↑</button>`:''}${i<n-1?`<button type="button" title="${E(X.T('Down','下移'))}" onclick="X.aeMv('${p}',1)">↓</button>`:''}<button type="button" class="rm" title="${E(X.T('Press twice to remove','按两次删除'))}" onclick="X.aeRm('${p}')">✕</button></span>`;
+  const add=(p,kind,en,zh)=>`<button type="button" class="c18-add" onclick="X.aeAdd('${p}','${kind}')">＋ ${X.T(en,zh)}</button>`;
+  const red=X.T('red','红字');
+  const slot=(b,bi)=>{ const P=bi+'.'; const isLast=(L,j)=>j===L.length-1;
+    return `<section class="xpanel c51-blk ${b.y?'yel':''}" data-ae="${bi}"><div class="c20-bh">
+      ${chk(P+'y',b.y,'★ '+X.T('Yellow','黄色'),'yk')}${inp(P+'time',b.time,'1:30–3:00 pm','t bt',30)}${inp(P+'note',b.note,X.T('Under the time, e.g. SHARP!','时间下面的字，例如 SHARP!'),'c51-note',30)}${ctl(String(bi),bi,B.length)}</div>
+      <table class="c51-tab">${b.lines.map((l,j)=>`<tr class="${l.red?'red':''}"><td class="n">${j+1}</td><td>${inp(P+'lines.'+j+'.t',l.t,j?X.T('Point','细项'):X.T('What happens','做什么'),'',160,isLast(b.lines,j)?P+'lines':'')}</td><td class="c">${chk(P+'lines.'+j+'.red',l.red,red,'rk')}</td><td class="c">${ctl(P+'lines.'+j,j,b.lines.length)}</td></tr>`).join('')}</table>
+      ${add(P+'lines','line','line','加一行')}
+      ${b.teams.map((t,ti)=>{ const Q=P+'teams.'+ti+'.'; return `<div class="c51-team"><div class="c51-th">👥 <b>LEADER</b> ${inp(Q+'lead',t.lead,X.T('Leader','组长'),'bt',30)}<span style="flex:1"></span>${ctl(P+'teams.'+ti,ti,b.teams.length)}</div>
+        <table class="c51-tab">${t.groups.map((g,gi)=>`<tr><td style="width:34%">${inp(Q+'groups.'+gi+'.t',g.t,X.T('Group, e.g. SIDE STAGE','组名，例如 SIDE STAGE'),'g',30,isLast(t.groups,gi)?Q+'groups':'')}</td><td>${inp(Q+'groups.'+gi+'.n',g.n,X.T('Names ( / = new line)','名字（/ = 换行）'),'',120)}</td><td class="c">${ctl(Q+'groups.'+gi,gi,t.groups.length)}</td></tr>`).join('')}</table>${add(Q+'groups','grp','group','加组')}
+        <div class="xfine c51-sub">${X.T('Tasks','任务')}</div><table class="c51-tab">${t.tasks.map((s,si)=>`<tr><td class="n">${si+1})</td><td>${inp(Q+'tasks.'+si,s,X.T('Task','任务'),'',120,isLast(t.tasks,si)?Q+'tasks':'')}</td><td class="c">${ctl(Q+'tasks.'+si,si,t.tasks.length)}</td></tr>`).join('')}</table>${add(Q+'tasks','task','task','加任务')}</div>`; }).join('')}
+      ${b.notes.map((n,ni)=>`<div class="c51-yn ${n.red?'red':''}">${inp(P+'notes.'+ni+'.t',n.t,X.T('Yellow note across, e.g. Lend a helping hand…','整行黄色提醒，例如 Lend a helping hand…'),'',140,isLast(b.notes,ni)?P+'notes':'')}${chk(P+'notes.'+ni+'.red',n.red,red,'rk')}${ctl(P+'notes.'+ni,ni,b.notes.length)}</div>`).join('')}
+      <div class="c51-foot">${add(P+'teams','team','👥 team columns (leader)','👥 组长分工栏')}${add(P+'notes','note','yellow note','黄色提醒')}<span style="flex:1"></span>${chk(P+'bar',b.bar,'▬ '+X.T('Black bar below','下面加黑色分隔线'),'bk')}</div></section>`; };
+  return `<section class="xpanel c51-hd"><div class="c51-row"><div style="flex:2"><label class="xfine">${X.T('Title','名称')}</label><input type="text" class="c20-i bh" value="${E(a.title||'')}" maxlength="60" onchange="X.aeHead('title',this.value.trim())"></div><div style="flex:1"><label class="xfine">${X.T('Place','地点')}</label><input type="text" class="c20-i" value="${E(a.sub||'')}" maxlength="40" onchange="X.aeHead('sub',this.value.trim())"></div></div></section>
+    ${B.map(slot).join('')}${add('','slot','time','加一个时间')}`; };
+{ const ap=X.adPage; X.adPage=function(){ let h=ap.apply(this,arguments); const a=X.adCur(); if(!a||!X.cmCan()) return h;
+    h=h.replace(new RegExp(`<button class="xbtn sm" onclick="X\\.agEdit\\('${a.id}'\\)">[^<]*</button>`),'')
+     .replace(/(<span class="xfine">)/,`$1${X.T('Fill in box by box on the left; the picture on the right changes at once. ','左边一格一格填，右边的图马上跟着变。')}`);
+    return h.replace(`<div class="c14-agwrap notr" id="c14-ag"></div>`,`<div class="c20-plg c51-plg"><div class="c51-ed notr">${X.aeEditor(a)}</div><div class="c20-prev"><b class="xfine">${X.T('Preview (same as print and WhatsApp)','预览（跟打印、WhatsApp 一样）')}</b><div class="c14-agwrap notr" id="c14-ag"></div></div></div>`); }; }
+{ const st=document.createElement('style'); st.textContent=`.c51-blk{padding:10px 12px;margin:0 0 10px}.c51-blk.yel{border-left:6px solid #f2d600;background:#fffdf0}
+.c51-blk .t{width:120px}.c51-note{width:150px}.c51-ck{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;cursor:pointer}.c51-ck.yk{font-weight:700;color:#7a6400}
+.c51-tab{width:100%;border-collapse:collapse;margin-top:6px}.c51-tab td{padding:2px 3px;vertical-align:middle}.c51-tab td.n{width:26px;text-align:right;color:#888;font-size:12px}.c51-tab td.c{width:1%;white-space:nowrap}
+.c51-tab .c20-i{width:100%;box-sizing:border-box}.c51-tab tr.red .c20-i{color:#d00000;font-weight:700}
+.c51-ctl{display:inline-flex;gap:2px;margin-left:auto}.c51-ctl button{border:1px solid var(--bdr);background:#fff;border-radius:6px;width:24px;height:24px;font-size:11px;cursor:pointer;padding:0}.c51-ctl button.rm{color:#b3261e}
+.c51-team{border:1px solid #cfd8d4;border-radius:10px;padding:8px;margin:8px 0;background:#f7f9f8}.c51-th{display:flex;gap:6px;align-items:center}.c51-sub{margin-top:6px}
+.c51-team .g{font-weight:700;background:#ececec}.c51-yn{display:flex;gap:6px;align-items:center;background:#ffff9e;border-radius:8px;padding:5px 6px;margin-top:6px}.c51-yn .c20-i{flex:1}.c51-yn.red .c20-i{color:#d00000;font-weight:700}
+.c51-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;border-top:1px dashed #e2e8e5;padding-top:6px}.c51-hd{padding:10px 12px;margin:0 0 10px}.c51-row{display:flex;gap:8px}.c51-row .c20-i{width:100%;box-sizing:border-box}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 12:33): CHHS → ⏰ PM duty, like the Excel sheet "PM Duty".
+   - 17 time slots of 15 minutes are there by default (11:30–11:45 … 15:30–15:45); no need to add them one by one.
+   - Change the FIRST time slot and every slot after it moves with it (15 minutes each).
+   - Teachers are put in age order by their group: BB → JR → IN → SR, then ATC, COSTUME, other groups, no group last.
+     A gap separates one group from the next (screen, picture and print). ══ */
+X.PD_N=17; X.PD_STEP=15; X.PD_START=11*60+30;
+X.pdFmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+X.pdSlots=start=>Array.from({length:X.PD_N},(_,i)=>({id:'pd'+(i+1),l:X.pdFmt(start+X.PD_STEP*i)+'–'+X.pdFmt(start+X.PD_STEP*(i+1))}));
+X.pdOrd=g=>{ const s=String(g||'').toUpperCase(); if(!s.trim()) return 99; const L=['BB','JR','IN','SR']; for(let i=0;i<L.length;i++) if(new RegExp('(^|[^A-Z])'+L[i]+'([^A-Z]|$)').test(s)) return i;
+  if(/ATC/.test(s)) return 10; if(/COSTUME/.test(s)) return 11; return 20; };
+X.pdKey=g=>{ const o=X.pdOrd(g); return o<20?String(o):'x:'+String(g||'').trim().toUpperCase(); };
+X.pdSort=R=>R.map((r,i)=>({r,i})).sort((a,b)=>X.pdOrd(a.r.g)-X.pdOrd(b.r.g)||(X.pdOrd(a.r.g)===20?String(a.r.g).localeCompare(String(b.r.g)):0)||a.i-b.i).map(o=>o.r);
+{ const rd=X.rhD; X.rhD=function(){ const d=rd.apply(this,arguments); if(d.duty){ if(!d.duty.cols.length) d.duty.cols=X.pdSlots(X.PD_START); d.duty.rows=X.pdSort(d.duty.rows||[]); } return d; }; }
+/* first slot moves all the others */
+{ const rc=X.rhCol; X.rhCol=function(sec,id,val){ if(sec!=='duty') return rc.apply(this,arguments); const U=X.rhD().duty; if(!U.cols.length||U.cols[0].id!==id||!val) return rc.apply(this,arguments);
+    const t0=X.rhMin(String(val).split('–')[0]); if(t0==null||isNaN(t0)) return rc.apply(this,arguments);
+    return X.rhPut(d=>{ d.duty.cols.forEach((c,i)=>{ c.l=X.pdFmt(t0+X.PD_STEP*i)+'–'+X.pdFmt(t0+X.PD_STEP*(i+1)); }); }); }; }
+/* screen: a gap before the first teacher of each new group, and the group name on top */
+X.pdStarts=R=>{ const S=new Set(); R.forEach((r,i)=>{ if(i&&X.pdKey(r.g)!==X.pdKey(R[i-1].g)) S.add(r.id); }); return S; };
+{ const rd=X.rhDuty; X.rhDuty=function(){ let h=rd.apply(this,arguments); const U=X.rhD().duty; if(X.rhDutyV!=='all'||!U.rows.length) return h; const S=X.pdStarts(U.rows);
+    S.forEach(id=>{ h=h.replace(new RegExp(`<th class="tc">(?=<div class="c20-dth"><input[^>]*X\\.rhCell\\('duty','${id}','t')`),'<th class="tc c52-g">').replace(new RegExp(`<td class="([^"]*)" data-bc="${id}:`,'g'),`<td class="$1 c52-g" data-bc="${id}:`); });
+    h=h.replace(/(<p class="xfine">)(\d+ (?:time slots|个时段))/,`$1${X.T('Teachers are sorted by group (BB → JR → IN → SR, then others). Change the first time and the rest follow. ','老师按组别自动排（BB → JR → IN → SR，再其他）。改第一个时段，后面全部跟着变。')}$2`);
+    return h; }; }
+/* picture / print: same order with an empty gap row between groups */
+{ const dc=X.rhDutyCanvas; X.rhDutyCanvas=function(rows){ const U=X.rhD().duty; const all=!rows||rows.length===U.rows.length; if(!all) return dc.apply(this,arguments);
+    const R=[], gaps=[]; U.rows.forEach((r,i)=>{ if(i&&X.pdKey(r.g)!==X.pdKey(U.rows[i-1].g)){ gaps.push(R.length); R.push({id:'_gap'+i,t:'',g:'',v:{}}); } R.push(r); });
+    const cv=dc.call(this,R); if(!gaps.length) return cv; const c=cv.getContext('2d'); const sc=cv.width/(cv._W||cv.width/2); c.save(); c.setTransform(1,0,0,1,0,0);
+    const pad=16, TH=44, HH=46, RH=46; gaps.forEach(gi=>{ const y=(pad+TH+HH+RH*gi)*2; c.fillStyle='#fff'; c.fillRect(0,y+2,cv.width,RH*2-3); c.fillStyle='#000'; c.fillRect(pad*2,y,cv.width-pad*4,3); c.fillRect(pad*2,y+RH*2-2,cv.width-pad*4,3); });
+    c.restore(); return cv; }; }
+{ const st=document.createElement('style'); st.textContent=`.c20-duty2 th.c52-g,.c20-duty2 td.c52-g{border-left:16px solid #f3f6f4!important}`; document.head.appendChild(st); }
+
+/* ══ Concert v13 draft (ANG 17-12-2026 13:12): PM duty — no brackets. Age group first, then the teachers: "BB - SHU, SR, LL".
+   - One teacher: "BB - SHU" (chips title, WhatsApp text, one-teacher picture).
+   - Teacher chips: a group label "BB -" then that group's teachers by name only.
+   - Picture / print: a label row "BB - SHU, SR, LL" opens each group (it is also the gap); the left column then shows names only. ══ */
+X.pdGLbl=g=>String(g||'').trim()||X.T('No group','没组别');
+X.rhDutyName=r=>{ const t=String(r.t||'').trim(), g=String(r.g||'').trim(); if(X._pdShort) return t||X.T('(no name)','（没名字）'); return (g?g+' - ':'')+(t||X.T('(no name)','（没名字）')); };
+X.pdGroups=R=>{ const G=[]; R.forEach((r,i)=>{ if(!i||X.pdKey(r.g)!==X.pdKey(R[i-1].g)) G.push({g:r.g,rows:[]}); G[G.length-1].rows.push(r); }); return G; };
+X.pdGLine=gr=>X.pdGLbl(gr.g)+' - '+gr.rows.map(r=>String(r.t||'').trim()||X.T('(no name)','（没名字）')).join(', ');
+/* chips: group label, then names only. ANG 13:23: line them up — "All teachers" on the left, one row per group to its right, names never wrap under it */
+{ const rd=X.rhDuty; X.rhDuty=function(){ let h=rd.apply(this,arguments); const U=X.rhD().duty; if(!U.rows.length) return h;
+    const box=X.pdGroups(U.rows).map(gr=>{ const cs=gr.rows.map(r=>{ let b=''; h=h.replace(new RegExp(`<button class="c14-chip[^"]*" data-dv="${r.id}"[^>]*>👤 [^<]*</button>`),m=>{ b=m.replace(/>👤 [^<]*</,'>👤 '+X.esc(String(r.t||'').trim()||X.T('(no name)','（没名字）'))+'<'); return ''; }); return b; }).join('');
+      return `<div class="c53-g"><span class="c53-gl">${X.esc(X.pdGLbl(gr.g))} -</span><div class="c53-gc">${cs}</div></div>`; }).join('');
+    h=h.replace(/(<button class="c14-chip[^"]*" data-dv="all"[^>]*>[\s\S]*?<\/button>)/,`<div class="c53-all">$1<div class="c53-gw">${box}</div></div>`);
+    return h; }; }
+/* picture / print: label row before every group, names only in the left column */
+{ const dc=X.rhDutyCanvas; X.rhDutyCanvas=function(rows){ const U=X.rhD().duty; const all=!rows||rows.length===U.rows.length; if(!all||!U.rows.length) return dc.apply(this,arguments);
+    const R=[], labs=[]; X.pdGroups(U.rows).forEach((gr,i)=>{ labs.push({at:R.length,t:X.pdGLine(gr)}); R.push({id:'_glbl'+i,t:'',g:'',v:{}}); gr.rows.forEach(r=>R.push(r)); });
+    /* the earlier gap layer looks at rows.length vs U.rows.length: R is longer, so it is skipped and we draw our own rows */
+    let cv; X._pdShort=true; try{ cv=dc.call(this,R); } finally{ X._pdShort=false; }
+    const c=cv.getContext('2d'); const F=X.rhFont(); c.save(); c.setTransform(1,0,0,1,0,0);
+    const pad=16, TH=44, HH=46, RH=46; labs.forEach(L=>{ const y=(pad+TH+HH+RH*L.at)*2; c.fillStyle='#fff'; c.fillRect(0,y+2,cv.width,RH*2-3);
+      c.fillStyle='#000'; c.fillRect(pad*2,y,cv.width-pad*4,3); c.fillRect(pad*2,y+RH*2-2,cv.width-pad*4,3);
+      c.font=`800 ${15*2}px ${F}`; c.textAlign='left'; c.textBaseline='middle'; c.fillText(L.t,(pad+6)*2,y+RH); });
+    c.restore(); return cv; }; }
+{ const st=document.createElement('style'); st.textContent=`.c53-all{display:flex;align-items:flex-start;gap:10px;flex:1 1 100%;min-width:0}.c53-all>.c14-chip{flex:0 0 auto}.c53-gw{display:grid;grid-template-columns:max-content 1fr;gap:6px 6px;align-items:start;min-width:0;flex:1}.c53-g{display:contents}.c53-gc{display:flex;flex-wrap:wrap;gap:6px}.c53-gl{font-weight:800;color:#1c3d36;white-space:nowrap;padding-top:6px;text-align:right}`; document.head.appendChild(st); }
+
+/* ══ U18 (ANG 17-12-2026 13:35): Emcee script follows the Backstage planner.
+   · Programme column: every Backstage planner item (name + 2nd line) is a row of the Emcee script, in the same order.
+     Linked by item.bs = segment id. Name / 2nd line / order / add / remove are done in the Backstage planner only
+     (a programme removed there leaves its Emcee row + text, marked yellow: keep as emcee-only row, or remove it; ANG 13:50);
+     in the Emcee script the programme cell is read-only. Emcee-only rows (Before the show, Closing, …) stay, typed by hand,
+     after the programme before them.
+   · Speech (ANG 14:14: switched OFF, the Speech part of the MC script stays empty): the "Representative of …" lines of that Backstage planner item (class line · Eng / BM · name) are shown
+     under what the emcee says, on screen, print and Excel, by themselves (nothing typed twice).
+   Data: d.mc.items[].bs (link only). Nothing else new. ══ */
+X.mcBsSeg=(d,it)=>it&&it.bs?((d.bs&&d.bs.segs)||[]).find(s=>s.id===it.bs):null;
+X.mcBsSync=function(d){ if(!d) return false; const segs=(d.bs&&Array.isArray(d.bs.segs))?d.bs.segs:[];
+  const L0=(d.mc&&Array.isArray(d.mc.items))?d.mc.items:[]; if(!segs.length&&!L0.some(x=>x.bs)) return false;
+  d.mc=d.mc||{}; d.mc.items=d.mc.items||[]; d.mc.grad=d.mc.grad||[]; const L=d.mc.items; const before=JSON.stringify(L);
+  const pos={}; segs.forEach((s,i)=>pos[s.id]=i);
+  /* programme taken out of the Backstage planner → the Emcee row and its text STAY (ANG 13:50), marked yellow until MGMT decides */
+  L.forEach(x=>{ if(x.bs&&!(x.bs in pos)){ delete x.bs; x.gone=1; } });
+  const key=t=>String(t||'').trim().toLowerCase();
+  segs.forEach(s=>{ let x=L.find(y=>y.bs===s.id);
+    /* a new, still empty row whose programme now has the name of a yellow (removed) row → that row joins again with its text */
+    if(x&&key(s.t)&&!String(x.tx||'').trim()&&!String(x.nt||'').trim()&&x.kind!=='award'){ const g=L.find(y=>!y.bs&&y.gone&&key(y.t)===key(s.t)); if(g){ L.splice(L.indexOf(x),1); x=g; } }
+    if(!x&&s.ro) x=L.find(y=>!y.bs&&y.ro===s.ro);
+    if(!x&&key(s.t)) x=L.find(y=>!y.bs&&y.gone&&key(y.t)===key(s.t))||L.find(y=>!y.bs&&key(y.t)===key(s.t));
+    if(x) delete x.gone;
+    if(!x){ x=X.mcNewItem(); L.push(x); }
+    x.bs=s.id; x.t=s.t||''; x.sub=s.sub||'';
+    if(s.kind==='award'&&x.kind!=='award'){ x.kind='award'; if(!Array.isArray(x.bl)||!x.bl.length) x.bl=X.mcAwTpl?X.mcAwTpl():[]; } });
+  const lead=[], chunks=[]; L.forEach(x=>{ if(x.bs) chunks.push([x]); else if(chunks.length) chunks[chunks.length-1].push(x); else lead.push(x); });
+  chunks.sort((a,b)=>pos[a[0].bs]-pos[b[0].bs]); L.splice(0,L.length,...lead.concat(...chunks));
+  return JSON.stringify(L)!==before; };
+/* every save of the rehearsal data keeps the Emcee script in line */
+{ const f=X.rhPut; X.rhPut=function(fn){ return f.call(this,d=>{ const was=(d.mc&&Array.isArray(d.mc.items))?d.mc.items.map((x,i)=>[i,JSON.parse(JSON.stringify(x))]):[];
+    fn(d);
+    try{ /* a linked row removed together with its programme (Running order ✕) comes back, kept like above */
+      const segs=(d.bs&&d.bs.segs)||[]; const L=(d.mc&&d.mc.items)||null;
+      if(L) was.forEach(([i,x])=>{ if(!x.bs||L.some(y=>y.id===x.id)||segs.some(s=>s.id===x.bs)) return; if(x.ro&&!(d.ro||[]).some(r=>r.id===x.ro)) delete x.ro; L.splice(Math.min(i,L.length),0,x); });
+      X.mcBsSync(d); }catch(e){ console.error('mcbs',e); } }); }; }
+X.mcKeep=id=>X.mcPut(M=>{ const it=X.mcIt(M,id); if(it) delete it.gone; });
+{ const f=X.dlg; X.dlg=function(h){ if(typeof h==='string') h=h.replace('It is also taken out of Chronological, Backstage planner and the Emcee script (with what was typed there).','It is also taken out of Chronological and the Backstage planner. In the Emcee script the row and its text stay (yellow), so nothing typed is lost.').replace('Chronological、Backstage planner、Emcee script 里的这一项（连同在那里打的内容）也会一起拿掉。','Chronological、Backstage planner 里的这一项也会一起拿掉。Emcee script 那一行和打好的台词会留着（变黄色），不会不见。'); return f.apply(this,[h].concat([].slice.call(arguments,1))); }; }
+/* opening the Emcee script with old data: line it up once (only someone who can edit saves it) */
+X._mcBsBusy=0;
+{ const f=X.mcPage; X.mcPage=function(){ const h=f.apply(this,arguments);
+    if(X.rhCan()&&!X._mcBsBusy){ const d=JSON.parse(JSON.stringify(X.rhD())); if(X.mcBsSync(d)){ X._mcBsBusy=1; setTimeout(()=>{ Promise.resolve(X.rhPut(()=>{})).finally(()=>{ X._mcBsBusy=0; }); },0); } }
+    const n=(X.rhD().bs&&X.rhD().bs.segs||[]).length;
+    const note=`<div class="c57-note notr"><span>🎭 ${X.T('Programme names, 2nd lines and their order come from the <b>Backstage planner</b>. Change them there. Rows without 🎭 are for the emcee only (type them here).','节目名称、第二行和顺序都来自 <b>Backstage planner</b>，要改请到那里改。没有 🎭 的行是司仪自己的（在这里打）。')}</span><button type="button" class="xbtn sm" onclick="X.rhTab.bs='bsp';X.rhRedraw()">${X.T('Go to Backstage planner','去 Backstage planner')} →</button> <span class="xfine">${n} ${X.T('programmes','个节目')}</span></div>`;
+    /* the "＋ Award ceremony" button: awards are added in the Backstage planner now */
+    return h.replace(/<section class="xpanel">/,note+'<section class="xpanel">').replace(/ ?<button type="button" class="c18-add" onclick="X\.mcAdd\('award'\)">[^<]*<\/button>/,'').replace(/(onclick="X\.mcAdd\(\)">＋ )[^<]*/,'$1'+X.T('Emcee-only row','加司仪自己的行')); }; }
+/* speech lines from the Backstage planner */
+/* ANG 14:14: Speech part of the MC script stays empty (no names listed). Turn on again by setting X.MC_SHOW_REPS=1. */
+X.MC_SHOW_REPS=0;
+X.mcReps=it=>{ if(!X.MC_SHOW_REPS) return []; const s=X.mcBsSeg(X.rhD(),it); return s&&s.kind!=='award'?(s.lines||[]).filter(l=>l.kind==='rep'):[]; };
+X.mcRepHtml=it=>{ const R=X.mcReps(it); if(!R.length) return '';
+  return `<table class="c57-rep">${R.map(l=>{ const C=(l.cells&&l.cells.length?l.cells:[{n:'',v:''}]); return C.map((c,j)=>`<tr><td class="k">${j?'':X.esc(l.k||'')}</td><td class="n">${X.esc(c.n||'')}</td><td class="v">${X.esc(c.v||'')||'<span class="xfine">—</span>'}</td></tr>`).join(''); }).join('')}</table><div class="xfine c57-src">🎭 ${X.T('From Backstage planner','来自 Backstage planner')}</div>`; };
+{ const f=X.mcRow; X.mcRow=function(it,i){ let h=f.apply(this,arguments);
+    if(it.gone){ const can=X.rhCan(); const warn=`<div class="c57-gone">⚠ ${X.T('This programme was taken out of the Backstage planner. The text is kept.','这个节目已经从 Backstage planner 删掉，台词还留着。')}${can?`<div><button type="button" class="xbtn sm" data-mckeep="${it.id}" onclick="X.mcKeep('${it.id}')">${X.T('Keep as an emcee-only row','留下当司仪自己的行')}</button> <button type="button" class="xbtn sm" data-mcgone="${it.id}" onclick="X.mcDel('${it.id}')">🗑 ${X.T('Remove this row (press twice)','删掉这一行（按两次）')}</button></div>`:''}</div>`;
+      return h.replace('<tr data-mc=','<tr class="c57-go" data-mc=').replace(/(<td class="tx">)/,'$1'+warn); }
+    if(!it.bs) return h;
+    const ti=`<td class="ti c57-ti"><div class="c57-t">🎭 ${X.esc(it.t||'—')}</div>${it.sub?`<div class="c57-sub">${X.esc(it.sub).replace(/\n/g,'<br>')}</div>`:''}</td>`;
+    h=h.replace(/<td class="ti">[\s\S]*?<\/td>\s*<td class="tx">/,ti+'<td class="tx">');
+    const rp=X.mcRepHtml(it); if(rp) h=h.replace(/<\/td>\s*<td class="nt">/,rp+'</td><td class="nt">');
+    return h.replace('<tr data-mc=','<tr class="c57-lk" data-mc='); }; }
+/* print: same, with the speech lines */
+{ const f=X.mcPrintHtml; X.mcPrintHtml=function(){ const h=f.apply(this,arguments); const m=X.mcD(); let k=-1;
+    return h.replace(/<tr><td class="no">(\d+)<\/td>[\s\S]*?<\/tr>(?=<tr><td class="no">|<\/table><\/div>$)/g,(row,no)=>{ const it=m.items[parseInt(no,10)-1]; const R=it?X.mcReps(it):[]; if(!R.length) return row;
+      const t=`<table class="c57-rep p">${R.map(l=>(l.cells&&l.cells.length?l.cells:[{n:'',v:''}]).map((c,j)=>`<tr><td class="k">${j?'':X.esc(l.k||'')}</td><td class="n">${X.esc(c.n||'')}</td><td class="v">${X.esc(c.v||'')}</td></tr>`).join('')).join('')}</table>`;
+      return row.replace(/<\/td>(<td class="nt">[\s\S]*?<\/td><\/tr>)$/,t+'</td>$1'); }); }; }
+/* Excel: one line per name under the programme */
+{ const f=X.mcSheets; X.mcSheets=function(){ const S=f.apply(this,arguments); const m=X.mcD(); const sh=S[0]; const out=[];
+    sh.rows.forEach(r=>{ out.push(r); const c0=r&&r[0]; if(!c0||typeof c0!=='object'||!(c0.v>=1)) return; const it=m.items[c0.v-1]; if(!it) return;
+      X.mcReps(it).forEach(l=>(l.cells&&l.cells.length?l.cells:[{n:'',v:''}]).forEach((c,j)=>out.push(['','',{v:j?'':(l.k||''),s:2},{v:c.n||'',s:1},{v:c.v||'',s:4}]))); });
+    sh.rows=out; return S; }; }
+{ const st=document.createElement('style'); st.textContent=`.c57-note{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eef6f2;border:1px solid #bfdccd;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#24665a}
+.c57-ti{background:#f3f6f4}.c57-t{font-weight:700;padding:4px 2px}.c57-sub{font-size:12px;color:#5b6b66;padding:0 2px 4px}
+.c57-rep{border-collapse:collapse;margin:6px 0 2px;font-size:13px}.c57-rep td{border:1px solid #1f3430;padding:3px 8px}.c57-rep td.k{border:none;font-weight:700;padding-left:0}.c57-rep td.n{text-align:center;min-width:60px}.c57-rep td.v{text-align:center;min-width:180px}.c57-src{margin:0 0 4px}
+.c57-rep.p{font-size:11px;margin-top:4px}
+.c57-go td{background:#fff7d6}.c57-gone{background:#ffe9a8;border:1px solid #e0b43c;border-radius:8px;padding:6px 10px;margin:0 0 6px;font-size:13px;font-weight:700;color:#6b4e00;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}`; document.head.appendChild(st); }
+
+/* ══ U19 (ANG 17-12-2026 14:39, A1): one teacher list = the names typed in Committee & SOP (this event).
+   Every teacher box (PM duty, Cars, Transport back drivers, CHHS agenda Teacher / Who, Backstage T.I.C,
+   SRK Planner T.I.C, Dance Planner T.I.C, Actual Day agenda Leader / Names) shows those names while typing:
+   tap one to put it in. Boxes with several names (comma, &, /) suggest for the name being typed.
+   Names not in the list can still be typed. Nothing new is saved. ══ */
+X.TCH_PH=['Teacher','老师','Teachers, comma between names','老师，名字之间用逗号','e.g. SR & LL','例如 SR & LL','Driver (teacher)','开车老师','Driver','Teachers, e.g. T-A, T-B','老师，例如 T-A, T-B','Leader','组长','Names ( / = new line)','名字（/ = 换行）','Who','谁'];
+X.tchIs=el=>{ if(!el||!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.readOnly||el.disabled) return false; if(el.tagName==='INPUT'&&!/^(text|search|)$/.test(el.type||'')) return false;
+  if(el.id==='c18-tic') return true; const oc=el.getAttribute('onchange')||''; if(/X\.ppRow\('[^']*','[^']*','tic'/.test(oc)) return true;
+  return X.TCH_PH.includes(el.getAttribute('placeholder')||''); };
+/* U20 (ANG 14:39, B1): SRK Planner programme boxes (column names + cells) can still be typed, and also show the
+   programmes already in the running order (or Backstage planner / Chronological) to tap. */
+X.prgIs=el=>{ if(!el||el.tagName!=='INPUT'||el.readOnly||el.disabled) return false; const oc=el.getAttribute('onchange')||''; return /X\.pp(Col|Cell)\(/.test(oc); };
+X.prgNames=function(){ const d=X.rhD?X.rhD():{}; const R=X.roD?X.roD():null; let L=[];
+  if(R&&R.length) L=R.map(r=>r.t); else if(d.bs&&d.bs.segs&&d.bs.segs.length) L=d.bs.segs.map(s=>s.t); else if(d.chrono&&d.chrono.rows) L=d.chrono.rows.map(r=>r.n);
+  const out=[]; L.forEach(n=>{ n=String(n||'').trim(); if(n&&!out.some(y=>y.toLowerCase()===n.toLowerCase())) out.push(n); }); return out; };
+X.sugKind=el=>X.tchIs(el)?'t':X.prgIs(el)?'p':'';
+X.tchNames=function(){ const e=X.evt&&X.evt(); const c=e&&X.cm&&X.cm[e.id]; const s=[];
+  if(c&&X.cmBoxes) ['practice','actual'].forEach(k=>X.cmBoxes(c[k]).forEach(x=>(x.b.ppl||[]).forEach(n=>{ n=String(n||'').trim(); if(n&&!s.some(y=>y.toLowerCase()===n.toLowerCase())) s.push(n); })));
+  return s.sort((a,b)=>a.localeCompare(b)); };
+X._tchLoaded=0;
+X.tchEnsure=async function(){ const e=X.evt&&X.evt(); if(!e) return; if(X.cm&&X.cm[e.id]) return; if(X._tchLoaded) return; X._tchLoaded=1; try{ if(X.cmLoad) await X.cmLoad(); }catch(err){} };
+X.tchTok=el=>{ if(X.sugKind(el)==='p') return {start:0,end:el.value.length,tok:el.value}; const v=el.value, p=el.selectionStart==null?v.length:el.selectionStart; const left=v.slice(0,p); const m=left.match(/[^,，、&\/\n]*$/); const tok=(m?m[0]:'').replace(/^\s+/,''); return {start:p-tok.length,end:p,tok}; };
+X.tchBox=null;
+X.tchHide=()=>{ if(X.tchBox) X.tchBox.style.display='none'; };
+X.tchShow=async function(el){ const kd=X.sugKind(el); if(kd==='t') await X.tchEnsure(); if(document.activeElement!==el) return; const N=kd==='p'?X.prgNames():X.tchNames(); if(!N.length) return X.tchHide();
+  const {tok}=X.tchTok(el); const q=(kd==='p'&&!el._sugTyped)?'':tok.trim().toLowerCase(); const used=kd==='p'?[]:el.value.split(/[,，、&\/\n]+/).map(x=>x.trim().toLowerCase());
+  const L=N.filter(n=>(!q||n.toLowerCase().includes(q))&&!(used.includes(n.toLowerCase())&&n.toLowerCase()!==q)).sort((a,b)=>(q&&!a.toLowerCase().startsWith(q))-(q&&!b.toLowerCase().startsWith(q))).slice(0,60);
+  if(!L.length||(L.length===1&&L[0].toLowerCase()===q)) return X.tchHide();
+  let b=X.tchBox; if(!b){ b=X.tchBox=document.createElement('div'); b.className='c58-sug'; document.body.appendChild(b); }
+  b.innerHTML=`<div class="c58-h">${kd==='p'?X.T('Programmes (running order)','节目单里的节目'):X.T('Committee teachers','委员会的老师')}</div>`+L.map(n=>`<button type="button" class="c58-o" data-n="${X.esc2(n)}">${X.esc(n)}</button>`).join('');
+  b.style.display='block'; b._el=el; X.tchPos(); };
+X.tchPos=function(){ const b=X.tchBox, el=b&&b._el; if(!b||b.style.display==='none'||!el) return; const r=el.getBoundingClientRect(); b.style.left=Math.max(4,Math.min(r.left,window.innerWidth-b.offsetWidth-8))+'px';
+  const below=r.bottom+4, h=b.offsetHeight; b.style.top=((below+h>window.innerHeight&&r.top-h-4>0)?r.top-h-4:below)+'px'; };
+X.tchPick=function(el,n){ const {start,end}=X.tchTok(el); const v=el.value; const pre=v.slice(0,start); const post=v.slice(end);
+  const lead=(pre&&!/[\s]$/.test(pre)&&/[,，、&\/]$/.test(pre))?' ':''; el.value=pre+lead+n+post; const pos=(pre+lead+n).length; try{ el.setSelectionRange(pos,pos); }catch(e){}
+  el._tchDirty=1; el.dispatchEvent(new Event('input',{bubbles:true})); X.tchHide(); el.focus(); };
+document.addEventListener('focusin',ev=>{ const el=ev.target; if(!X.sugKind(el)) return; el._tchV0=el.value; el._tchDirty=0; el._tchCh=0; el._sugTyped=0; X.tchShow(el); });
+document.addEventListener('input',ev=>{ const el=ev.target; if(!X.sugKind(el)) return; if(ev.isTrusted) el._sugTyped=1; X.tchShow(el); });
+document.addEventListener('change',ev=>{ const el=ev.target; if(X.sugKind(el)) el._tchCh=1; },true);
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') X.tchHide(); });
+document.addEventListener('focusout',ev=>{ const el=ev.target; if(!X.sugKind(el)) return;
+  setTimeout(()=>{ if(X.tchBox&&X.tchBox.contains(document.activeElement)) return; if(document.activeElement!==el) X.tchHide();
+    /* a name put in by tapping counts as typing: save it like the box normally does */
+    if(document.activeElement!==el&&el._tchDirty&&!el._tchCh&&el.value!==el._tchV0&&el.isConnected){ el._tchDirty=0; el.dispatchEvent(new Event('change',{bubbles:true})); } },180); });
+document.addEventListener('mousedown',ev=>{ const o=ev.target.closest&&ev.target.closest('.c58-o'); if(o){ ev.preventDefault(); const el=X.tchBox&&X.tchBox._el; if(el) X.tchPick(el,o.dataset.n); return; } if(X.tchBox&&!X.tchBox.contains(ev.target)&&!X.sugKind(ev.target)) X.tchHide(); });
+window.addEventListener('scroll',()=>{ const b=X.tchBox; if(b&&b._el&&document.activeElement===b._el) X.tchPos(); else X.tchHide(); },true);
+{ const st=document.createElement('style'); st.textContent=`.c58-sug{position:fixed;z-index:100000;display:none;max-width:360px;max-height:240px;overflow:auto;background:#fff;border:1px solid #bfdccd;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:6px;font-size:13px}
+.c58-h{font-size:11px;color:#5b6b66;font-weight:700;padding:0 4px 4px}.c58-o{display:inline-block;margin:2px;padding:4px 10px;border:1px solid #bfdccd;border-radius:16px;background:#eef6f2;color:#1f3430;font-weight:700;cursor:pointer}.c58-o:hover{background:#d7ecdf}`; document.head.appendChild(st); }
+
+/* ══ U21 (ANG 17-12-2026 14:39, A4): PRE → Practice agenda and PRE → Rehearsal → SRK → 📅 Agenda are edited box by box,
+   the same way as the Actual Day agenda (U15): left the boxes, right the live picture. No more typing marks in one big box.
+   Same data (agenda rows), so picture, print, PDF and WhatsApp do not change. "＋ New agenda" stays. ══ */
+X._aeId=null;
+X.aeOnPage=()=>X.top==='pre'&&(X.sub==='prac'||(X.sub==='reh'&&X.rhSide==='srk'&&X.rhTab.srk==='agenda'));
+{ const f=X.adCur; X.adCur=function(){ if(X.aeOnPage()&&X._aeId){ const a=X.agGet(X._aeId); if(a) return a; } return f.apply(this,arguments); }; }
+{ const f=X.agBlock; X.agBlock=function(grp,side){ let h=f.apply(this,arguments); if(!X.cmCan()||!['practice','rehearsal'].includes(grp)) return h;
+    const m=h.match(/<div class="c14-agwrap notr c21-ag" data-agid="([^"]+)"><\/div>/); if(!m) return h; const a=X.agGet(m[1]); if(!a) return h; X._aeId=a.id;
+    h=h.replace(new RegExp(`<button class="xbtn sm" onclick="X\\.agEdit\\('${a.id}'\\)">[^<]*</button>`),'')
+     .replace(/(<span class="xfine">)/,`$1${X.T('Fill in box by box on the left; the picture on the right changes at once. ','左边一格一格填，右边的图马上跟着变。')}`);
+    return h.replace(m[0],`<div class="c20-plg c51-plg"><div class="c51-ed notr">${X.aeEditor(a)}</div><div class="c20-prev"><b class="xfine">${X.T('Preview (same as print and WhatsApp)','预览（跟打印、WhatsApp 一样）')}</b>${m[0]}</div></div>`); }; }
+/* the boxes keep the screen where it was after a save (the page is drawn again) */
+{ const f=X.aeSave; X.aeSave=function(){ const y=window.scrollY; const r=f.apply(this,arguments); Promise.resolve(r).then(()=>{ if(X.aeOnPage()) setTimeout(()=>window.scrollTo(0,y),0); }); return r; }; }
+/* a heading without a time (e.g. "Weekly plan" in the practice agenda) is its own card with the time left empty */
+{ const f=X.aeParse; X.aeParse=function(rows){ if(!X.aeOnPage()) return f.apply(this,arguments); const parts=[]; let cur=[];
+    (rows||[]).forEach(r=>{ const tm=String(r[0]||'').trim(), h=String(r[1]||'').trim(); const plain=!tm&&h&&h!=='---'&&!/^(👥|★)/.test(h);
+      if(plain&&cur.length){ parts.push(cur); cur=[]; } cur.push(r); }); if(cur.length) parts.push(cur);
+    return [].concat(...parts.map(p=>f.call(this,p))); }; }
+
+/* ══ U22 (ANG 17-12-2026 14:39, A2): Backstage planner → award part takes the winners from Students → Trophy.
+   One button "⤵ Fill names from Trophy" fills only the EMPTY boxes (Best Student, Model Students, Talent stars,
+   Colouring, Writing ENG / BM / MD, Prefects, Most Improve). Boxes that already have a name (e.g. a short name typed by
+   MGMT) are never changed. Girl / Boy: see U26 below (children marked girl / boy go to the right box; not marked: Model Student 1st name → Girl,
+   2nd → Boy; Talent stars fill the Girl boxes first, then Boy). Nothing new is saved: the names go into the same boxes. ══ */
+X.bwCat=t=>{ t=String(t||'').toLowerCase(); return /jun|\bjr\b|初/.test(t)?'jr':/inter|\bin\b|中/.test(t)?'in':/sen|\bsr\b|高/.test(t)?'sr':''; };
+/* U26 (ANG 17-12-2026): Girl / Boy boxes use the girl / boy marked in Students → 舞曲 (stuGender). Children not marked: old order. */
+X.bwSlots=src=>{ const [ck,cat]=String(src||'').split('|'); const c=X.trC&&X.trC(ck); if(!c) return []; const S=X.trD().s;
+  return X.trSlots(c,cat).map(s=>{ const sid=S[s.key]; const st=sid&&X.trBy(sid); return {sid:sid||'',name:st?st.name:'',gen:sid&&X.dpGenDB?(X.dpGenDB[sid]||''):''}; }); };
+X.bwSplit=L=>{ L=L.filter(x=>x.name); const G=L.filter(x=>x.gen==='G'), B=L.filter(x=>x.gen==='B'), U=L.filter(x=>x.gen!=='G'&&x.gen!=='B'); return {G,B,U,known:G.length+B.length>0}; };
+X.bwNames=src=>(X.mcSlots?X.mcSlots(src):[]).map(x=>x.name||'');
+X.bwFill=function(A){ let n=0; const put=(o,k,v)=>{ if(!v) return; if(String(o[k]||'').trim()) return; o[k]=v; n++; };
+  /* Best Student */
+  put(A,'best',X.bwNames('best|sr')[0]);
+  /* Model Students: each row = a level */
+  (A.model&&A.model.rows||[]).forEach(r=>{ const c=X.bwCat(r.k); if(!c) return; const sp=X.bwSplit(X.bwSlots('model|'+c));
+    if(!sp.known){ const N=X.bwNames('model|'+c); put(r,'g',N[0]); put(r,'b',N[1]); return; }
+    const g=sp.G[0]||sp.U.shift(), b=sp.B[0]||sp.U.shift(); put(r,'g',g&&g.name); put(r,'b',b&&b.name); });
+  /* Talent stars */
+  (A.talent||[]).forEach(t=>{ const c=X.bwCat(t.k); if(!c) return; const sp=X.bwSplit(X.bwSlots('star|'+c)); const box=[].concat(t.g.map((_,j)=>[t.g,j]),t.b.map((_,j)=>[t.b,j]));
+    const has=v=>box.some(([L2,j2])=>String(L2[j2]||'').trim()===v);
+    const fillIn=(B,N)=>{ let i=0; B.forEach(([L,j])=>{ if(String(L[j]||'').trim()) return; while(i<N.length&&has(N[i])) i++; if(i<N.length){ L[j]=N[i++]; n++; } }); };
+    if(!sp.known){ fillIn(box,X.bwNames('star|'+c).filter(Boolean)); return; }
+    const gB=t.g.map((_,j)=>[t.g,j]), bB=t.b.map((_,j)=>[t.b,j]);
+    fillIn(gB,sp.G.map(x=>x.name)); fillIn(bB,sp.B.map(x=>x.name)); fillIn(box,sp.U.map(x=>x.name)); });
+  /* Prize tables */
+  (A.prize||[]).forEach(P=>{ const k=String(P.k||'').toLowerCase(); let grp='';
+    (P.rows||[]).forEach(r=>{ if(String(r.g||'').trim()) grp=r.g; let src='';
+      if(/colou?r/.test(k)){ const c=X.bwCat(r.k)||X.bwCat(r.g); if(c) src='col|'+c; }
+      else if(/writ|handwrit|tulisan/.test(k)){ const c=X.bwCat(grp); const l=String(r.k||'').toLowerCase(); const comp=/eng/.test(l)?'eng':/bm|malay/.test(l)?'bm':/md|man|华/.test(l)?'md':''; if(c&&comp) src=comp+'|'+c; }
+      else if(/prefect|纠察/.test(k)) src='pre|all';
+      else if(/improv|进步/.test(k)) src='imp|all';
+      if(!src) return; const N=X.bwNames(src);
+      if(/prefect|improv|纠察|进步/.test(k)){ const i0=P.rows.indexOf(r)*P.n; r.v.forEach((v,j)=>put(r.v,j,N[i0+j])); }
+      else r.v.forEach((v,j)=>put(r.v,j,N[j])); }); });
+  return n; };
+X.bwRun=async function(id){ if(!X.rhCan()) return X.denied(); try{ if(X.trLoad) await X.trLoad(); }catch(e){} try{ const v=await X.kvRead('stuGender'); if(v) X.dpGenDB=v; }catch(e){} let n=0;
+  await X.bsPut(b=>{ const s=X.bsSeg(b,id); if(s&&s.aw) n=X.bwFill(s.aw); });
+  toast(n?X.T(`⤵ ${n} names filled from Trophy. Boxes that already had a name were not changed.`,`⤵ 从 Trophy 填了 ${n} 个名字。已经有字的格子没动。`):X.T('No empty box to fill (or no names in Students → Trophy yet).','没有空格可以填（或 Students → Trophy 还没有名字）。')); };
+{ const f=X.bsAwHtml; X.bsAwHtml=function(s){ const h=f.apply(this,arguments); if(!X.rhCan()) return h;
+    return h.replace('<div class="c24-aw">',`<div class="c24-aw"><div class="c59-bar notr"><button type="button" class="xbtn sm p" data-bwfill="${s.id}" onclick="X.bwRun('${s.id}')">⤵ ${X.T('Fill names from Trophy','从 Trophy 填入名字')}</button><span class="xfine">${X.T('Only empty boxes are filled. Change a name to a short name if you like; it stays.','只填空格。填好后可以改成缩写，不会被盖掉。')}</span></div>`); }; }
+{ const st=document.createElement('style'); st.textContent=`.c59-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:6px 8px;background:#eef6f2;border:1px solid #bfdccd;border-radius:8px}`; document.head.appendChild(st); }
+
+/* ══ U23 (ANG 17-12-2026 15:08, suggestion 1): agendas (Practice, Rehearsal SRK, Actual Day) belong to ONE event.
+   Before: one shared list for every event, so changing next year's agenda also changed this year's record.
+   Now: each agenda has ev = event id. Agendas saved before this change (no ev) belong to the oldest event that is not
+   completed (Concert Actual Day 2026), and get ev the first time anything is saved.
+   A new event (not completed) with no agenda yet: the agendas of the event before it are copied once as a start
+   (new ids, same words; change dates / names). If no event has agendas, the built-in default agendas are used. ══ */
+X.agOwner=()=>{ const E=(D.events||[]).slice().sort((a,b)=>String(evtDate(a)).localeCompare(String(evtDate(b)))); const open=E.filter(e=>e.status!=='completed'); return ((open[0]||E[E.length-1])||{}).id; }; /* oldest event still open: a new event made later never takes over the old agendas */
+X.agEvOf=a=>a.ev||X.agOwner();
+X.agAll=X.agL;
+X._agSeeded={};
+X.agL=function(){ const L=X.agAll.apply(this,arguments); if(!X.ags) return L; const e=X.evt&&X.evt(); if(!e) return L;
+  const M=L.filter(a=>X.agEvOf(a)===e.id); if(!M.length&&e.status!=='completed'&&X.cmCan&&X.cmCan()&&!X._agSeeded[e.id]){ X._agSeeded[e.id]=1; setTimeout(()=>X.agSeed(e.id),0); } return M; };
+X.agSrcEvent=function(eid){ const all=X.agAll(); const E=(D.events||[]).filter(x=>x.id!==eid&&all.some(a=>X.agEvOf(a)===x.id)).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a)))); return E[0]||null; };
+X.agSeed=async function(eid){ const e=X.evt&&X.evt(); if(!e||e.id!==eid) return; const src=X.agSrcEvent(eid); const all=X.agAll();
+  const from=src?all.filter(a=>X.agEvOf(a)===src.id):JSON.parse(JSON.stringify(X.AG_DEF));
+  if(!from.length) return;
+  await X.agPut(L=>{ if(L.some(a=>X.agEvOf(a)===eid)) return; from.forEach(a=>{ const c=JSON.parse(JSON.stringify(a)); c.id=uid('ag'); c.ev=eid; L.push(c); }); },
+    src?X.T(`📋 Agendas copied from ${src.name}. Change the dates and names.`,`📋 已从「${src.name}」复制议程，请改日期和名字。`):X.T('📋 Default agendas added','📋 已放入默认议程')); };
+/* every save: old agendas get their event, new ones get this event */
+{ const f=X.agPut; X.agPut=function(fn,msg){ return f.call(this,L=>{ const own=X.agOwner(); L.forEach(a=>{ if(!a.ev) a.ev=own; }); const cur=X.evt&&X.evt(); fn(L); L.forEach(a=>{ if(!a.ev&&cur) a.ev=cur.id; }); },msg); }; }
+/* a new agenda made with "＋ New agenda" belongs to this event (agEdit pushes it inside agPut, so the stamp above covers it) */
+
+/* ══ U24 (ANG 17-12-2026 15:08, suggestion 2): "📋 Bring from last event" on PRE → Rehearsal.
+   Brings only what is the same every year; names, dates and children stay empty:
+   · Emcee script: school, principal, the emcee-only rows (words + notes) and the award part sentences
+     (programme rows are not brought: they follow the Backstage planner; award names follow Trophy)
+   · Backstage planner: the award tables (layout, row / column titles; names empty) + T.I.C jobs (teachers empty)
+   · CHHS agenda: title, times, headings, lines (the "Who" column, teachers and classes in front, and the back list names empty)
+   · PM duty: time slots and groups (teachers and duties empty)
+   · SRK Planner: the time text, programme columns and the WhatsApp text (date, rows empty)
+   Shown as a green bar while this event's rehearsal pages are still empty; also a small button at the bottom. ══ */
+/* emcee rows that are the same every year (from the built-in template); the dance / speech rows of the template are not in this list */
+X.MC_GEN=['Before the show','Opening ceremony','(a) Graduation speech','(b) G. ceremony','Presentation ceremony','Thank you, teachers','Auld Lang Syne','Graduation Photo Session Announcement','Photo Session Reminder',"Time's Up Announcement:",'Closing','After all students go to backstage'];
+X.cyRhOf=eid=>(X.rhDB&&X.rhDB[eid])||{};
+X.cyHas=d=>!!(d&&((d.mc&&d.mc.items&&d.mc.items.length)||(d.bs&&d.bs.segs&&d.bs.segs.length)||(d.plan&&d.plan.blocks&&d.plan.blocks.length)||(d.duty&&d.duty.rows&&d.duty.rows.some(r=>r.t))));
+X.cySrc=function(){ const e=X.evt&&X.evt(); if(!e) return null; return (D.events||[]).filter(x=>x.id!==e.id&&X.cyHas(X.cyRhOf(x.id))).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))))[0]||null; };
+X.cyClearAw=A=>{ A=JSON.parse(JSON.stringify(A||{})); A.best=''; (A.model&&A.model.rows||[]).forEach(r=>{ r.g=''; r.b=''; r.id=uid('m'); });
+  (A.talent||[]).forEach(t=>{ t.g=t.g.map(()=>''); t.b=t.b.map(()=>''); t.id=uid('a'); }); (A.prize||[]).forEach(P=>{ P.id=uid('q'); (P.rows||[]).forEach(r=>{ r.v=r.v.map(()=>''); r.no=''; r.id=uid('p'); }); }); return A; };
+X.cyParts=[['mc','Emcee script: school, principal, emcee-only rows, award sentences','Emcee script：学校名、校长名、司仪自己的行（台词、备注）、颁奖段落的句子'],
+  ['bs','Backstage planner: award tables (names empty) + T.I.C jobs (teachers empty)','Backstage planner：颁奖表格格式（名字空着）、T.I.C 工作项目（老师空着）'],
+  ['plan','CHHS agenda: times, headings, lines (Who, teachers and classes empty)','CHHS 议程：时间、标题、细项（Who、老师、班级空着）'],
+  ['duty','PM duty: time slots and groups (teachers empty)','PM duty：时段和组别（老师空着）'],
+  ['pp','SRK Planner: time text, programme columns, WhatsApp text (date and rows empty)','SRK Planner：时间文字、节目栏名、WhatsApp 文字（日期和组别空着）']];
+X.cyBring=function(S,d,parts,R){ const n=[]; R=R||{}; /* R = what this event really has saved (the preset tables of U25 are only shown, they may be replaced) */
+  if(parts.includes('mc')&&S.mc){ d.mc=d.mc||{}; d.mc.items=d.mc.items||[]; d.mc.grad=d.mc.grad||[]; d.mc.school=d.mc.school||S.mc.school||''; d.mc.principal=d.mc.principal||S.mc.principal||'';
+    const nm=x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim(); const prog=new Set();
+    ((S.bs&&S.bs.segs)||[]).filter(g=>g.kind!=='award').forEach(g=>prog.add(nm(g.t)));
+    ((S.chrono&&S.chrono.rows)||[]).forEach(r=>{ prog.add(nm(r.n||r.name||r.t)); }); prog.delete('');
+    /* programme rows (dances, speeches) are not brought: they follow this year's Backstage planner */
+    const tpl=new Set((X.MC_TPL||[]).map(i=>nm(i.t))), gen=new Set(X.MC_GEN.map(nm));
+    const add=(S.mc.items||[]).filter(it=>it.kind==='award'||gen.has(nm(it.t))||(!it.bs&&!prog.has(nm(it.t))&&!tpl.has(nm(it.t)))).map(it=>{ const c=JSON.parse(JSON.stringify(it)); c.id=uid('i'); delete c.bs; delete c.ro; delete c.gone; return c; });
+    if(!(R.mc&&R.mc.items&&R.mc.items.length)){ d.mc.items=add; n.push('mc'); } }
+  if(parts.includes('bs')&&S.bs){ d.bs=d.bs||{}; d.bs.segs=d.bs.segs||[]; d.bs.tic=d.bs.tic||[];
+    const rb=R.bs||{}; const srcAw=(S.bs.segs||[]).filter(s=>s.kind==='award');
+    if(srcAw.length&&!(rb.segs||[]).some(s=>s.kind==='award')){ const at=d.bs.segs.findIndex(s=>s.kind==='award'); d.bs.segs=d.bs.segs.filter(s=>s.kind!=='award'); const put=[]; srcAw.forEach(s=>{ const c=X.bsNewSeg(); c.t=s.t; c.kind='award'; c.lines=[]; c.aw=X.cyClearAw(s.aw); put.push(c); }); d.bs.segs.splice(at<0?d.bs.segs.length:Math.min(at,d.bs.segs.length),0,...put); }
+    if(!(rb.tic&&rb.tic.length)&&(S.bs.tic||[]).length) d.bs.tic=(S.bs.tic||[]).map(t=>({id:uid('t'),role:t.role||'',who:''})); n.push('bs'); }
+  if(parts.includes('plan')&&S.plan&&!(R.plan&&R.plan.blocks&&R.plan.blocks.length)){ const P=JSON.parse(JSON.stringify(S.plan)); (P.blocks||[]).forEach(b=>{ b.id=uid('b'); (b.items||[]).forEach(i=>{ i.id=uid('i'); i.p=''; }); });
+    if(P.stage){ (P.stage.groups||[]).forEach(g=>{ g.id=uid('g'); g.tch=''; g.cls=''; }); (P.stage.back||[]).forEach(k=>{ k.id=uid('k'); k.who=''; }); } d.plan=Object.assign(d.plan||{},P); n.push('plan'); }
+  if(parts.includes('duty')&&S.duty&&!(R.duty&&R.duty.rows&&R.duty.rows.some(r=>r.t))){ d.duty={cols:JSON.parse(JSON.stringify(S.duty.cols||[])),rows:(S.duty.rows||[]).map(r=>({id:uid('r'),g:r.g||'',t:'',v:{}}))}; n.push('duty'); }
+  return n; };
+X.cyRun=async function(){ if(!X.rhCan()) return X.denied(); const src=X.cySrc(); if(!src) return toast(X.T('No earlier event to bring from','没有之前的活动可以带'));
+  const ok=await X.dlg(`<h3>📋 ${X.T('Bring from','从这个活动带过来')}：${X.esc(src.name||'')}</h3><p class="sub">${X.T('Only the parts that are the same every year. Names, dates and children are not brought. Parts already filled in this event are not changed.','只带每年一样的部分，名字、日期、孩子都不带。这次活动已经填了的部分不会被改。')}</p>
+    <div class="c60-cks">${X.cyParts.map(([k,en,zh])=>`<label><input type="checkbox" data-cy="${k}" checked> ${X.T(en,zh)}</label>`).join('')}</div>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Bring','带过来')}</button></div>`,
+    md=>{ md._val=v=>v!=='ok'?null:[...md.querySelectorAll('[data-cy]')].filter(c=>c.checked).map(c=>c.dataset.cy); });
+  if(!ok||!ok.length) return; const S=JSON.parse(JSON.stringify(X.cyRhOf(src.id))); let got=[];
+  const R=JSON.parse(JSON.stringify(X.cyRhOf(X.evt().id)));
+  await X.rhPut(d=>{ got=X.cyBring(S,d,ok,R); d.carry={from:src.id,at:Date.now()}; });
+  if(ok.includes('pp')&&X.ppDB&&X.ppDB[src.id]&&X.ppPut){ const L=X.ppDB[src.id].list||[]; const s=L[L.length-1]; const e=X.evt();
+    if(s&&!((X.ppDB[e.id]||{}).list||[]).some(x=>x.date)){ await X.ppPut(dd=>{ const c=X.ppNew(s); c.date=''; c.rows=c.rows.map(r=>({id:uid(),g:'',room:'',tic:'',v:{}})); dd.list=[c]; }); } }
+  toast(X.T('📋 Brought from '+src.name+'. Fill in this year\'s names and dates.','📋 已从「'+src.name+'」带过来，请填今年的名字和日期。')); X.rhRedraw&&X.rhRedraw(); };
+X.cyShow=()=>{ if(!X.rhCan()) return false; const e=X.evt&&X.evt(); if(!e||e.status==='completed') return false; const d=X.cyRhOf(e.id); return !d.carry&&!X.cyHas(d)&&!!X.cySrc(); };
+{ const pr=X.pReh; X.pReh=function(){ let h=pr.apply(this,arguments); if(!X.cyShow()) return h; const src=X.cySrc();
+    const bar=`<div class="c60-bar notr"><span>📋 ${X.T(`This event's rehearsal pages are still empty. Bring what is the same every year from “${X.esc(src.name)}”?`,`这次活动的彩排页还是空的。要从「${X.esc(src.name)}」带每年一样的部分过来吗？`)}</span><button type="button" class="xbtn sm p" data-cyrun="1" onclick="X.cyRun()">📋 ${X.T('Bring from last event','从上一次活动带过来')}</button></div>`;
+    return h.replace(/(<div class="c20-body")/,bar+'$1'); }; }
+{ const st=document.createElement('style'); st.textContent=`.c60-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#eef6f2;border:1px solid #bfdccd;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:700;color:#24665a}
+.c60-cks{display:flex;flex-direction:column;gap:8px;margin:10px 0}.c60-cks label{display:flex;gap:8px;align-items:flex-start;font-size:14px}`; document.head.appendChild(st); }
+
+/* ══ U25 (ANG 17-12-2026 15:08, suggestion 3): a new event opens with tables ready to type in, no "＋" first.
+   Same idea as U11 (SRK Planner): the empty preset rows are only shown. Only a part that is typed in (or moved) is saved,
+   so no pile of empty data is stored; preset rows that are not needed can still be removed.
+   · Chronological: Day 1 + Day 2 columns, one row for each programme (running order → Backstage planner), else 5 empty rows
+   · CHHS agenda: 6 empty time cards
+   · Cars: car 1–4
+   · Backstage planner: one part for each programme in the running order (else 3 empty parts) + one award part,
+     T.I.C jobs Front Stage, Back Stage, Side Stage (R), Side Stage (L), Costume (teachers empty)
+   · Emcee script: the emcee rows of the Excel template that are the same every year (no dance / speech rows:
+     those follow the Backstage planner by themselves)
+   · PM duty: 6 teacher rows with the groups BB, JR, IN, SR, ATC, COSTUME (names empty)
+   · Running order: made by itself the first time the Backstage planner or Chronological has programme names
+   · ATC Crew: 3 empty rows (name, job)
+   Only for an event that is not completed (a completed event shows what was really kept). ══ */
+X.rvOpen=()=>{ const e=X.evt&&X.evt(); return !!(e&&e.status!=='completed'); };
+X._rvC={};
+X.rvNames=raw=>{ const ro=Array.isArray(raw.ro)?raw.ro.filter(r=>String(r.t||'').trim()):[];
+  if(ro.length) return {src:'ro',L:ro.map(r=>({t:r.t,aw:r.kind==='award'}))};
+  const bs=((raw.bs&&raw.bs.segs)||[]).filter(s=>String(s.t||'').trim()); if(bs.length) return {src:'bs',L:bs.map(s=>({t:s.t,aw:s.kind==='award'}))};
+  const ch=((raw.chrono&&raw.chrono.rows)||[]).filter(r=>String(r.n||'').trim()); if(ch.length) return {src:'chrono',L:ch.map(r=>({t:r.n,aw:false}))};
+  return {src:'',L:[]}; };
+X.RV_TIC=['Front Stage','Back Stage','Side Stage (R)','Side Stage (L)','Costume'];
+X.RV_DUTY=['BB','JR','IN','SR','ATC','COSTUME'];
+X.rvMake=function(eid,sec,raw){ const nm=X.rvNames(raw); const key=sec+'|'+JSON.stringify(nm); const C=X._rvC[eid]=X._rvC[eid]||{};
+  if(C[sec]&&C[sec].k===key) return JSON.parse(JSON.stringify(C[sec].v)); let v=null;
+  if(sec==='chrono'){ const L=nm.src&&nm.src!=='chrono'?nm.L:[]; v={cols:[{id:'vd1_'+eid,l:'Day 1'},{id:'vd2_'+eid,l:'Day 2'}],rows:(L.length?L.map(x=>x.t):['','','','','']).map((n,i)=>({id:'vr'+i+'_'+eid,n,v:{}}))}; }
+  if(sec==='plan') v={title:'',blocks:[0,1,2,3,4,5].map(i=>({id:'vb'+i+'_'+eid,t:'',h:'',note:'',stage:0,items:[]})),stage:{groups:[],back:[],bar:''}};
+  if(sec==='cars') v={rows:[1,2,3,4].map(i=>({id:'vc'+i+'_'+eid,no:String(i),drv:'',car:'',seats:''})),tbc:'',school:'',lunch:''};
+  if(sec==='duty') v={rows:X.RV_DUTY.map((g,i)=>({id:'vt'+i+'_'+eid,g,t:'',v:{}}))};
+  if(sec==='bs'){ const L=nm.src&&nm.src!=='bs'?nm.L:[]; const P=L.length?L:[{t:''},{t:''},{t:''}];
+    const segs=P.map((x,i)=>{ const s=X.bsNewSeg(); s.id='vs'+i+'_'+eid; s.t=x.t; if(x.aw){ s.kind='award'; s.lines=[]; s.aw=X.bsAwNew(); } return s; });
+    if(!segs.some(s=>s.kind==='award')){ const s=X.bsNewSeg(); s.id='vsa_'+eid; s.t='Presentation ceremony'; s.kind='award'; s.lines=[]; s.aw=X.bsAwNew(); segs.push(s); }
+    v={segs,tic:X.RV_TIC.map((role,i)=>({id:'vti'+i+'_'+eid,role,who:''}))}; }
+  if(sec==='mc'){ const gen=new Set((X.MC_GEN||[]).map(t=>t.toLowerCase()));
+    v={items:(X.MC_TPL||[]).filter(t=>gen.has(String(t.t).toLowerCase())).map((t,i)=>{ const it=X.mcNewItem(t); it.id='vm'+i+'_'+eid; if(t.kind==='award') it.bl=X.mcAwTpl(); return it; })}; }
+  C[sec]={k:key,v}; return JSON.parse(JSON.stringify(v)); };
+X.rvEmpty={chrono:s=>!(s&&((s.rows&&s.rows.length)||(s.cols&&s.cols.length))),
+  plan:s=>!(s&&((s.blocks&&s.blocks.length)||(s.rows&&s.rows.length))),
+  cars:s=>!(s&&s.rows&&s.rows.length), duty:s=>!(s&&s.rows&&s.rows.length),
+  bs:s=>!(s&&((s.segs&&s.segs.length)||(s.tic&&s.tic.length))), mc:s=>!(s&&s.items&&s.items.length)};
+X._rvShown=null;
+{ const rd=X.rhD; X.rhD=function(){ const d=rd.apply(this,arguments); const e=X.evt&&X.evt(); if(!e||!X.rvOpen()) return d;
+    const raw=(X.rhDB&&X.rhDB[e.id])||{}; const shown={};
+    Object.keys(X.rvEmpty).forEach(sec=>{ if(!X.rvEmpty[sec](raw[sec])) return; const v=X.rvMake(e.id,sec,raw);
+      if(sec==='mc') d.mc=Object.assign({},d.mc||{},v); else if(sec==='bs') d.bs=Object.assign({},d.bs||{},v);
+      else if(sec==='duty'){ d.duty=d.duty||{cols:[],rows:[]}; d.duty.rows=v.rows; if(!d.duty.cols.length) d.duty.cols=X.pdSlots(X.PD_START); }
+      else d[sec]=Object.assign({},d[sec]||{},v);
+      shown[sec]=JSON.stringify(d[sec]); });
+    /* emcee rows tied to a preset Backstage part that is no longer shown (the preset list changed) and with nothing typed: dropped, not yellow */
+    const vre=new RegExp('^vs(\\d+|a)_'+String(e.id).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');
+    if(d.mc&&Array.isArray(d.mc.items)&&d.bs){ const ids=new Set((d.bs.segs||[]).map(x=>x.id)); d.mc.items=d.mc.items.filter(it=>!(it.bs&&vre.test(it.bs)&&!ids.has(it.bs)&&!String(it.tx||'').trim()&&!String(it.nt||'').trim())); }
+    /* preset emcee script already follows the (preset) Backstage planner, so opening the page does not save anything */
+    if(shown.mc){ try{ X.mcBsSync&&X.mcBsSync(d); }catch(err){} shown.mc=JSON.stringify(d.mc); }
+    X._rvShown={eid:e.id,shown}; return d; }; }
+/* when saving: a preset part nobody touched is not stored */
+{ const km=X.kvMutate; X.kvMutate=function(key,def,fn){ if(key!=='rehearsal') return km.apply(this,arguments);
+    return km.call(this,key,def,v=>{ const e=X.evt&&X.evt(); const before=(e&&v&&v[e.id])?JSON.parse(JSON.stringify(v[e.id])):null; X._rvShown=null;
+      const out=fn(v); const val=out===undefined?v:out; const S=X._rvShown;
+      try{ if(e&&S&&S.eid===e.id&&val&&val[e.id]){ const d=val[e.id]; Object.keys(S.shown).forEach(sec=>{ if(JSON.stringify(d[sec])!==S.shown[sec]) return;
+            if(before&&before[sec]!==undefined) d[sec]=before[sec]; else delete d[sec]; }); } }catch(err){ console.warn('rv',err); }
+      return out; }); }; }
+/* running order: made by itself once there are programme names */
+X._roAuto={};
+{ const pr=X.pReh; X.pReh=function(){ const h=pr.apply(this,arguments); const e=X.evt&&X.evt();
+    if(e&&/data-rostart/.test(h)&&X.rhCan()&&X.rvOpen()&&!X._roAuto[e.id]){ const raw=(X.rhDB&&X.rhDB[e.id])||{}; const nm=X.rvNames(raw);
+      if(!Array.isArray(raw.ro)&&(nm.src==='bs'||nm.src==='chrono')){ X._roAuto[e.id]=1; setTimeout(()=>{ const ee=X.evt(); if(ee&&ee.id===e.id&&!Array.isArray(((X.rhDB||{})[e.id]||{}).ro)) X.roStart(); },0); } }
+    return h; }; }
+/* ATC Crew: 3 empty rows to type in */
+X.crewV=()=>{ const e=X.evt(); return [1,2,3].map(i=>({id:'cv'+i+'_'+(e?e.id:''),name:'',job:''})); };
+{ const cb=X.crewBox; X.crewBox=function(){ const L=X.crewL(); if(L.length||!X.crewCanType()||!X.rvOpen()) return cb.apply(this,arguments);
+    const f=X.crewL; X.crewL=()=>X.crewV(); try{ return cb.apply(this,arguments); } finally{ X.crewL=f; } }; }
+{ const cm=X.crewMut; X.crewMut=function(fn){ const V=X.crewV(); return cm.call(this,L=>{ const v=V.filter(x=>!L.some(y=>y.id===x.id));
+      if(!L.length&&X.rvOpen()) L.push(...v); fn(L); }); }; }
+
+/* ══ U27 (ANG 17-12-2026 15:08, suggestion 4): Committee → "📋 Copy from last event" asks what to copy:
+   · Boxes only, names empty: the boxes (posts, groups, dances), their SOP links and the words on top are copied; every
+     name is left empty for this year's teachers, and the grey dance boxes keep their place but lose their names
+     (ANG 17-12 15:43: "灰色box name全部都不要").
+   · Boxes and names: same as before (for a year when the teachers did not change).
+   (The button shows only when an earlier event has a committee chart. The demo's "Concert 2025 (DEMO, last year)" now has one.) ══ */
+X.cmCopyFrom=function(){ const e=X.evt(); const others=(D.events||[]).filter(x=>x.id!==e.id&&X.cm[x.id]).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))));
+  if(!others.length) return toast(X.T('No earlier event has a committee yet','之前的活动还没有委员会资料')); const src=others[0];
+  X.dlg(`<h3>📋 ${X.T('Copy from','从这个活动复制')}：${X.esc(src.name||'')}</h3><p class="sub">${X.T('What is on this page now is replaced.','这页现在的内容会被换掉。')}</p>
+    <div class="c61-opt"><b>${X.T('Boxes only, names empty','只复制格子，名字留空')}</b><span class="xfine">${X.T('Posts, groups and SOP links are copied; the grey dance boxes are kept but empty. Type this year\'s dances and teachers.','复制职位、部门和 SOP 连结；灰色舞蹈格留着但名字空白。今年的舞蹈和老师名字自己填。')}</span></div>
+    <div class="c61-opt"><b>${X.T('Boxes and names','连名字一起复制')}</b><span class="xfine">${X.T('For a year when the teachers did not change.','老师没换的年份用这个。')}</span></div>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn" data-v="ok" data-cmcp="all">${X.T('Boxes and names','连名字一起复制')}</button><button class="xbtn p" data-v="empty" data-cmcp="empty">${X.T('Boxes only, names empty','只复制格子，名字留空')}</button></div>`)
+  .then(v=>{ if(!v) return; const s=JSON.parse(JSON.stringify(X.cm[src.id]));
+    if(v==='empty') ['practice','actual'].forEach(k=>X.cmBoxes(s[k]).forEach(x=>{ x.b.ppl=[]; if(x.k==='item') x.b.name=''; }));
+    X.cmPut(c=>{ c.practice=s.practice; c.actual=s.actual; },v==='empty'?X.T('✅ Boxes copied. Fill in the names.','✅ 格子已复制，请填名字。'):X.T('✅ Copied','✅ 已复制')); }); };
+{ const st=document.createElement('style'); st.textContent=`.c61-opt{display:flex;flex-direction:column;gap:2px;margin:8px 0;padding:8px 10px;border:1px solid #d9e2ec;border-radius:8px}`; document.head.appendChild(st); }
+/* ══ U27 changed (ANG 17-12-2026 15:49): no "Copy from last event" button. A new event's committee chart starts by itself
+   with the boxes of the last event that has one (posts, groups, SOP links, words on top), every teacher name empty and the
+   grey dance boxes empty. No earlier chart: the built-in 2026 boxes, also with the names empty.
+   Nothing is saved until the first name is typed (same as before). ══ */
+X.cmNew0=X.cmNew;
+X.cmBlank=c=>{ ['practice','actual'].forEach(k=>X.cmBoxes(c[k]).forEach(x=>{ x.b.ppl=[]; if(x.k==='item') x.b.name=''; })); return c; };
+X.cmNew=function(){ const e=X.evt&&X.evt(); const src=(D.events||[]).filter(x=>(!e||x.id!==e.id)&&X.cm&&X.cm[x.id]&&X.cm[x.id].practice&&X.cm[x.id].practice.top).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))))[0];
+  const c=src?JSON.parse(JSON.stringify(X.cm[src.id])):X.cmNew0.apply(this,arguments); return X.cmBlank(c); };
+{ const pc=X.pCmte; X.pCmte=function(){ let h=pc.apply(this,arguments); h=h.replace(/<button class="xbtn sm" onclick="X\.cmCopyFrom\(\)">[^<]*<\/button>/,'');
+    return h.replace(/Boxes from the 2026 committee chart\. Nothing is saved until the first name is filled in\./,'Boxes from the last committee chart, names empty. Nothing is saved until the first name is filled in.').replace(/格子照 2026 委员会表。填第一个名字时才会存。/,'格子照上一次的委员会图，名字都空着。填第一个名字时才会存。'); }; }
+
+/* ══ U28 (ANG 17-12-2026 16:01, P1 P2 P3 P5; P4 not needed): PRE → Students → Dance practice → "New practice" window.
+   P1 · Places is a table (Place | Teacher | Dance song) instead of one text box with "|":
+        Teacher box shows the committee teachers while typing (U19), typing a name not in the list is fine;
+        Dance song is a drop-down of this event's dance songs. 2 empty rows to start, "＋ Add a place", ✕ to remove.
+        The old text box is still there (hidden) and is filled from the table, so saving works exactly as before.
+   P2 · Name is filled from Level + which dance (was already so); a hint says it can be changed.
+   P3 · Round 1st / 2nd reads "First dance (earlier months)" / "Second dance (later months)".
+   P5 · New practice in a new event: the places of the last event's practice of the same level and dance are put in
+        (place names only; teacher and dance song empty). ══ */
+X.dpRoomsOf=s=>(s&&s.rooms||[]).map(r=>({place:r.place||'',teacher:r.teacher||'',song:r.song||''}));
+X.dpLastRooms=function(lv,rd){ const e=X.evt&&X.evt(); if(!e||!X.dpPracDB) return [];
+  const E=(D.events||[]).filter(x=>x.id!==e.id&&(X.dpPracDB[x.id]||[]).length).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))));
+  for(const ev of E){ const L=X.dpPracDB[ev.id]; const s=L.find(x=>x.lv===lv&&x.rd===rd)||L.find(x=>x.lv===lv); if(s&&(s.rooms||[]).length) return s.rooms.map(r=>({place:r.place||'',teacher:'',song:''})); }
+  return []; };
+X.dpRoomRow=(r,songs)=>{ const opts=[''].concat(songs); if(r.song&&!opts.includes(r.song)) opts.push(r.song);
+  return `<tr class="c62-r"><td><input type="text" class="c62-pl" maxlength="40" value="${X.esc2(r.place)}" placeholder="${X.esc2(X.T('e.g. 2 HALL A','例如 2 HALL A'))}"></td>
+   <td><input type="text" class="c62-tc" maxlength="60" value="${X.esc2(r.teacher)}" placeholder="${X.esc2(X.T('Teacher','老师'))}"></td>
+   <td><select class="c62-sg">${opts.map(o=>`<option value="${X.esc2(o)}" ${o===r.song?'selected':''}>${o?X.esc(o):X.T('— dance song —','— 选舞曲 —')}</option>`).join('')}</select></td>
+   <td><button type="button" class="xbtn sm c62-rm" title="${X.esc2(X.T('Remove','删除'))}">✕</button></td></tr>`; };
+X.dpRoomSync=md=>{ const ta=md.querySelector('#c18-sr'); if(!ta) return; const clean=v=>String(v||'').replace(/\|/g,'/').trim();
+  ta.value=[...md.querySelectorAll('.c62-r')].map(tr=>[clean(tr.querySelector('.c62-pl').value),clean(tr.querySelector('.c62-tc').value),tr.querySelector('.c62-sg').value]).filter(a=>a[0]||a[1]||a[2]).map(a=>a.join(' | ')).join('\n'); };
+{ const f=X.dpEditSess; X.dpEditSess=function(id){ X._dpS=id?X.dpPrac().find(x=>x.id===id)||null:null; X._dpOn=1; try{ return f.apply(this,arguments); } finally{ X._dpOn=0; } }; }
+{ const dl=X.dlg; X.dlg=function(html,onMount){ if(!X._dpOn||typeof html!=='string'||html.indexOf('id="c18-sr"')<0) return dl.apply(this,arguments);
+    const s=X._dpS; const songs=Object.keys(X.dpSongMap?X.dpSongMap():{});
+    let rows=X.dpRoomsOf(s); let from=''; if(!s&&!rows.length){ rows=X.dpLastRooms('Senior','1st'); if(rows.length) from='last'; } while(rows.length<2) rows.push({place:'',teacher:'',song:''});
+    /* P3 */
+    html=html.replace(/<option value="1st"([^>]*)>1st<\/option>/,`<option value="1st"$1>${X.T('First dance (earlier months)','第一支舞（前面几个月）')}</option>`)
+             .replace(/<option value="2nd"([^>]*)>2nd<\/option>/,`<option value="2nd"$1>${X.T('Second dance (later months)','第二支舞（后面几个月）')}</option>`)
+             .replace(/<label>Round<\/label>/,'<label>Which dance</label>').replace(/<label>第几次<\/label>/,'<label>第几支舞</label>')
+             .replace(/<div class="xfine">(1st = practice for the first dance[^<]*|1st = 第一支舞的练习[^<]*)<\/div>/,'');
+    /* P2 */
+    html=html.replace(/(<input type="text" id="c18-sn"[^>]*>)/,`$1<div class="xfine">${X.T('Filled in by itself; you can change it','自动带出，可以改')}</div>`);
+    /* P1 */
+    html=html.replace(/<label>(Places — one a line: place \| teacher \| dance song|地点 —— 一行一个：地点 \| 老师 \| 舞曲)<\/label>/,`<label>${X.T('Places','地点')}</label>`)
+      .replace(/<textarea id="c18-sr"[^>]*>[\s\S]*?<\/textarea>/,m=>`<div class="c62-wrap"><table class="c62-tab"><thead><tr><th>${X.T('Place','地点')}</th><th>${X.T('Teacher','老师')}</th><th>${X.T('Dance song','舞曲')}</th><th></th></tr></thead><tbody>${rows.map(r=>X.dpRoomRow(r,songs)).join('')}</tbody></table>
+        <button type="button" class="xbtn sm c62-add">＋ ${X.T('Add a place','加一个地点')}</button>${from?`<span class="xfine c62-from"> ${X.T('Places from last event; fill in teachers and songs.','地点照上一次活动，老师和舞曲请填。')}</span>`:''}</div>`+m.replace('<textarea','<textarea style="display:none"'))
+      .replace(/<div class="xfine">(Dance songs: |舞曲：)[^<]*<\/div>/,songs.length?'':`<div class="xfine">${X.T('No dance song yet: add children to dance songs first (① Dance songs).','还没有舞曲：先到 ① Dance songs 分配孩子。')}</div>`);
+    return dl.call(this,html,md=>{ const tb=md.querySelector('.c62-tab tbody');
+      const wire=()=>{ X.dpRoomSync(md); };
+      md.addEventListener('input',e=>{ if(e.target.closest('.c62-tab')) wire(); });
+      md.addEventListener('change',e=>{ if(e.target.closest('.c62-tab')) wire(); });
+      md.addEventListener('click',e=>{ const rm=e.target.closest('.c62-rm'); if(rm){ rm.closest('tr').remove(); if(!tb.children.length) tb.insertAdjacentHTML('beforeend',X.dpRoomRow({place:'',teacher:'',song:''},songs)); wire(); }
+        if(e.target.closest('.c62-add')){ tb.insertAdjacentHTML('beforeend',X.dpRoomRow({place:'',teacher:'',song:''},songs)); wire(); const L=tb.querySelectorAll('.c62-pl'); L[L.length-1].focus(); } });
+      /* P5: level / dance changed on a new practice → places of last event follow */
+      if(!s) md.querySelectorAll('#c18-slv,#c18-srd').forEach(sel=>sel.addEventListener('change',()=>{ const empty=[...tb.querySelectorAll('.c62-r')].every(tr=>!tr.querySelector('.c62-tc').value&&!tr.querySelector('.c62-sg').value);
+        if(!empty) return; const R=X.dpLastRooms(md.querySelector('#c18-slv').value,md.querySelector('#c18-srd').value); if(!R.length) return; while(R.length<2) R.push({place:'',teacher:'',song:''}); tb.innerHTML=R.map(r=>X.dpRoomRow(r,songs)).join(''); wire(); }));
+      wire(); if(onMount) onMount(md); }); }; }
+{ const st=document.createElement('style'); st.textContent=`.c62-tab{width:100%;border-collapse:collapse}.c62-tab th{text-align:left;font-size:12px;color:#5a6763;padding:2px 4px}.c62-tab td{padding:2px 3px}.c62-tab input,.c62-tab select{width:100%;box-sizing:border-box}.c62-tab td:last-child{width:34px}.c62-wrap{margin-bottom:6px}.c62-add{margin-top:4px}`; document.head.appendChild(st); }
+
+/* ══ U29 (ANG 17-12-2026 16:02): PRE → Students → Dance → Pendrive: the two titles "PENDRIVE COLLECTION" and
+   "RADIO ARRANGEMENT" two sizes bigger (13px → 17px), so teachers notice them; the "0 / 0 handed in" stays small. ══ */
+{ const st=document.createElement('style'); st.textContent=`.c18-pdg h4{font-size:17px;margin:2px 0 8px;color:#1f5a4c}.c18-pdg h4 .xfine{font-size:13px;letter-spacing:0;font-weight:600}`; document.head.appendChild(st); }
+
+/* ══ U30 (ANG 17-12-2026 16:38, D2 + D3): children whose parents said "Not joining" (the Joining answer on
+   ON / Rehearsal attendance) are shown in the dance pages, so MGMT can fix the dance positions:
+   D2 · Students → Dance planner / Dance practice (screen, print and PDF): the child's box turns light pink
+        (title "Not joining"). Nobody is removed, because parents may change their answer again.
+        Dance planner: the Kids number shows "· 1 not joining" in pink.
+   D3 · Backstage planner: a dance part whose programme name is a dance song shows
+        "⚠ Not joining: name, name" under the name. The typed stage positions (short names) are never changed. ══ */
+X.njNames=()=>{ const S=new Set(); try{ X.pts().forEach(p=>{ if(X.isNJ&&X.isNJ(p.id)) S.add(X.dpName(p.studentId)); }); }catch(e){} return S; };
+X.njSids=()=>{ const S=new Set(); try{ X.pts().forEach(p=>{ if(X.isNJ&&X.isNJ(p.id)) S.add(p.studentId); }); }catch(e){} return S; };
+X.NJ_BG='#fde4ec';
+X.njTip=()=>X.T('Not joining','不参加');
+/* on screen: every box that holds just the child's name */
+X.njMark=function(root){ if(!root) return; const N=X.njNames(); root.querySelectorAll('.c63-nj').forEach(el=>{ el.classList.remove('c63-nj'); el.removeAttribute('title'); });
+  if(!N.size) return; root.querySelectorAll('td,.nm,li,span.c18-nm').forEach(el=>{ if(el.children.length) return; const t=el.textContent.trim(); if(N.has(t)){ const box=el.tagName==='TD'?el.closest('tr')||el:el; box.classList.add('c63-nj'); box.title=X.njTip(); } }); };
+/* Dance planner: how many of the song's children are not joining */
+X.njPlanNote=function(root){ if(!root) return; const S=X.njSids(); const M=X.dpSongMap?X.dpSongMap():{};
+  root.querySelectorAll('tr.c47-tap').forEach(tr=>{ const m=(tr.getAttribute('onclick')||'').match(/X\.dpEditSong\("([^"]*)"\)/)||(tr.getAttribute('onclick')||'').match(/X\.dpEditSong\(&quot;(.*)&quot;\)/); if(!m) return;
+    const song=m[1].replace(/&quot;/g,'"'); const n=(M[song]||[]).filter(s=>S.has(s)).length; const td=tr.querySelector('td.c47-n'); if(!td) return; td.querySelectorAll('.c63-njn').forEach(x=>x.remove());
+    if(n) td.insertAdjacentHTML('beforeend',`<div class="c63-njn">${X.T(n+' not joining','不参加 '+n)}</div>`); }); };
+{ const r=X.dpRender; X.dpRender=function(){ const out=r.apply(this,arguments); try{ X.njMark(document.getElementById('c18-prac')); X.njMark(document.getElementById('c18-plan')); X.njPlanNote(document.getElementById('c18-plan')); }catch(e){ console.warn('nj',e); } return out; }; }
+/* print / PDF pages */
+X.njHtml=function(h){ if(typeof h!=='string') return h; const N=X.njNames(); if(!N.size) return h; const esc=s=>X.esc(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  N.forEach(n=>{ h=h.replace(new RegExp('<tr class="">(<td>\\d+</td><td>'+esc(n)+'</td>)','g'),(m,a)=>`<tr class="" style="background:${X.NJ_BG}">${a}`)
+                  .replace(new RegExp('<td( class="nm")?>('+esc(n)+')</td>','g'),(m,c,t)=>`<td${c||''} style="background:${X.NJ_BG}" title="${X.esc2(X.njTip())}">${t}</td>`); }); return h; };
+['dpPlanPage','dpPracPage'].forEach(k=>{ const f=X[k]; if(typeof f!=='function') return; X[k]=function(){ return X.njHtml(f.apply(this,arguments)); }; });
+/* D3: Backstage planner */
+X.njBsNote=function(){ if(X.top!=='pre'||X.sub!=='reh'||X.rhSide!=='bs'||X.rhTab.bs!=='bsp') return; const box=document.querySelector('[data-rh="bsp"]'); if(!box) return;
+  box.querySelectorAll('.c63-bsn').forEach(x=>x.remove()); const S=X.njSids(); if(!S.size) return; const M=X.dpSongMap?X.dpSongMap():{}; const nm=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const songs=Object.keys(M).map(k=>[nm(k),k]);
+  box.querySelectorAll('tr[data-bs]').forEach(tr=>{ const inp=tr.querySelector('td.ti input.t'); if(!inp) return; const t=nm(inp.value); if(!t) return;
+    const hit=songs.find(([k])=>k===t)||songs.find(([k])=>k.length>=4&&t.includes(k)); if(!hit) return;
+    const L=(M[hit[1]]||[]).filter(s=>S.has(s)).map(s=>X.dpName(s)); if(!L.length) return;
+    inp.closest('td').insertAdjacentHTML('beforeend',`<div class="c63-bsn notr">⚠ ${X.T('Not joining','不参加')}: ${L.map(X.esc).join(', ')}<span class="xfine"> · ${X.T('check the positions','请检查站位')}</span></div>`); }); };
+{ const d=X.draw; X.draw=function(){ const out=d.apply(this,arguments); try{ X.njBsNote(); }catch(e){ console.warn('njbs',e); } return out; }; }
+{ const st=document.createElement('style'); st.textContent=`.c63-nj,.c63-nj td{background:${'#fde4ec'}!important}.c63-njn{font-size:11px;font-weight:700;color:#b0325a;white-space:nowrap}
+.c63-bsn{margin-top:4px;padding:3px 6px;border-radius:6px;background:#fde4ec;color:#b0325a;font-size:12px;font-weight:700}`; document.head.appendChild(st); }
+
+/* ══ U31 (ANG 17-12-2026 16:53): PRE → Students → Dance practice
+   1. B / G marks without colour (plain boxes).
+   2. The chosen dance room colours the whole Dance room box (screen and print), not only the drop-down.
+   3. Print / PDF: "By class" and "By place & song" are printed together on the same page (no page break, ANG 17:08).
+   4. Square corners (like the agenda) for the class boxes, place boxes, room marks and the place list.
+   5. Children whose parents said "Not joining" (pink, U30) still practise in their dance room. They are only sorted:
+      dance room first, then the pink ones together at the end of that room (ANG 16:53 / 16:59). ══ */
+X.dpNJ=x=>{ try{ const p=X.pts().find(q=>q.studentId===x.sid); return !!(p&&X.isNJ&&X.isNJ(p.id)); }catch(e){ return false; } };
+/* 2 */
+X.dpCellCol=h=>String(h).replace(/<td><select class="c18-rsel" style="background:([^";]+)"/g,(m,c)=>(/^#fff(fff)?$/i.test(c)?m:`<td class="c64-rc" style="background:${c}"><select class="c18-rsel" style="background:${c}"`))
+  .replace(/<td><span class="c18-rm" style="background:([^";]+)"/g,(m,c)=>(/^#f1f1ee$/i.test(c)?m:`<td class="c64-rc" style="background:${c}"><span class="c18-rm" style="background:${c}"`));
+{ const bc=X.dpByClass; X.dpByClass=function(){ return X.dpCellCol(bc.apply(this,arguments)); }; }
+/* 5 (ANG 16:59): not-joining children still practise in their dance room; they are only sorted together so it looks tidy.
+   Order inside a class box: dance room (in the order of the places, no room last) → not joining at the end of that room.
+   Inside a place box (and "Not placed yet"): not joining at the end. */
+X.dpSortKids=function(s,L){ const A=(s&&s.asg)||{}; const R=(s&&s.rooms||[]).map(r=>r.id); const ri=x=>{ const i=R.indexOf(A[x.sid]); return i<0?R.length:i; };
+  return L.map((x,i)=>[x,i]).sort((a,b)=>ri(a[0])-ri(b[0])||(X.dpNJ(a[0])-X.dpNJ(b[0]))||a[1]-b[1]).map(z=>z[0]); };
+{ const cc=X.dpClsCols; X.dpClsCols=function(s){ const C=cc.apply(this,arguments); Object.keys(C).forEach(k=>{ C[k]=X.dpSortKids(s,C[k]); }); return C; }; }
+{ const br=X.dpByRoom; X.dpByRoom=function(s){ const f=X.dpStuOf; X.dpStuOf=function(){ return f.apply(this,arguments).map((x,i)=>[x,i]).sort((a,b)=>(X.dpNJ(a[0])-X.dpNJ(b[0]))||a[1]-b[1]).map(z=>z[0]); };
+    try{ return br.apply(this,arguments); } finally{ X.dpStuOf=f; } }; }
+/* 3 */
+X.dpPracPage1=X.dpPracPage;
+X.dpPracPage=function(){ const s=X.dpCur(); if(!s) return ''; /* ANG 17:08: both on the same page, no page break */
+  const inner=h=>String(h).replace(/^<div class="p-page c18-pp">/,'').replace(/<\/div>$/,'');
+  return `<div class="p-page c18-pp">${inner(X.dpPracPage1('cls'))}<div class="c64-gap"></div>${inner(X.dpPracPage1('room'))}</div>`; };
+{ const pc=X.dpPracCard; X.dpPracCard=function(){ return pc.apply(this,arguments).replace(/🖨 (Print this view|打印这个看法)/,'🖨 '+X.T('Print (by class + by place)','打印（按班级 + 按地点）')); }; }
+/* 1 + 4 */
+{ const st=document.createElement('style'); st.textContent=`.c18-g.B,.c18-g.G{background:#fff!important;color:#1d2b27!important;border-color:#c9d6d1!important}
+.c18-col,.c18-rc,.c18-colh,.c18-rch,.c18-rm,.c18-rsel,.c18-legend span,.c18-g{border-radius:0!important}
+td.c64-rc{-webkit-print-color-adjust:exact;print-color-adjust:exact}td.c64-rc .c18-rsel{border-color:rgba(0,0,0,.25)}
+.c64-gap{height:14px}`; document.head.appendChild(st); }
+/* ══ U31 (ANG 17:10): Copy for WhatsApp = same as print: one picture with "By class" on top and "By place & song" under it,
+   same order (dance room → not joining last), not-joining rows light pink. ══ */
+X.njCtx=function(g,N){ let bg=null, texts=[];
+  return new Proxy(g,{ get(t,k){ const v=t[k];
+    if(k==='fillRect') return function(x,y,w,h){ if(w>=200&&h>=18&&h<=30&&(t.fillStyle==='#ffffff'||t.fillStyle==='#fafafa')){ bg=[x,y,w,h]; texts=[]; } else if(!(w<120)) { bg=null; } return v.apply(t,arguments); };
+    if(k==='fillText') return function(s,x,y){ if(bg){ const str=String(s);
+        if(N.has(str)||[...N].some(n=>str.length>3&&n.startsWith(str))){ const fs=t.fillStyle, fo=t.font, ta=t.textAlign; t.fillStyle='#fde4ec'; t.fillRect(bg[0],bg[1],bg[2],bg[3]);
+          texts.forEach(([s2,x2,y2,f2,fo2,ta2])=>{ t.fillStyle=f2; t.font=fo2; t.textAlign=ta2; t.fillText(s2,x2,y2); }); t.fillStyle=fs; t.font=fo; t.textAlign=ta; bg=null; }
+        else texts.push([str,x,y,t.fillStyle,t.font,t.textAlign]); }
+      return v.apply(t,arguments); };
+    return typeof v==='function'?v.bind(t):v; },
+    set(t,k,val){ t[k]=val; return true; } }); };
+{ const pc=X.dpPracCanvas; X.dpPracCanvas=function(view){ const N=X.njNames?X.njNames():new Set(); const cv=X.dpCv, f=X.dpStuOf;
+    X.dpCv=function(){ const r=cv.apply(this,arguments); return N.size?[r[0],X.njCtx(r[1],N)]:r; };
+    if(view==='room') X.dpStuOf=function(){ return f.apply(this,arguments).map((x,i)=>[x,i]).sort((a,b)=>(X.dpNJ(a[0])-X.dpNJ(b[0]))||a[1]-b[1]).map(z=>z[0]); };
+    try{ return pc.apply(this,arguments); } finally{ X.dpCv=cv; X.dpStuOf=f; } }; }
+X.dpPracBoth=function(){ const a=X.dpPracCanvas('cls'), b=X.dpPracCanvas('room'); if(!a||!b) return a||b; const gap=24*2;
+  const c=document.createElement('canvas'); c.width=Math.max(a.width,b.width); c.height=a.height+gap+b.height; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(a,0,0); g.fillStyle='#ccc'; g.fillRect(24,a.height+gap/2-1,c.width-48,2); g.drawImage(b,0,a.height+gap); return c; };
+X.dpPicPrac=()=>{ const s=X.dpCur(); if(!s) return; const cv=X.dpPracBoth(); if(!cv) return; return X.agPic({id:'dprac',title:'Dance_Practice_'+s.name,_cv:cv}); };
+
+/* ══ Concert v13 U32 (ANG 18-12-2026): Rehearsal "Joining" and Concert-day "Joining" are two separate answers.
+   Rehearsal → CHHS → Attendance saves to rehearsal.ra[pid].cf ('joining' | 'not_joining' | 'no_reply').
+   ON → Attendance and PRE → Students keep eday.cf (as before).
+   A child with no rehearsal answer yet shows the old shared answer. The first time the Concert-day answer of such a
+   child changes, the old answer is first kept as the rehearsal answer, so the rehearsal list never changes by itself.
+   Dance practice pink / Dance planner / Backstage warning: Concert-day answer if given, else the rehearsal answer. ══ */
+X.rhCfRaw=(pid,e)=>{ e=e||X.evt(); const d=e&&(X.rhDB||{})[e.id]; const a=d&&d.ra&&d.ra[pid]; return a?a.cf:undefined; };
+X.rhCf=function(pid){ const e=X.evt(); if(!e) return ''; const raw=X.rhCfRaw(pid,e); if(raw!==undefined) return raw==='no_reply'?'':raw; return (X.edRec(e,pid)||{}).cf||''; };
+X.rhEd=pid=>{ const e=X.evt(); if(!e||!X.edRec) return {}; return Object.assign({},X.edRec(e,pid),{cf:X.rhCf(pid)}); };
+{ const rp=X.rhEdPut; X.rhEdPut=async function(pid,patch){ if(!patch||!('cf' in patch)) return rp.apply(this,arguments);
+    const rest=Object.assign({},patch); const v=rest.cf; delete rest.cf;
+    await X.rhPut(d=>{ d.ra=d.ra||{}; const a=d.ra[pid]=d.ra[pid]||{}; a.cf=v||'no_reply'; });
+    if(Object.keys(rest).length) return rp.call(this,pid,rest); }; }
+/* keep the rehearsal answer before the Concert-day answer changes */
+X.cfEff=r=>{ const c=r&&r.cf; return !c?'joining':c==='no_reply'?'':c; };
+X.rhKeep=async function(e,old){ const pids=Object.keys(old); if(!pids.length) return;
+  const out=await X.kvMutate('rehearsal',{},v=>{ const cur=X.rhDB; X.rhDB=v; const d=X.rhD(); X.rhDB=cur; d.ra=d.ra||{}; let n=0;
+    pids.forEach(pid=>{ const a=d.ra[pid]=d.ra[pid]||{}; if(a.cf===undefined){ a.cf=old[pid]||'no_reply'; n++; } }); if(n) v[e.id]=d; });
+  if(out) X.rhDB=out; };
+{ const km=X.kvMutate; X.kvMutate=async function(key,def,fn){ if(key!=='eday'||typeof fn!=='function') return km.apply(this,arguments);
+    const e=X.evt(); if(!e) return km.apply(this,arguments); let old={};
+    const out=await km.call(this,key,def,v=>{ const before={}; const m0=(v||{})[e.id]||{}; Object.keys(m0).forEach(pid=>{ if(pid[0]!=='_') before[pid]=X.cfEff(m0[pid]); });
+      const r=fn(v); const m1=(v||{})[e.id]||{}; old={};
+      const ids=new Set([...Object.keys(before),...Object.keys(m1)]); ids.forEach(pid=>{ if(pid[0]==='_') return; const b=pid in before?before[pid]:'joining'; const a=X.cfEff(m1[pid]); if(a!==b&&X.rhCfRaw(pid,e)===undefined) old[pid]=b; });
+      return r; });
+    if(out&&Object.keys(old).length){ try{ await X.rhKeep(e,old); }catch(err){ console.warn('rhKeep',err); } }
+    return out; }; }
+/* dance: Concert-day answer if given, else rehearsal answer */
+X.njDance=function(pid){ const e=X.evt(); if(!e) return false; const r=((D.eday||{})[e.id]||{})[pid]; const c=r&&r.cf;
+  if(c==='joining'||c==='not_joining') return c==='not_joining'; return X.rhCf(pid)==='not_joining'; };
+X.njNames=()=>{ const S=new Set(); try{ X.pts().forEach(p=>{ if(X.njDance(p.id)) S.add(X.dpName(p.studentId)); }); }catch(e){} return S; };
+X.njSids=()=>{ const S=new Set(); try{ X.pts().forEach(p=>{ if(X.njDance(p.id)) S.add(p.studentId); }); }catch(e){} return S; };
+X.dpNJ=x=>{ try{ const p=X.pts().find(q=>q.studentId===x.sid); return !!(p&&X.njDance(p.id)); }catch(e){ return false; } };
+
+/* ══ Concert v13 U33 (ANG 18-12-2026): Actual Day cannot be earlier than Practice Start (⚙ → Events → ＋ New Event).
+   ⚙ → Event dates already blocks it. ══ */
+{ const sv=saveEvent; saveEvent=function(){ const t=(document.getElementById('f-type')||{}).value; const ps=(document.getElementById('f-practice-start')||{}).value; const ad=(document.getElementById('f-actual-day')||{}).value;
+    if(t==='Concert'&&ps&&ad&&ad<ps){ const el=document.getElementById('f-actual-day'); if(el){ el.style.borderColor='#c0392b'; el.style.background='#fdecea'; }
+      toast(X.T('⚠ Actual Day cannot be earlier than Practice Start','⚠ 音乐会当天不能早过练习开始日')); return; }
+    const el=document.getElementById('f-actual-day'); if(el){ el.style.borderColor=''; el.style.background=''; } return sv.apply(this,arguments); }; window.saveEvent=saveEvent; }
+document.addEventListener('change',ev=>{ if(ev.target&&ev.target.id==='f-practice-start'){ const ad=document.getElementById('f-actual-day'); if(ad) ad.min=ev.target.value||''; } });
+
+/* ══ Concert v13 U34 (ANG 18-12-2026 09:53): Print pages
+   1. Drop the "Waiting for Teo: needs new data" items (Programme / running order, Stage plan & sound cue sheet, Backstage plan,
+      Seating plan, No-photo list, Review notes, Payments & receipts, …). MGMT uploads their own file with "＋ Add Excel / pCloud link" when needed.
+   2. Chronological is no longer called "Glance view" and is not in a Glance view group: it is "Chronological" in the Rehearsal group. ══ */
+X.cfg.prints=X.cfg.prints.filter(p=>!p.later); if(X.basePrints){ for(let i=X.basePrints.length-1;i>=0;i--) if(X.basePrints[i]&&X.basePrints[i].later) X.basePrints.splice(i,1); }
+X.PLG=X.PLG.filter(g=>g[0]!=='g_gl');
+{ const pg=X.plGrp; X.plGrp=function(r){ if((r.key||'')==='rh_chrono') return 'g_reh'; return pg.apply(this,arguments); }; }
+{ const pl=X.pPrintLib; X.pPrintLib=function(){ const out=pl.apply(this,arguments); return typeof out==='string'?out.replace(/Glance view/g,'Chronological'):out; }; }
+
+/* ══ Concert v13 U35 (ANG 18-12-2026 10:08): a print that has a set number per page keeps the same size on every page.
+   Transport back (big picture) = 3 classes a page: the last page with 1 or 2 classes is drawn at the full 3-class width,
+   the rest of the page stays empty (it was stretched to fill the page before). Screen and WhatsApp picture unchanged. ══ */
+X._trPad=0;
+{ const f=X.rhTrCanvas; X.rhTrCanvas=function(K){ const cv=f.apply(this,arguments); if(!X._trPad||!cv||!Array.isArray(K)||K.length>=3) return cv;
+    const sc=2, pad=16, NW=34, CN=170, CD=120; const W=pad*2+NW+3*(CN+CD); if(cv.width>=W*sc) return cv;
+    const o=document.createElement('canvas'); o.width=W*sc; o.height=cv.height; const g=o.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,o.width,o.height); g.drawImage(cv,0,0);
+    g.scale(sc,sc); g.fillStyle='#fff'; g.fillRect(0,0,W,pad+40); g.fillStyle='#000'; g.textBaseline='middle'; g.textAlign='left'; g.font=`700 28px ${X.rhFont()}`;
+    g.fillText(X.rhTitle('CHHS · TRANSPORT BACK TO SRK'),pad+4,pad+18);
+    const H=cv.height/sc, fy=H-30; g.fillStyle='#fff'; g.fillRect(0,fy-10,W,20); g.fillStyle='#555'; g.font=`400 12px ${X.rhFont()}`;
+    g.fillText(X.T('Grey = full day · White = half day · beside the name: the teacher who drives','灰色 = 全天 · 白色 = 半天 · 名字旁边：负责载送的老师'),pad+4,fy); return o; }; }
+X.trPadRun=function(fn,self,args){ X._trPad=1; try{ return fn.apply(self,args); } finally{ X._trPad=0; } };
+{ const rp=X.rhPrint; X.rhPrint=function(){ return X.trPadRun(rp,this,arguments); }; }
+{ const r=X.P.reh.run; X.P.reh.run=function(){ return X.trPadRun(r,this,arguments); }; }
 </script>
 </body>
 </html>
