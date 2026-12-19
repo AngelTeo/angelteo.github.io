@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MasterHub — Student v40</title>
+<title>MasterHub — Student v41</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -439,7 +439,7 @@ const STORAGE_KEY = 'masterhub_student_v16';
 const BACKUP_KEY  = STORAGE_KEY + '_backup';
 const PENDING_KEY = STORAGE_KEY + '_pending';
 let   UNSYNCED    = false;
-const APP_VERSION = 40;
+const APP_VERSION = 41;   /* 40 → 41（2026-12-19 Owner）：班级名单下面多一段「Starting soon」，列出还没开课的新加学生（以前加完会从名单「消失」） */
 /* v30 · 顶栏那颗版本徽章以前是硬写的「v26」，v27 / v28 / v29 上线後顶栏一直显示 v26，
    行政看画面根本分不出换了没有。现在改成开机自动跟着 APP_VERSION 走，永远不会再对不上。 */
 try { var _vb = document.getElementById('topbar-ver'); if (_vb) _vb.textContent = 'v' + APP_VERSION; } catch(e){}
@@ -1561,7 +1561,7 @@ function renderDeptClassTable(dept, cls, term) {
   if (fg !== 'all') roster = roster.filter(function(r) { return r.student.gender === fg; });
   if (fa !== 'all') roster = roster.filter(function(r) { return getAge(r.student.birth_year) == fa; });
   if (fs !== 'all') roster = roster.filter(function(r) { return rowStatusOf(r.student, r.membership) === fs; });
-  if (roster.length === 0) return '<div class="empty">No students match filters</div>';
+  if (roster.length === 0) return '<div class="empty">No students match filters</div>' + renderStartingSoon(dept, cls, term);
   /* v35 · Up Level：整班勾选，一次升到另一班（同一天：旧班结束、新班开始） */
   var sel = ulSel(dept, cls);
   var canUl = roster.filter(function(r){ return !r.membership.end_date; });
@@ -1589,7 +1589,42 @@ function renderDeptClassTable(dept, cls, term) {
     h += '</tr>';
   });
   h += '</tbody></table></div>';
-  return h;
+  return h + renderStartingSoon(dept, cls, term);
+}
+
+/* v41 · 还没开课的学生（班籍开始日在今天之后）。他们的班籍放在 memberships_history，所以不在上面的名单里。
+   这里只是列出来让行政看得到「已经记录好了」，不编号（开课当天 00:05 系统自动编号）、不能勾选升班。 */
+function renderStartingSoon(dept, cls, term){
+  var t = _today(), rows = [];
+  (S.students || []).forEach(function(s){
+    if (!s || s.status === 'Archived' || s.status === 'Transferred') return;
+    (s.memberships_history || []).forEach(function(m){
+      if (m.dept !== dept || m.class !== cls || !m.start_date || m.start_date <= t) return;
+      if (m.end_date && m.end_date <= m.start_date) return;
+      if (term && s.name.toLowerCase().indexOf(term) < 0 && !(s.name_cn && s.name_cn.toLowerCase().indexOf(term) >= 0)) return;
+      rows.push({ s: s, m: m });
+    });
+  });
+  if (!rows.length) return '';
+  rows.sort(function(a, b){ return (a.m.start_date < b.m.start_date ? -1 : a.m.start_date > b.m.start_date ? 1 : 0) || a.s.name.localeCompare(b.s.name); });
+  var h = '<div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--txt)">Starting soon (' + rows.length + ')'
+        + ' <span style="font-weight:400;color:var(--mut);font-size:11px">— recorded, not in class yet. They get a number automatically on their first day.</span></div>';
+  h += '<div style="overflow-x:auto"><table class="data" style="table-layout:fixed;margin-top:6px"><colgroup><col style="width:34px"><col style="width:28px"><col style="width:24%"><col style="width:13%"><col style="width:8%"><col style="width:9%"><col style="width:22%"><col></colgroup><tbody>';
+  rows.forEach(function(r){
+    var s = r.s, m = r.m;
+    var genderDisplay = s.gender === 'B' ? '<span style="color:var(--boy)">Boy</span>' : (s.gender === 'G' ? '<span style="color:var(--girl)">Girl</span>' : '—');
+    var crossChips = renderDeptChips(s.memberships, m.dept + '/' + m.class) || '<span style="color:var(--mut)">—</span>';
+    h += '<tr style="cursor:pointer;background:#FFF9E6" onclick="openStudent(\'' + s.id + '\')">';
+    h += '<td></td><td style="color:var(--mut)">—</td>';
+    h += '<td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500">' + esc(s.name) + '</td>';
+    h += '<td style="color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.name_cn || '') + '</td>';
+    h += '<td style="color:var(--mut)">' + (getAge(s.birth_year) != null ? getAge(s.birth_year) : '—') + '</td>';
+    h += '<td>' + genderDisplay + '</td>';
+    h += '<td>' + crossChips + '</td>';
+    h += '<td>' + renderStatusBadge(s.status) + '<div style="font-size:9px;color:#854F0B;white-space:nowrap">starts ' + esc(m.start_date) + '</div></td>';
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
 }
 
 /* ═══ v35 · Up Level（整班升班）═══ */
