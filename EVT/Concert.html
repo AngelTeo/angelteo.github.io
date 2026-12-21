@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Concert v13</title>
+<title>Event System — Concert v14</title>
 <meta property="og:title" content="Event System — Concert">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1482,7 +1482,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_concert_v1';
-const APP_VERSION='v13';
+const APP_VERSION='v14';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -5629,7 +5629,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Graduate flower (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Concert'; X.cfg.ver='v13'; X.cfg.shirts=false; document.title='Event System — Concert v13';
+X.cfg.name='Concert'; X.cfg.ver='v14'; X.cfg.shirts=false; document.title='Event System — Concert v14';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -11423,6 +11423,289 @@ X._trPad=0;
 X.trPadRun=function(fn,self,args){ X._trPad=1; try{ return fn.apply(self,args); } finally{ X._trPad=0; } };
 { const rp=X.rhPrint; X.rhPrint=function(){ return X.trPadRun(rp,this,arguments); }; }
 { const r=X.P.reh.run; X.P.reh.run=function(){ return X.trPadRun(r,this,arguments); }; }
+/* ══ U36 (ANG 18-12-2026): the Emcee script only takes the programme NAME from the Backstage planner / Running order.
+   · Nothing is added to the Emcee script by itself any more (a new programme in the Running order or Backstage planner does not make a new row).
+   · Order is not changed by itself; rows are moved with ↑ ↓ in the Emcee script.
+   · A row that is matched to a programme (🎭) gets the new name when the programme is renamed there. 2nd line, text and notes are the emcee's own.
+   · A programme taken out → its Emcee row simply stays as an emcee row (no link, no yellow).
+   · Matching: a row with the same name as a programme is matched by itself. Each row also has a small "🎭 Match to programme" list
+     to pick a programme, or un-match (then it is not matched again by itself).
+   Data: d.mc.items[].bs (link only), same as U18. ══ */
+X.mcBsSync=function(d){ if(!d||!d.mc||!Array.isArray(d.mc.items)) return false; const segs=(d.bs&&Array.isArray(d.bs.segs))?d.bs.segs:[];
+  const L=d.mc.items; const before=JSON.stringify(L); const by={}; segs.forEach(s=>by[s.id]=s);
+  /* old running-order link on an Emcee row → matched through the Backstage planner item of that programme */
+  L.forEach(x=>{ if(!x.ro) return; if(!x.bs){ const s=segs.find(z=>z.ro&&z.ro===x.ro); if(s&&!L.some(y=>y.bs===s.id)) x.bs=s.id; } delete x.ro; });
+  L.forEach(x=>{ if(x.gone) delete x.gone; if(!x.bs) return; const s=by[x.bs]; if(!s){ delete x.bs; return; } if((s.t||'')!==(x.t||'')) x.t=s.t||''; });
+  /* same name, not matched yet → matched by itself (only rows nobody un-matched by hand) */
+  const key=t=>String(t||'').trim().toLowerCase(); const used={}; L.forEach(x=>{ if(x.bs) used[x.bs]=1; });
+  segs.forEach(s=>{ if(used[s.id]||!key(s.t)) return; const x=L.find(y=>!y.bs&&!y.nolink&&key(y.t)===key(s.t)); if(x){ x.bs=s.id; used[s.id]=1; } });
+  return JSON.stringify(L)!==before; };
+X.mcLink=(id,sid)=>X.mcPut(M=>{ const it=X.mcIt(M,id); if(!it) return; if(!sid){ delete it.bs; it.nolink=1; return; }
+  const s=((X.rhD().bs&&X.rhD().bs.segs)||[]).find(z=>z.id===sid); if(!s) return;
+  M.items.forEach(y=>{ if(y!==it&&y.bs===sid){ delete y.bs; y.nolink=1; } }); delete it.nolink; it.bs=sid; it.t=s.t||''; });
+X.mcLinkSel=it=>{ if(!X.rhCan()) return ''; const segs=(X.rhD().bs&&X.rhD().bs.segs)||[]; if(!segs.length) return '';
+  const used={}; X.mcD().items.forEach(y=>{ if(y.bs&&y.id!==it.id) used[y.bs]=1; });
+  return `<select class="c58-ln" data-mclink="${it.id}" onchange="X.mcLink('${it.id}',this.value)"><option value="">${X.esc(X.T('🎭 Match to programme…','🎭 对应节目…'))}</option>${segs.map(s=>`<option value="${s.id}"${s.id===it.bs?' selected':''}>${X.esc((used[s.id]?'✓ ':'')+(s.t||'—'))}</option>`).join('')}</select>`; };
+/* rows: all are the emcee's own again (↑ ↓ ✕, 2nd line typed here). A matched row shows its name read-only with 🎭 */
+{ const f=X.mcRow; X.mcRow=function(it,i){ const c=Object.assign({},it); delete c.bs; delete c.gone; let h=f.call(this,c,i);
+    if(it.bs){ const nm=`<div class="c57-t">🎭 ${X.esc(it.t||'—')}</div>`;
+      h=h.replace(/(<td class="ti">)(<input[^>]*>|<span class="c24-ro[^"]*">[\s\S]*?<\/span>)/,'$1'+nm).replace('<tr data-mc=','<tr class="c58-lk" data-mc='); }
+    return h.replace(/(<td class="ti">[\s\S]*?)(<div class="c24-ctl">|<\/td>)/,(m,a,b)=>a+X.mcLinkSel(it)+b); }; }
+/* page: own note; ＋ Award ceremony back; "＋ Item" back */
+{ const f=X.mcPage; X.mcPage=function(){ X._mcBsBusy=1; let h; try{ h=f.apply(this,arguments); } finally{ X._mcBsBusy=0; }
+    if(X.rhCan()){ const d=JSON.parse(JSON.stringify(X.rhD())); if(X.mcBsSync(d)){ X._mcBsBusy=1; setTimeout(()=>{ Promise.resolve(X.rhPut(()=>{})).finally(()=>{ X._mcBsBusy=0; }); },0); } }
+    const note=`<div class="c57-note notr"><span>🎭 ${X.T('Rows are typed here by the emcee. A row matched to a programme (🎭) takes the programme <b>name</b> from the Backstage planner / Running order when it is renamed there. Nothing else comes over.','每一行都在这里由司仪自己打。对应到节目的行（🎭）在 Backstage planner / Running order 改名字时会跟着换<b>名字</b>，其他都不会带过来。')}</span></div>`;
+    h=h.replace(/<div class="c57-note notr">[\s\S]*?<span class="xfine">\d+ [^<]*<\/span><\/div>/,note);
+    h=h.replace(/(onclick="X\.mcAdd\(\)">＋ )[^<]*<\/button>/,'$1'+X.T('Item','加一项')+`</button> <button type="button" class="c18-add" onclick="X.mcAdd('award')">＋ ${X.T('Award ceremony','加颁奖')}</button>`);
+    return h; }; }
+{ const f=X.dlg; X.dlg=function(h){ if(typeof h==='string') h=h.replace('In the Emcee script the row and its text stay (yellow), so nothing typed is lost.','The Emcee script is not changed (its row and text stay).').replace('Emcee script 那一行和打好的台词会留着（变黄色），不会不见。','Emcee script 不会改（那一行和台词都留着）。'); return f.apply(this,[h].concat([].slice.call(arguments,1))); }; }
+{ const st=document.createElement('style'); st.textContent=`.c58-ln{display:block;margin:4px 0 2px;font-size:12px;max-width:100%;padding:2px 4px;border:1px solid #bfdccd;border-radius:6px;background:#f6fbf8;color:#24665a}.c58-lk td.ti{background:#f3f6f4}`; document.head.appendChild(st); }
+/* the Running order no longer adds, moves or removes Emcee rows; names reach the Emcee script through the Backstage planner item */
+X.RO_T=X.RO_T.filter(t=>t[0]!=='mc');
+{ const f=X.roPage; X.roPage=function(){ return f.apply(this,arguments).replace(/<span>🎤 Emcee script<\/span>/,'<span>🎤 Emcee script ('+X.T('name only','只换名字')+')</span>'); }; }
+
+/* ══ U37 (ANG 18-12-2026): "从系统下载出来的excel也跟我提供的excel不一样" → ⬇ Excel of the Emcee script is laid out like ANG's own
+   MC Script workbook: columns A–AB (narrow No. / Programme / gap, text from D, one sentence per row), each programme boxed with a
+   thick line, Programme in small bold, notes on the same row on the right (all-capital notes red bold, e.g. INCREASE VOLUME!),
+   award names in the same columns as the original (medal tables with red 1st/2nd/3rd/Consolation heads), no number on
+   "Before the show" and "Speech …" rows; Graduate sheet: big title, names size 14 in boxes. Landscape A4, fit to page width. ══ */
+X.xlsxBlob2=function(sheets){ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+  const col=n=>{ let s=''; n++; while(n){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+  const fonts=[], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'], borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs=[];
+  const idx=(arr,x)=>{ let i=arr.indexOf(x); if(i<0){ arr.push(x); i=arr.length-1; } return i; };
+  idx(fonts,'<font><sz val="10"/><name val="Calibri"/></font>'); xfs.push('<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>');
+  const sty=st=>{ if(!st) return 0; const f=st.f||{};
+    const fo=idx(fonts,`<font>${f.b?'<b/>':''}${f.u?'<u/>':''}<sz val="${f.sz||10}"/>${f.col?`<color rgb="${f.col}"/>`:''}<name val="Calibri"/></font>`);
+    const fi=st.fill?idx(fills,`<fill><patternFill patternType="solid"><fgColor rgb="${st.fill}"/><bgColor indexed="64"/></patternFill></fill>`):0;
+    const B=st.bd||{}; const e=(k,n)=>B[k]?`<${n} style="${B[k]}"><color auto="1"/></${n}>`:`<${n}/>`;
+    const bo=(B.l||B.r||B.t||B.b)?idx(borders,`<border>${e('l','left')}${e('r','right')}${e('t','top')}${e('b','bottom')}<diagonal/></border>`):0;
+    const al=`<alignment${st.h?` horizontal="${st.h}"`:''} vertical="${st.v||'center'}"${st.wrap?' wrapText="1"':''}/>`;
+    return idx(xfs,`<xf numFmtId="0" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`); };
+  const sheetXml=(sh,si)=>{ const rows=sh.rows.map((r,ri)=>{ const cells=(r.c||[]).map((c,ci)=>{ if(!c) return ''; const ref=col(ci)+(ri+1); const s=sty(c.st);
+        if(c.v==null||c.v==='') return s?`<c r="${ref}" s="${s}"/>`:'';
+        return typeof c.v==='number'?`<c r="${ref}" s="${s}"><v>${c.v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`; }).join('');
+      return `<row r="${ri+1}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${cells}</row>`; }).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${si?'':' tabSelected="1"'}/></sheetViews><sheetFormatPr baseColWidth="8" defaultRowHeight="15"/>`
+      +`<cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>`
+      +(sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
+      +`<pageMargins left="${sh.mg||0.12}" right="${sh.mg||0.12}" top="0.3" bottom="0.3" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${sh.land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`; };
+  const sx=sheets.map(sheetXml);
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
+  const dn=sheets.map((s,i)=>s.area?`<definedName name="_xlnm.Print_Area" localSheetId="${i}">'${esc(s.name)}'!${s.area}</definedName>`:'').join('');
+  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${dn?`<definedNames>${dn}</definedNames>`:''}</workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',styles]].concat(sx.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x]));
+  return X.zipStore(files); };
+/* the original MC Script layout */
+X.MCX={COLS:[3.5,12.5,2.5,5.1,7.8,7.8,7.8,7.8,7.8,7.8,7.8,7.8,7.7,10.3,7.7,6.2,7.7,15.6,1.7,7.7,7.8,7.8,19.4,12.5,12.1,12.5,7.8,4.7],
+  MEDAL:[[12,13],[14,15],[16,17],[19,20],[21,22],[23,24],[25,26]], TWO:[[6,9],[10,13]], THREE:[[6,8],[9,11],[12,13]], BARE:[[3,6],[7,10],[11,13]]};
+/* a very long sentence is cut into rows of about 120 letters (the original has one line per row, nothing wraps) */
+X.mcCut=l=>{ const out=[]; let s=String(l||''); while(s.length>125){ let k=s.lastIndexOf(' ',120); if(k<60) k=120; out.push(s.slice(0,k)); s=s.slice(k).replace(/^ /,''); } out.push(s); return out; };
+X.mcNoNum=it=>!String(it.t||'').trim()||/^(before the show|speech\b)/i.test(String(it.t||'').trim());
+X.mcSheetsOrig=function(){ const m=X.mcD(); const F=s=>X.mcFill(s||''); const C=X.MCX, NC=C.COLS.length, LAST=NC-1;
+  const rows=[], merges=[]; const col=n=>{ let s=''; n++; while(n){ const k=(n-1)%26; s=String.fromCharCode(65+k)+s; n=Math.floor((n-1)/26); } return s; };
+  const TX={f:{sz:10},h:'left'}, PG={f:{sz:8,b:1},h:'left',v:'top',wrap:1}, NO={f:{sz:10},h:'center',v:'top'}, NM={f:{sz:10},h:'left'}, NM8={f:{sz:8},h:'center',bd:{l:'thin',r:'thin',t:'thin',b:'thin'}}, HD={f:{sz:8,b:1,col:'FFFFFFFF'},fill:'FFFF0000',h:'center',bd:{l:'thin',r:'thin',t:'thin',b:'thin'}};
+  const put=(r,ci,v,st,span)=>{ r.c[ci]={v,st}; if(span&&span>ci){ merges.push(col(ci)+(rows.indexOf(r)+1)+':'+col(span)+(rows.indexOf(r)+1)); for(let k=ci+1;k<=span;k++) r.c[k]={v:'',st}; } };
+  const nr=h=>{ const r={c:[],h}; rows.push(r); return r; };
+  let no=0;
+  m.items.forEach(it=>{ const start=rows.length; const P=[it.t].concat(String(it.sub||'').split('\n')).map(s=>String(s||'').trim()).filter((s,i)=>i===0||s);
+    const T=[].concat(...F(it.tx).split('\n').map(X.mcCut)); while(T.length>1&&!T[T.length-1].trim()) T.pop();
+    const n=Math.max(P.length,T.length,1);
+    for(let i=0;i<n;i++){ const L=P[i]?P[i].length:0; const r=nr(L>28?36:L>14?24.6:null); if(i===0&&!X.mcNoNum(it)) put(r,0,++no,NO); if(P[i]) put(r,1,P[i],PG); if(T[i]) put(r,3,T[i],TX); }
+    /* note: same row as the first sentence, on the right; capitals → red bold */
+    const nt=F(it.nt).trim(); if(nt){ const up=/[A-Z]{3}/.test(nt)&&!/[a-z]/.test(nt); nt.split('\n').forEach((l,j)=>{ const r=rows[start+j]||nr(); put(r,(T[0]||'').length>72?19:13,l,up?{f:{sz:10,b:1,col:'FFFF0000'},h:'left'}:{f:{sz:10},h:'left'}); }); }
+    if(it.kind==='award') (it.bl||[]).forEach(b=>{ nr(); if(b.sec) put(nr(),1,b.sec,PG);
+      const ir=nr(); if(b.k) put(ir,1,b.k,PG); if(b.intro) put(ir,3,F(b.intro),TX); if(b.tog) put(ir,b.hdr?10:12,'TOGETHER',TX);
+      let hd=false;
+      b.rows.forEach(rw=>{ const S=X.mcSlots(rw.src); const nm=S.map(x=>x.name).filter(Boolean);
+        if(b.hdr){ if(!hd){ hd=true; const hr=F(b.intro).length>55?nr():ir; S.forEach((x,k)=>{ const p=C.MEDAL[k]; if(p) put(hr,p[0],X.MC_RK[x.r]||'',HD,p[1]); }); }
+          const r=nr(); put(r,3,F(rw.lb),TX); if(rw.cd) put(r,11,rw.cd,{f:{sz:8},h:'right'}); S.forEach((x,k)=>{ const p=C.MEDAL[k]; if(p) put(r,p[0],x.name||'',NM8,p[1]); }); return; }
+        if(S.length===1){ const r=nr(); put(r,3,F(rw.lb),TX); put(r,12,S[0].name||'',{f:{sz:12,b:1},h:'center',bd:{b:'thin'}},14); if(b.out) put(r,15,'  '+F(b.out),TX); return; }
+        if(S.length===2){ const r=nr(); put(r,3,F(rw.lb),TX); S.forEach((x,k)=>put(r,C.TWO[k][0],x.name||'',NM,C.TWO[k][1])); return; }
+        const pos=rw.lb?C.THREE:C.BARE;
+        for(let k=0;k<Math.max(1,Math.ceil(nm.length/3));k++){ const r=nr(); if(!k&&rw.lb) put(r,3,F(rw.lb),TX); (rw.lb?nm.slice(k*3,k*3+3):[0,1,2].map(j=>nm[k*3+j]||'')).forEach((v,j)=>put(r,pos[j][0],v,rw.lb?NM:NM8,pos[j][1])); } });
+      const one=b.rows.length===1&&X.mcSlots(b.rows[0].src).length===1; if(b.out&&!one){ nr(); put(nr(),3,F(b.out),TX); } });
+    const sp=nr(5.1); const end=rows.length-1;
+    /* the box: thick line on top and bottom, left of No., both sides of Programme, right edge */
+    for(let ri=start;ri<=end;ri++){ const r=rows[ri]; for(let ci=0;ci<NC;ci++){ const top=ri===start, bot=ri===end;
+        if(!(top||bot||ci===0||ci===1||ci===LAST)) continue; const c=r.c[ci]||(r.c[ci]={v:''}); const st=c.st=Object.assign({},c.st||{}); st.bd=Object.assign({},st.bd||{});
+        if(top) st.bd.t='medium'; if(bot) st.bd.b='medium'; if(ci===0) st.bd.l='medium'; if(ci===1){ st.bd.l='medium'; st.bd.r='medium'; } if(ci===LAST) st.bd.r='medium'; } } });
+  /* graduates: the namelist as ordered; not made yet → the graduating children from the student list (class, then name) */
+  let GN=m.grad.filter(g=>String(g.n||'').trim()).map(g=>g.n); if(!GN.length&&X.mcGStu) GN=X.mcGStu().map(x=>x.n);
+  const G=[{c:[{v:'Graduation ceremony',st:{f:{sz:20,b:1}}}],h:27}].concat(GN.map(n=>({n})).map((g,i)=>({c:[{v:i+1,st:{f:{sz:14},h:'center',bd:{l:'thin',r:'thin',t:'thin',b:'thin'}}},{v:g.n,st:{f:{sz:14},v:'center',bd:{l:'thin',r:'thin',t:'thin',b:'thin'}}}],h:19})));
+  return [{name:'MC Script',cols:C.COLS,rows,merges,land:1,area:'$A$1:$AB$'+Math.max(1,rows.length)},{name:'Graduate',cols:[4.8,45.7],rows:G,mg:0.5}]; };
+X.mcXlsx=function(){ const blob=X.xlsxBlob2(X.mcSheetsOrig()); const y=X.trYear?X.trYear():''; const name=`Concert_MC_Script_${y}.xlsx`; X._lastXlsx={name,blob};
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); toast('⬇ '+name); }catch(e){ toast(X.T('⚠ Could not save the Excel here','⚠ 这里存不了 Excel')); } };
+/* print: same rule for the graduates page (namelist not made yet → graduating children from the student list) */
+{ const f=X.mcGradPrintHtml; X.mcGradPrintHtml=function(){ const m=X.mcD(); if(m.grad.some(g=>String(g.n||'').trim())||!X.mcGStu) return f.apply(this,arguments);
+    const L=X.mcGStu(); return `<div class="p-page c25-gp"><h2>Graduation ceremony</h2><table>${L.map((g,i)=>`<tr><td>${i+1}</td><td>${X.esc(g.n)}</td></tr>`).join('')}</table></div>`; }; }
+
+/* ══ U38 (ANG 18-12-2026 15:22, with picture): printing gave blank pages (only the browser's date / title / link at the edges).
+   · A print with nothing in it no longer opens the print window: a note says there is nothing to print yet.
+   · Ctrl+P / the browser's own Print: instead of blank pages, it prints what is on the screen now (the content MGMT made),
+     without buttons, menus or typing boxes (what was typed is printed as text). ══ */
+{ const tp=window.triggerPrint; window.triggerPrint=function(html){ const t=String(html||'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim();
+    const pic=/<(img|canvas|svg)\b/i.test(String(html||''));
+    if(!t&&!pic){ toast(X.T('Nothing to print yet. Fill it in first.','还没有内容可以打印，请先填好。')); return; }
+    return tp.apply(this,arguments); }; }
+X.prScreen=function(){ const pg=[...document.querySelectorAll('.page')].find(e=>e.offsetParent!==null&&e.innerText.trim()); if(!pg) return '';
+  const c=pg.cloneNode(true); const src=[...pg.querySelectorAll('input,textarea,select')], dst=[...c.querySelectorAll('input,textarea,select')];
+  dst.forEach((el,i)=>{ const o=src[i]; let v=''; if(o){ if(o.tagName==='SELECT') v=o.selectedOptions[0]?o.selectedOptions[0].textContent:''; else if(o.type==='checkbox'||o.type==='radio') v=o.checked?'☑':'☐'; else v=o.value||''; }
+    if(o&&(o.type==='hidden'||o.type==='file')) v=''; const s=document.createElement('span'); s.className='c38-v'; s.textContent=v; el.replaceWith(s); });
+  c.querySelectorAll('button,nav,script,.c25-sug,.xbtn').forEach(e=>e.remove());
+  c.querySelectorAll('[style*="display:none"],[hidden]').forEach(e=>e.remove());
+  c.className='p-page c38-scr'; c.removeAttribute('id'); return c.outerHTML; };
+X._prScr=0;
+window.addEventListener('beforeprint',()=>{ const pa=document.getElementById('print-area'); if(!pa||pa.innerHTML.trim()) return;
+  try{ const h=X.prScreen(); if(h){ pa.innerHTML=h; X._prScr=1; } }catch(e){ console.error('prScreen',e); } });
+window.addEventListener('afterprint',()=>{ if(!X._prScr) return; X._prScr=0; const pa=document.getElementById('print-area'); if(pa) pa.innerHTML=''; });
+{ const st=document.createElement('style'); st.textContent=`.c38-scr{display:block!important;font-size:12px}.c38-scr .c38-v{white-space:pre-wrap}.c38-scr *{box-shadow:none!important}`; document.head.appendChild(st); }
+
+/* ══ U39 (ANG 18-12-2026 15:35, with picture): Running order keeps only the fixed parts (every "… ceremony", Speech,
+   Thank you, teachers, Auld Lang Syne); every other programme name is emptied but its box stays, to be filled in.
+   A short note on top: the empty boxes are for programmes; change anything as needed.
+   · Button "Keep fixed parts only" (asks first). Emptied names also empty the linked Chronological / Backstage planner
+     names; what was typed under them stays. The Emcee script keeps its row names (an empty name is not passed on).
+   · A running order made by itself (from Backstage planner / Chronological) is not emptied: names typed this year stay. ══ */
+X.RO_KEEP=/ceremony|speech|thank you,?\s*teachers|auld\s+lang\s+syne/i;
+X.roKeep=r=>X.RO_KEEP.test(String(r.t||''))||r.kind==='award';
+X.roBlank=async function(){ if(!X.rhCan()) return X.denied(); const R=X.roD()||[]; const go=R.filter(r=>String(r.t||'').trim()&&!X.roKeep(r));
+  if(!go.length) return toast(X.T('Only fixed parts have names already','已经只剩固定项目有名字'));
+  const ok=await X.dlg(`<h3>🧹 ${X.T('Keep fixed parts only?','只留固定项目？')}</h3><p class="xfine">${X.T('These names are emptied (the boxes stay, to fill in): ','这些节目名会清空（格子留着，之后再填）：')}<b>${go.map(r=>X.esc(r.t)).join('、')}</b></p><p class="xfine">${X.T('Kept: every … ceremony, Speech, Thank you, teachers, Auld Lang Syne.','保留：所有 … ceremony、Speech、Thank you, teachers、Auld Lang Syne。')}</p><div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Empty them','清空')}</button></div>`);
+  if(!ok) return; const ids=new Set(go.map(r=>r.id));
+  return X.roPut(L=>{ L.forEach(r=>{ if(ids.has(r.id)) r.t=''; }); },X.T(go.length+' names emptied','清空了 '+go.length+' 个节目名')); };
+/* the Emcee script keeps its name when the programme name is only emptied */
+{ const f=X.mcBsSync; X.mcBsSync=function(d){ const segs=(d&&d.bs&&d.bs.segs)||[]; const keep=[];
+    ((d&&d.mc&&d.mc.items)||[]).forEach(x=>{ if(!x.bs) return; const s=segs.find(z=>z.id===x.bs); if(s&&!String(s.t||'').trim()&&String(x.t||'').trim()) keep.push([x,x.t]); });
+    const r=f.apply(this,arguments); keep.forEach(([x,t])=>{ x.t=t; }); return r; }; }
+{ const f=X.roPage; X.roPage=function(){ let h=f.apply(this,arguments); const R=X.roD(); if(!R) return h; const can=X.rhCan();
+    const note=`<div class="c39-note notr">✏️ ${X.T('<b>Empty boxes are for the programmes</b> (dances etc.): type the name. The fixed parts (ceremonies, Speech, Thank you, teachers, Auld Lang Syne) are already there. Anything can be changed: rename, change a number to move it, ✕ to remove, ＋ to add.','<b>空白格是填节目的</b>（舞蹈等），直接打节目名。固定项目（各个 ceremony、Speech、Thank you, teachers、Auld Lang Syne）已经放好。有改动可以自己调整：改名字、改号码换位置、✕ 删掉、＋ 加节目。')}${can?` <button type="button" class="xbtn sm" data-roblank="1" onclick="X.roBlank()">🧹 ${X.T('Keep fixed parts only (empty the other names)','只留固定项目（其他节目名清空）')}</button>`:''}</div>`;
+    return h.replace(/<section class="xpanel"><h2 style="margin:0 0 8px">/,note+'$&'); }; }
+{ const st=document.createElement('style'); st.textContent=`.c39-note{background:#fff8e1;border:1px solid #f0d27a;border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:13.5px;color:#5b4500;line-height:1.55}.c39-note .xbtn{margin-left:6px}`; document.head.appendChild(st); }
+
+/* ══ U40 (ANG 18-12-2026 15:41, with pictures): agenda prints (Practice / SRK / CHHS / Actual Day agenda, and the
+   Venue-setup agendas that use the same page) show only the agenda table itself:
+   no system heading above it (bar, "ACADEMEE · CONCERT", title, event line), no "Event System / Printed" line, no small
+   "Academee · Concert" under the table, and no browser date / title / link at the page edges (the page has no margin
+   for them; the table keeps 12 mm white space by itself). The WhatsApp picture is not changed. ══ */
+X.agBareImg=function(a){ const cv=X.agCanvas(a); const sc=cv.width/(cv._W||cv.width); const H=Math.max(10,(cv._H||cv.height/sc)-30);
+  const o=document.createElement('canvas'); o.width=cv.width; o.height=Math.round(H*sc); o.getContext('2d').drawImage(cv,0,0); return o.toDataURL('image/png'); };
+X.agPage=a=>`<div class="p-page c40-bare"><img src="${X.agBareImg(a)}" alt=""></div>`;
+{ const st=document.createElement('style'); st.textContent=`@page c40{size:A4;margin:0}
+@media print{#print-area .p-page.c40-bare{page:c40;padding:12mm!important;margin:0!important;box-sizing:border-box;break-after:page}#print-area .p-page.c40-bare:last-child{break-after:auto}#print-area .p-page.c40-bare img{display:block;width:100%;max-height:272mm;object-fit:contain;object-position:top left}}
+.c40-bare img{display:block;width:100%}`; document.head.appendChild(st); }
+
+/* ══ U41 (ANG 18-12-2026 15:48, with pictures):
+   1. The 📋 Running order button moves from "Backstage & Emcee script" to SRK, right after Planner
+      (SRK: Agenda · Planner · Running order · Chronological · Excel files). Same page, same data.
+   2. SRK Planner: tapping a box (black / white cells, column names) no longer shows the list of programmes
+      (dance names / concert programme); the box is just typed. The teacher list for T.I.C boxes stays. ══ */
+X.RH_TABS.bs=X.RH_TABS.bs.filter(t=>t[0]!=='ro');
+{ const S=X.RH_TABS.srk.filter(t=>t[0]!=='ro'); const i=S.findIndex(t=>t[0]==='planner'); S.splice(i<0?S.length:i+1,0,['ro','📋','Running order','节目单 Running order']); X.RH_TABS.srk=S; }
+if(X.rhTab.bs==='ro') X.rhTab.bs='bsp';
+{ const pr=X.pReh; X.pReh=function(){ const h=pr.apply(this,arguments); if(X.rhSide!=='srk'||X.rhTab.srk!=='ro') return h;
+    const out=h.replace(/<div class="c20-body" data-rh="[^"]*">[\s\S]*$/,`<div class="c20-body" data-rh="ro">${X.roPage()}</div>`);
+    /* same as U25: made by itself the first time it is opened, once there are programme names */
+    const e=X.evt&&X.evt();
+    if(e&&/data-rostart/.test(out)&&X.rhCan()&&X.rvOpen&&X.rvOpen()&&!X._roAuto[e.id]){ const raw=(X.rhDB&&X.rhDB[e.id])||{}; const nm=X.rvNames(raw);
+      if(!Array.isArray(raw.ro)&&(nm.src==='bs'||nm.src==='chrono')){ X._roAuto[e.id]=1; setTimeout(()=>{ const ee=X.evt(); if(ee&&ee.id===e.id&&!Array.isArray(((X.rhDB||{})[e.id]||{}).ro)) X.roStart(); },0); } }
+    return out; }; }
+/* the summary card / links that opened the running order under Backstage now open it under SRK */
+X.roGo=()=>{ X.rhSide='srk'; X.rhTab.srk='ro'; X.rhRedraw(); };
+X.prgIs=()=>false;
+
+/* ══ U42 (ANG 18-12-2026 15:58, with the Excel picture): CHHS → Agenda of a new event starts with the content of the
+   "Arrangements for Rehearsal (Chung Hwa High School Hall)" Excel, every year; MGMT only changes the teacher names.
+   Same as U25: this is only shown until something is changed (then it is saved like anything typed). ══ */
+X.CHHS_DEF={title:'Arrangements for Rehearsal / (Chung Hwa High School Hall)',
+  blocks:[
+    {t:'07:30',h:'ALL teachers should arrive at 7:30 sharp',note:'(after breakfast!)',items:[
+      {a:'**',w:'to label the floor follow the class code',p:'MT'},{w:'to ready the trophy',p:'AL'},{w:'to ready BACK STAGE_COSTUME',p:'H, MAI, KE, ST'},
+      {w:'Washroom & Cleaning',p:'SHU, KKNS'},{w:'check & record & video',p:'JN, SR'}]},
+    {t:'08:00',h:'TO Ready on duty',stage:1,items:[{a:'Attendance record',w:'LL'},{a:'DUTY',w:'AR     SA     ND     SQ'}]},
+    {t:'08:45',h:'Start to run the stage',items:[
+      {w:'Opening ceremony / Auld Lang Syne / 友谊万岁',p:'JR & BB',q:'Recess + washroom session'},
+      {a:'SR',w:'镖人 (Blades of the Guardians)'},{a:'SR',w:'Nachede Ne Saare'},{a:'SR',w:'天山之舞. Dance of Tianshan'},
+      {a:'IN',w:'ChipiChipi ChapaChapa'},{a:'IN',w:'Nyam Nyam Ketupat'},
+      {a:'BB',w:'Jungle Safari',p:'SR & IN',q:'Recess + washroom session',sep:1},{a:'JR',w:'快乐跳跳跳'},{a:'JR',w:'Chi Chi Ko Ko'}]},
+    {t:'09:30',h:'All teachers ready on your mark!'},
+    {t:'10:45',h:'Full Run with PA system'},
+    {t:'11:55',h:'carry bag, wash room'},
+    {t:'12:30',h:'Duty teachers     To Q up follow GROUP'}],
+  stage:{groups:[{tch:'LIM',cls:'BB, JR 2, JR 1'},{tch:'ANG',cls:'IN 2, IN1'},{tch:'MT',cls:'SR 3, SR 2, SR 1'}],
+    bar:'Students to sit on the floor follow CLASSES.',back:[{who:'AW',what:'ATC BAG'},{who:'AL.ATC',what:'HALL ENTRANCE'}]}};
+X.chhsDef=function(eid){ const D=X.CHHS_DEF;
+  return {title:D.title,
+    blocks:D.blocks.map((b,i)=>({id:'vb'+i+'_'+eid,t:b.t,h:b.h,note:b.note||'',stage:b.stage||0,items:(b.items||[]).map((it,j)=>({id:'vi'+i+'_'+j+'_'+eid,a:it.a||'',w:it.w||'',p:it.p||'',q:it.q||'',sep:it.sep||0}))})),
+    stage:{groups:D.stage.groups.map((g,i)=>({id:'vg'+i+'_'+eid,tch:g.tch,cls:g.cls})),bar:D.stage.bar,back:D.stage.back.map((k,i)=>({id:'vk'+i+'_'+eid,who:k.who,what:k.what}))}}; };
+{ const f=X.rvMake; X.rvMake=function(eid,sec,raw){ if(sec==='plan') return X.chhsDef(eid); return f.apply(this,arguments); }; }
+
+/* ══ U43 (ANG 18-12-2026: "正式上线版卡顿"): speed. Several helpers rebuilt the whole
+   students / participants / class lists on every call, and were called once per child,
+   so a page with ~180 children did ~180×180 work. These results are now kept for the
+   current click only (cleared as soon as the click finishes, and whenever data is saved
+   or reloaded). Nothing shown or saved changes. ══ */
+(function(){
+  let C=null, sched=false;
+  const clear=()=>{ C=null; };
+  X.perfClear=clear;
+  const box=()=>{ if(!C){ C={}; if(!sched){ sched=true; Promise.resolve().then(()=>{ sched=false; C=null; }); } } return C; };
+  /* a cache entry is only used while the data it came from is the same object (and length) */
+  const sig=()=>[_studentsCache,(_studentsCache||[]).length,D,D&&D.participants,D&&(D.participants||[]).length,D&&D.eday,D&&D.gradClasses];
+  const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+  const get=(k,mk)=>{ const c=box(); const s=sig(); if(!same(c.$s,s)){ for(const q in c) delete c[q]; c.$s=s; } if(!(k in c)) c[k]=mk(); return c[k]; };
+
+  const st=X.stu; X.stu=function(){ return arguments.length?st.apply(this,arguments):get('stu',()=>st.call(this)); };
+  const go=X.gcOv; X.gcOv=function(){ return get('gcOv',()=>go.call(this)); };
+  const gl=X.gcList; X.gcList=function(){ return get('gcList',()=>gl.call(this)); };
+  X.isGradCls=function(s){ if(!s) return false; const L=get('gcSet',()=>new Set(X.gcList())); return (s.memberships||[]).some(m=>L.has(m.classCode)); };
+  X.isGradPid=function(pid){ const P=get('pById',()=>{ const m=new Map(); (D.participants||[]).forEach(p=>{ if(!m.has(p.id)) m.set(p.id,p); }); return m; });
+    const p=P.get(pid); return !!(p&&X.isGradStu(X.stu()[p.studentId])); };
+  const em=X.edMap; X.edMap=function(e){ if(!e||arguments.length>1) return em.apply(this,arguments);
+    const raw=(D.eday||{})[e.id]; const c=get('edMap',()=>new Map()); const h=c.get(e.id);
+    if(h&&h.raw===raw&&h.e===e) return h.v; const v=em.apply(this,arguments); c.set(e.id,{raw,e,v}); return v; };
+
+  /* anything that saves or reloads data starts fresh */
+  if(typeof saveAll==='function'){ const sa=saveAll; saveAll=function(){ clear(); const r=sa.apply(this,arguments); clear(); return r; }; }
+  const km=X.kvMutate; X.kvMutate=function(){ clear(); const r=km.apply(this,arguments); clear(); if(r&&typeof r.then==='function') r.then(clear,clear); return r; };
+  if(typeof X.kvRead==='function'){ const kr=X.kvRead; X.kvRead=function(){ const r=kr.apply(this,arguments); if(r&&typeof r.then==='function') r.then(clear,clear); return r; }; }
+})();
+
+/* ══ U44 (ANG 18-12-2026 16:27): "Running order放回rehearsal的backstage button里面的第一个。"
+   Undoes the tab move of U41: 📋 Running order goes back to Backstage & Emcee script, first button
+   (Running order · Backstage planner · Emcee script · Graduates namelist). SRK is back to Agenda · Planner ·
+   Chronological · Excel files. Same page, same data. U41 part 2 stays: the SRK Planner shows no programme list. ══ */
+X.RH_TABS.srk=X.RH_TABS.srk.filter(t=>t[0]!=='ro');
+X.RH_TABS.bs=[['ro','📋','Running order','节目单 Running order']].concat(X.RH_TABS.bs.filter(t=>t[0]!=='ro'));
+if(X.rhTab.srk==='ro') X.rhTab.srk='planner';
+X.roGo=()=>{ X.rhSide='bs'; X.rhTab.bs='ro'; X.rhRedraw(); };
+
+/* ══ U45 (ANG 18-12-2026 16:29, picture: Teacher namelist print = page 1 blank, table on page 2):
+   when a print uses its own page shape (landscape Teacher namelist, Planner, Chronological, transport…),
+   Chrome starts that shape on a NEW sheet, so whatever else sits in the page before #print-area
+   (top bars, hidden boxes) made an empty first sheet. Now only #print-area takes part in printing,
+   so the content starts on sheet 1. ══ */
+{ const st=document.createElement('style'); st.textContent='@media print{body>*:not(#print-area){display:none!important}#print-area{margin:0!important;padding:0!important}}'; document.head.appendChild(st); }
+
+/* ══ U46 (ANG 18-12-2026 16:38, picture: "Concert 2026 — SRK · CHRONOLOGICA…" cut off):
+   the rehearsal pictures (Chronological, Planner, transport, duty…) are as wide as their table; a long title
+   was drawn wider than the picture and cut off — in print, PDF and the WhatsApp picture alike.
+   Now the title gets smaller until it fits (28px → down to 14px); only if it still does not fit, the picture gets wider. ══ */
+X.rhDraw=function(title,blocks){ const F=X.rhFont(), sc=2, pad=16, RH=28, HH=28;
+  let W=pad*2+Math.max(...blocks.map(b=>b.cols.reduce((s,w)=>s+w,0))); let H=pad+40; blocks.forEach(b=>{ H+=(b.sub?30:0)+b.rows.length*RH+16+(b.foot?24:0); });
+  { const m=document.createElement('canvas').getContext('2d'); m.font=`800 14px ${F}`; const need=m.measureText(title).width+pad*2; if(need>W) W=Math.ceil(need); }
+  const cv=document.createElement('canvas'); cv.width=W*sc; cv.height=H*sc; const c=cv.getContext('2d'); c.scale(sc,sc); c.fillStyle='#fff'; c.fillRect(0,0,W,H); c.textBaseline='middle';
+  c.fillStyle='#000'; c.textAlign='left'; let fs=28; c.font=`800 ${fs}px ${F}`; while(fs>14&&c.measureText(title).width>W-pad*2){ fs--; c.font=`800 ${fs}px ${F}`; } c.fillText(title,pad,pad+18); let y=pad+40;
+  blocks.forEach(b=>{ if(b.sub){ c.fillStyle='#000'; c.textAlign='left'; c.font=`700 15px ${F}`; c.fillText(b.sub,pad,y+12); y+=30; }
+    b.rows.forEach(row=>{ let x=pad, ci=0; row.forEach(cell=>{ if(cell===null){ return; } const o=typeof cell==='object'?cell:{t:cell}; const span=o.span||1; const w=b.cols.slice(ci,ci+span).reduce((s,v)=>s+v,0); const h=RH;
+        if(o.bg){ c.fillStyle=o.bg; c.fillRect(x,y,w,h); } if(!o.nob){ c.strokeStyle='#000'; c.lineWidth=1; c.strokeRect(x+.5,y+.5,w,h); }
+        c.fillStyle=o.fg||'#000'; c.font=`${o.b?700:400} ${o.fs||13}px ${F}`; c.textAlign=o.al||'center'; let s=String(o.t==null?'':o.t); while(s.length>1&&c.measureText(s).width>w-8) s=s.slice(0,-1);
+        c.fillText(s,o.al==='left'?x+6:x+w/2,y+h/2); x+=w; ci+=span; }); y+=RH; });
+    if(b.foot){ c.fillStyle='#555'; c.textAlign='left'; c.font=`400 12px ${F}`; c.fillText(b.foot,pad,y+14); y+=24; } y+=16; });
+  return cv; };
+
 </script>
 </body>
 </html>
