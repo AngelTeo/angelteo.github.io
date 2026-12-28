@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MasterHub — Class v11</title>
+<title>MasterHub — Class v12</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <!-- ══ NAV ══ -->
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home">←</button>
-  <div class="nav-logo">MasterHub — Class <span class="ver">v11</span></div>
+  <div class="nav-logo">MasterHub — Class <span class="ver">v12</span></div>
   <button class="ntab on" onclick="goPage('dashboard')">Dashboard</button>
   <button class="ntab" onclick="goPage('list')">All Classes</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
@@ -207,8 +207,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
     <span id="list-count" style="font-size:12px;font-weight:600"></span>
+    <span style="display:inline-flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px">
+      <span style="display:inline-flex;border:.5px solid var(--bdr);border-radius:8px;overflow:hidden">
+        <button id="vw-today" class="btn btn-sm" style="border:none;border-radius:0;background:var(--layer);color:#fff" onclick="setView('today')">Today</button>
+        <button id="vw-next" class="btn btn-sm" style="border:none;border-radius:0" onclick="setView('next')"></button>
+      </span>
+      <input type="date" id="vw-date" style="display:none;min-width:0;padding:3px 6px;font-size:11px" onchange="if(this.value){UI.viewDate=this.value;renderList();}">
+    </span>
     <button class="btn btn-pri btn-sm" onclick="openClassForm(null)">+ Add Class</button>
   </div>
+  <div id="vw-banner" style="display:none;margin-bottom:10px;padding:10px 14px;background:#FFF3CD;color:#854F0B;border-left:3px solid #854F0B;font-size:12px;line-height:1.6"></div>
   <div class="card" style="padding:0;overflow:hidden">
     <div style="overflow-x:auto">
       <table class="data">
@@ -235,7 +243,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       <div>System: <b>MasterHub — Class</b></div>
       <div>资料来源: <code style="background:var(--sur2);padding:2px 6px;border-radius:4px;font-size:11px">云端（全平台唯一）</code></div>
       <div>Records: <b><span id="manage-total">0</span> total (<span id="manage-active">0</span> active, <span id="manage-archived">0</span> archived)</b></div>
-      <div>Version: <span class="ver">v11</span></div>
+      <div>Version: <span class="ver">v12</span></div>
     </div>
   </div>
   <div style="margin-top:40px;text-align:center">
@@ -249,7 +257,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 11;   /* v11（2026-12-28 Owner）：开班日 / 停班日（hub_classes.open_date / close_date） */
+const APP_VERSION = 12;   /* v12（2026-12-29 Owner）：「Today ｜ 明年」切换，看明年开哪几班；明年模式新增的班自动带开班日 */
+//    /* v11（2026-12-28 Owner）：开班日 / 停班日（hub_classes.open_date / close_date） */
 const STORAGE_KEY = 'masterhub_class_v6';
 
 /* ══════════════════════════════════════════════════════════════════
@@ -436,7 +445,7 @@ const SRT_ALL_LVS = ['LV1','LV2','LV3','LV4','LV5','LV6','LV7','LV8','LV9','LV10
 const SRT_SLOTS = ['FRI.PM','SAT.AM','SAT.NN','SAT.PM'];
 
 // ══ UI STATE ══
-const UI = { search:'', dept:'ALL', showArchived:false, sortCol:'', sortDir:0 };
+const UI = { search:'', dept:'ALL', showArchived:false, sortCol:'', sortDir:0, view:'today', viewDate:'' };   /* v12 · view：today / next（明年） */
 let editId = null;
 let modalDirty = false;
 
@@ -580,10 +589,41 @@ function sortBy(col){
 }
 
 // ══ RENDER LIST (All Classes) ══
+/* v12 · 「Today ｜ 明年」：明年＝用明年第一天去看哪些班开着（开班日 ≤ 那天 < 停班日）。
+   明年第一天取明年最多孩子开始上新班的那一天（例：2027-01-04），没有就用明年 1 月 1 日。资料只有一份。 */
+async function nextYearDate(){
+  const y = new Date().getFullYear() + 1, lo = y + '-01-01', hi = (y + 1) + '-01-01', cnt = {};
+  try{
+    const { data } = await _sb.from('hub_student_memberships').select('start_date').gte('start_date', lo).lt('start_date', hi);
+    (data||[]).forEach(r => { if(r.start_date) cnt[r.start_date] = (cnt[r.start_date]||0) + 1; });
+  }catch(e){}
+  S.classes.forEach(cl => { if(cl.openDate && cl.openDate >= lo && cl.openDate < hi) cnt[cl.openDate] = (cnt[cl.openDate]||0) + 1; });
+  let best = lo, n = 0; Object.keys(cnt).sort().forEach(d => { if(cnt[d] > n){ n = cnt[d]; best = d; } });
+  return best;
+}
+async function setView(v){
+  UI.view = v;
+  if(v === 'next' && !UI.viewDate) UI.viewDate = await nextYearDate();
+  renderList();
+}
+function _openOn(cl, d){
+  if(cl.status === 'archived' && !cl.closeDate) return false;
+  return (!cl.openDate || cl.openDate <= d) && (!cl.closeDate || cl.closeDate > d);
+}
 function renderList(){
   let list = [...S.classes];
-  // Filter archived
-  if(!UI.showArchived) list = list.filter(c => c.status !== 'archived');
+  const _ny = new Date().getFullYear() + 1, _next = UI.view === 'next' && UI.viewDate;
+  const bT = document.getElementById('vw-today'), bN = document.getElementById('vw-next'), di = document.getElementById('vw-date'), bn = document.getElementById('vw-banner');
+  if(bN){ bN.textContent = String(_ny);
+    bT.style.background = _next ? '' : 'var(--layer)'; bT.style.color = _next ? '' : '#fff';
+    bN.style.background = _next ? 'var(--layer)' : ''; bN.style.color = _next ? '#fff' : '';
+    di.style.display = _next ? '' : 'none'; if(_next) di.value = UI.viewDate;
+    bn.style.display = _next ? '' : 'none';
+    if(_next) bn.innerHTML = '<b>You are looking at ' + _ny + '</b> — classes open on ' + esc(UI.viewDate) + '. A new class added here gets Open date ' + esc(UI.viewDate) + '. A class that will not run in ' + _ny + ': fill its Close date and set Status to archived.';
+  }
+  // Filter archived / open on the chosen day
+  if(_next) list = list.filter(c => _openOn(c, UI.viewDate));
+  else if(!UI.showArchived) list = list.filter(c => c.status !== 'archived');
   // Filter dept
   if(UI.dept !== 'ALL') list = list.filter(c => c.dept === UI.dept);
   // Search
@@ -674,7 +714,7 @@ function openClassForm(id){
     </div>
     <div class="form-grid-2">
       <div class="form-row"><label>Open date</label>
-        <input type="date" id="f-open" value="${isEdit ? esc(c.openDate||'') : ''}" onchange="markDirty('now')"></div>
+        <input type="date" id="f-open" value="${isEdit ? esc(c.openDate||'') : ((UI.view==='next' && UI.viewDate) ? esc(UI.viewDate) : '')}" onchange="markDirty('now')"></div>
       <div class="form-row"><label>Close date</label>
         <input type="date" id="f-close" value="${isEdit ? esc(c.closeDate||'') : ''}" onchange="markDirty('now')"></div>
     </div>

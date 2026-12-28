@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MasterHub — Student v41</title>
+<title>MasterHub — Student v42</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -439,7 +439,8 @@ const STORAGE_KEY = 'masterhub_student_v16';
 const BACKUP_KEY  = STORAGE_KEY + '_backup';
 const PENDING_KEY = STORAGE_KEY + '_pending';
 let   UNSYNCED    = false;
-const APP_VERSION = 41;   /* 40 → 41（2026-12-19 Owner）：班级名单下面多一段「Starting soon」，列出还没开课的新加学生（以前加完会从名单「消失」） */
+const APP_VERSION = 42;   /* 41 → 42（2026-12-29 Owner）：部门页右上「Today ｜ 明年」切换：看明年第一天的班级名单，在那里直接 Up Level / 换班 / 加新生，日期自动带明年第一天。资料仍只有一份 */
+//    /* 40 → 41（2026-12-19 Owner）：班级名单下面多一段「Starting soon」，列出还没开课的新加学生（以前加完会从名单「消失」） */
 /* v30 · 顶栏那颗版本徽章以前是硬写的「v26」，v27 / v28 / v29 上线後顶栏一直显示 v26，
    行政看画面根本分不出换了没有。现在改成开机自动跟着 APP_VERSION 走，永远不会再对不上。 */
 try { var _vb = document.getElementById('topbar-ver'); if (_vb) _vb.textContent = 'v' + APP_VERSION; } catch(e){}
@@ -946,8 +947,43 @@ window.importData = function(ev) {
 
 // ===================== HELPERS =====================
 function getDeptCount(dept) { return getStudentsByDept(dept).length; }
+/* v42 · 「今天 ｜ 明年」切换。资料只有一份；切到明年＝用明年第一天去看同一份班籍（开始日 ≤ 那天 < 结束日）。
+   明年那一天不写死：取明年最多孩子开始上新班的那一天（例：2027-01-04）；没有就用明年 1 月 1 日。 */
+var VIEW = { mode: 'today', date: null };
+function viewDate(){ return VIEW.mode === 'next' ? (VIEW.date || nextYearDate()) : null; }
+function nextYearDate(){
+  var y = new Date().getFullYear() + 1, lo = y + '-01-01', hi = (y + 1) + '-01-01', cnt = {};
+  (S.students || []).forEach(function(s){
+    [].concat(s.memberships || [], s.memberships_history || []).forEach(function(m){
+      if (m.start_date && m.start_date >= lo && m.start_date < hi) cnt[m.start_date] = (cnt[m.start_date] || 0) + 1;
+    });
+  });
+  var best = lo, n = 0; Object.keys(cnt).sort().forEach(function(d){ if (cnt[d] > n) { n = cnt[d]; best = d; } });
+  return best;
+}
+window.setView = function(mode){ VIEW.mode = mode; if (mode === 'next' && !VIEW.date) VIEW.date = nextYearDate(); Object.keys(_UL).forEach(function(k){ _UL[k].clear(); }); renderDeptPage(S.ui.currentSub); };
+window.setViewDate = function(d){ if (!d) return; VIEW.date = d; renderDeptPage(S.ui.currentSub); };
+function _onDay(m, d){ if (m.start_date && m.end_date && m.start_date >= m.end_date) return false; return (!m.start_date || m.start_date <= d) && (!m.end_date || m.end_date > d); }
+/* 明年模式下还能升班的那一行：那天在这班、没有结束日、而且是在那天以前就开始的（新班那一行不能再升） */
+/* 那一天这个孩子在哪些班（今天模式＝原本的 memberships） */
+function memsOn(s){ var d = viewDate(); if (!d) return s.memberships || []; return [].concat(s.memberships || [], s.memberships_history || []).filter(function(m){ return _onDay(m, d); }); }
+function ulCan(m){ var d = viewDate(); return !m.end_date && (!d || !m.start_date || m.start_date < d); }
 function getClassRoster(dept, className) {
   const out = [];
+  const vd = viewDate();
+  if (vd) {
+    const seen = new Set();
+    for (const s of S.students) {
+      if (s.status === 'Archived' || s.status === 'Transferred') continue;
+      for (const m of [].concat(s.memberships || [], s.memberships_history || [])) {
+        if (m.dept === dept && m.class === className && _onDay(m, vd) && !seen.has(s.id + '|' + m.dept + '|' + m.class)) {
+          seen.add(s.id + '|' + m.dept + '|' + m.class); out.push({ student: s, membership: m });
+        }
+      }
+    }
+    out.sort((a, b) => a.student.name.localeCompare(b.student.name));
+    return out;
+  }
   for (const s of S.students) {
     for (const m of s.memberships) {
       if (m.dept === dept && m.class === className) {
@@ -1355,6 +1391,7 @@ function renderDeptPage(dept) {
     var term = (S.ui.deptSearch || '').toLowerCase().trim();
     var DEPT_COLORS = {'SRK':'var(--d-srk)','GAK':'var(--d-gak)','ATC':'var(--d-atc)','SRT':'var(--d-srt)'};
     var deptStudents = getStudentsByDept(dept);
+    if (viewDate()) { var _ids = {}; getClasses(dept).forEach(function(cn){ getClassRoster(dept, cn).forEach(function(r){ _ids[r.student.id] = r.student; }); }); deptStudents = Object.keys(_ids).map(function(k){ return _ids[k]; }); }
     var activeInDept = deptStudents.filter(function(s) { return deptStatusOf(s, dept) === 'Active'; }).length;   /* v35 · 部门状态 */
     var classList = getClasses(dept);
 
@@ -1365,7 +1402,17 @@ function renderDeptPage(dept) {
     h += '<span class="dept-stat">' + deptStudents.length + ' students</span>';
     h += '<span class="dept-stat">' + classList.length + ' classes</span>';
     h += '<span class="dept-stat">' + activeInDept + ' active</span>';
+    var _ny = new Date().getFullYear() + 1, _vd = viewDate();
+    h += '<span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center"><span class="pills" style="display:inline-flex;border:.5px solid var(--bdr);border-radius:8px;overflow:hidden">'
+       + '<button class="pill' + (_vd ? '' : ' on') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:transparent;color:var(--mut)' : 'background:var(--layer);color:#fff;font-weight:600') + '" onclick="setView(\'today\')">Today</button>'
+       + '<button class="pill' + (_vd ? ' on' : '') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:var(--layer);color:#fff;font-weight:600' : 'background:transparent;color:var(--mut)') + '" onclick="setView(\'next\')">' + _ny + '</button></span>'
+       + (_vd ? '<input type="date" class="input" style="min-width:0;padding:4px 8px;font-size:11px" value="' + esc(_vd) + '" onchange="setViewDate(this.value)" title="First day of ' + _ny + '">' : '') + '</span>';
     h += '</div>';
+    if (_vd) {
+      h += '<div style="margin:8px 16px;padding:10px 14px;background:#FFF3CD;color:#854F0B;border-left:3px solid #854F0B;font-size:12px;line-height:1.6">'
+         + '<b>You are looking at ' + _ny + '</b> — the classes as they will be on ' + esc(_vd) + '. Nothing changes for anyone until that day.<br>'
+         + 'Children still in an old class can be ticked → <b>Up Level</b> (date is filled in as ' + esc(_vd) + '). Children already moved show in their new class. New children: open the child → add the class with start date ' + esc(_vd) + '.</div>';
+    }
 
     // Search + Actions toolbar
     h += '<div class="toolbar" style="padding:10px 16px;background:var(--sur);border-bottom:.5px solid var(--bdr);display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
@@ -1517,7 +1564,7 @@ function renderDeptAllTable(dept, term) {
     for (var mi = 0; mi < s.memberships.length; mi++) { if (s.memberships[mi].dept === dept) { deptMembership = s.memberships[mi]; break; } }
     var classChip = deptMembership ? '<span class="dept-chip dept-' + dept.toLowerCase() + '" style="font-size:10px;padding:2px 6px">' + esc(clsName(dept, deptMembership.class)) + '</span>' : '—';
     var exclKey = deptMembership ? (dept + '/' + deptMembership.class) : '';
-    var crossChips = renderDeptChips(s.memberships, exclKey) || '<span style="color:var(--mut)">—</span>';
+    var crossChips = renderDeptChips(memsOn(s), exclKey) || '<span style="color:var(--mut)">—</span>';
     h += '<tr style="cursor:pointer" onclick="openStudent(\'' + s.id + '\')">';
     h += '<td style="color:var(--mut)">' + (i+1) + '</td>';
     h += '<td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500">' + esc(s.name) + '</td>';
@@ -1564,7 +1611,7 @@ function renderDeptClassTable(dept, cls, term) {
   if (roster.length === 0) return '<div class="empty">No students match filters</div>' + renderStartingSoon(dept, cls, term);
   /* v35 · Up Level：整班勾选，一次升到另一班（同一天：旧班结束、新班开始） */
   var sel = ulSel(dept, cls);
-  var canUl = roster.filter(function(r){ return !r.membership.end_date; });
+  var canUl = roster.filter(function(r){ return ulCan(r.membership); });
   var nSel = canUl.filter(function(r){ return sel.has(r.student.id); }).length;
   var h = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 8px">';
   h += '<button class="btn btn-pri" style="font-size:12px;padding:8px 14px"' + (nSel ? '' : ' disabled') + ' onclick="window.openUpLevel(\'' + esc(dept) + '\',\'' + esc(cls) + '\')">⬆ Up Level (' + nSel + ')</button>';
@@ -1575,7 +1622,7 @@ function renderDeptClassTable(dept, cls, term) {
   roster.forEach(function(r, i) {
     var s = r.student, m = r.membership;
     var exclKey = m.dept + '/' + m.class;
-    var crossChips = renderDeptChips(s.memberships, exclKey) || '<span style="color:var(--mut)">—</span>';
+    var crossChips = renderDeptChips(memsOn(s), exclKey) || '<span style="color:var(--mut)">—</span>';
     var genderDisplay = s.gender === 'B' ? '<span style="color:var(--boy)">Boy</span>' : (s.gender === 'G' ? '<span style="color:var(--girl)">Girl</span>' : '—');
     h += '<tr style="cursor:pointer" onclick="openStudent(\'' + s.id + '\')">';
     h += '<td onclick="event.stopPropagation()">' + (m.end_date ? '' : '<input type="checkbox" style="width:18px;height:18px" ' + (sel.has(s.id) ? 'checked ' : '') + 'onclick="event.stopPropagation();window.ulToggle(\'' + esc(dept) + '\',\'' + esc(cls) + '\',\'' + esc(s.id) + '\',this.checked)">') + '</td>';
@@ -1595,7 +1642,7 @@ function renderDeptClassTable(dept, cls, term) {
 /* v41 · 还没开课的学生（班籍开始日在今天之后）。他们的班籍放在 memberships_history，所以不在上面的名单里。
    这里只是列出来让行政看得到「已经记录好了」，不编号（开课当天 00:05 系统自动编号）、不能勾选升班。 */
 function renderStartingSoon(dept, cls, term){
-  var t = _today(), rows = [];
+  var t = viewDate() || _today(), rows = [];
   (S.students || []).forEach(function(s){
     if (!s || s.status === 'Archived' || s.status === 'Transferred') return;
     (s.memberships_history || []).forEach(function(m){
@@ -1633,12 +1680,12 @@ function ulSel(dept, cls){ var k = dept + '|' + cls; if (!_UL[k]) _UL[k] = new S
 window.ulToggle = function(dept, cls, id, on){ var s = ulSel(dept, cls); if (on) s.add(id); else s.delete(id); renderDeptPage(S.ui.currentSub); };
 window.ulToggleAll = function(dept, cls, on){
   var s = ulSel(dept, cls); s.clear();
-  if (on) getClassRoster(dept, cls).forEach(function(r){ if (!r.membership.end_date) s.add(r.student.id); });
+  if (on) getClassRoster(dept, cls).forEach(function(r){ if (ulCan(r.membership)) s.add(r.student.id); });
   renderDeptPage(S.ui.currentSub);
 };
 window.openUpLevel = function(dept, cls){
   var sel = ulSel(dept, cls);
-  var picked = getClassRoster(dept, cls).filter(function(r){ return sel.has(r.student.id) && !r.membership.end_date; });
+  var picked = getClassRoster(dept, cls).filter(function(r){ return sel.has(r.student.id) && ulCan(r.membership); });
   if (!picked.length) { toast('Tick at least one student', 2000); return; }
   var opts = getClasses(dept).filter(function(c){ return c !== cls && !/RSVP/i.test(c); });
   if (!opts.length) { toast('No other ' + dept + ' classes', 2500); return; }
@@ -1648,7 +1695,7 @@ window.openUpLevel = function(dept, cls){
   h += '<div class="form-row"><label>Move up to</label><select class="input" id="ul-to">';
   opts.forEach(function(c){ h += '<option value="' + esc(c) + '">' + esc(clsName(dept, c)) + '</option>'; });
   h += '</select></div>';
-  h += '<div class="form-row"><label>First day in the new class</label><input type="date" class="input" id="ul-date" value="' + _today() + '"></div>';
+  h += '<div class="form-row"><label>First day in the new class</label><input type="date" class="input" id="ul-date" value="' + (viewDate() || _today()) + '"></div>';
   h += '<div style="font-size:11px;color:var(--mut);line-height:1.6;background:var(--sur2);padding:8px 10px;border-radius:6px;max-height:180px;overflow:auto"><b>' + picked.length + '</b> student' + (picked.length === 1 ? '' : 's') + ':<br>'
      + picked.map(function(r){ return '· ' + esc(r.student.name); }).join('<br>') + '</div>';
   h += '<div style="font-size:10px;color:var(--mut);line-height:1.5;margin-top:8px">' + esc(clsName(dept, cls)) + ' ends the day before; the new class starts on this date (a future date is fine). Each student gets the next free seat number. History is kept.</div>';
@@ -2335,7 +2382,7 @@ window.openStudent = function(id) {
     }
   }
   window.addMembership = function() {
-    const nm = { dept: 'SRK', class: '', num: null, start_date: _today(), end_date: null };   /* v36 · 先空白，选好班才存 */
+    const nm = { dept: 'SRK', class: '', num: null, start_date: (viewDate() || _today()), end_date: null };   /* v36 · 先空白，选好班才存 */
     buf.memberships.push(nm);
     _newRows.set(nm, { key: null, ids: [] });
     renderMemberships();
@@ -2395,7 +2442,7 @@ window.openStudent = function(id) {
     opts.forEach(c => { th += '<option value="' + esc(c) + '">' + esc(clsName(dept, c)) + '</option>'; });
     th += '</select>';
     th += '<div style="font-size:12px;margin:12px 0 4px">Effective date:</div>';
-    th += '<input type="date" class="input" id="tr-date" value="' + _today() + '"' + (oldStart ? (' min="' + esc(oldStart) + '"') : '') + '>';
+    th += '<input type="date" class="input" id="tr-date" value="' + (viewDate() || _today()) + '"' + (oldStart ? (' min="' + esc(oldStart) + '"') : '') + '>';
     th += '<div style="font-size:10px;color:var(--mut);margin-top:6px;line-height:1.5">The student gets the next free seat number in the new class automatically.</div>';
     th += '<div style="font-size:10px;color:var(--mut);margin-top:8px;line-height:1.5">Same department, e.g. SR1 → SR2. The effective date is the <b>first day in the new class</b>; the old class ends the day before. A future date schedules the move. For a whole class moving up a level, use <b>Up Level</b> on the class page.</div>';
     th += '</div><div class="modal-foot"><button class="btn" onclick="this.closest(\'.modal-bg\').remove()">Cancel</button><button class="btn btn-pri" id="tr-confirm">Confirm</button></div></div>';
