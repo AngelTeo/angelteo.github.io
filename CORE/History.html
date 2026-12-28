@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MasterHub — History v1</title>
+<title>MasterHub — History v2</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -129,7 +129,7 @@ input:focus,select:focus{outline:none;border-color:var(--layer)}
 
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home" aria-label="Home">←</button>
-  <div class="nav-logo">MasterHub — History <span class="ver" id="ver-badge">v1</span></div>
+  <div class="nav-logo">MasterHub — History <span class="ver" id="ver-badge">v2</span></div>
   <button class="ntab on" onclick="goPage('classes')">Classes &amp; students</button>
   <button class="ntab" onclick="goPage('teachers')">Teachers</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
@@ -195,9 +195,9 @@ input:focus,select:focus{outline:none;border-color:var(--layer)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const APP_VERSION = 1;
+const APP_VERSION = 2;   /* v2：权限码改用自己的 CORE-History（首页卡片同一个码） */
 const SYS_NAME = 'MasterHub — History';
-const SYS_CODE = 'CORE-Student';
+const SYS_CODE = 'CORE-History';
 const SUPABASE_URL = 'https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
 const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

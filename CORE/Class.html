@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MasterHub — Class v10</title>
+<title>MasterHub — Class v11</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <!-- ══ NAV ══ -->
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home">←</button>
-  <div class="nav-logo">MasterHub — Class <span class="ver">v9</span></div>
+  <div class="nav-logo">MasterHub — Class <span class="ver">v11</span></div>
   <button class="ntab on" onclick="goPage('dashboard')">Dashboard</button>
   <button class="ntab" onclick="goPage('list')">All Classes</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
@@ -235,7 +235,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       <div>System: <b>MasterHub — Class</b></div>
       <div>资料来源: <code style="background:var(--sur2);padding:2px 6px;border-radius:4px;font-size:11px">云端（全平台唯一）</code></div>
       <div>Records: <b><span id="manage-total">0</span> total (<span id="manage-active">0</span> active, <span id="manage-archived">0</span> archived)</b></div>
-      <div>Version: <span class="ver">v9</span></div>
+      <div>Version: <span class="ver">v11</span></div>
     </div>
   </div>
   <div style="margin-top:40px;text-align:center">
@@ -249,7 +249,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 10;
+const APP_VERSION = 11;   /* v11（2026-12-28 Owner）：开班日 / 停班日（hub_classes.open_date / close_date） */
 const STORAGE_KEY = 'masterhub_class_v6';
 
 /* ══════════════════════════════════════════════════════════════════
@@ -419,7 +419,7 @@ window.addEventListener('beforeunload', function(ev){
   }catch(e){}
 });
 
-function _syncRowsOf(o){ const m=new Map(); ((o&&o.classes)||[]).filter(c=>c.id).forEach(c=>m.set(c.id,{label:((c.className||c.label||c.code||c.id))+' · '+(c.dept||''), sig:JSON.stringify([c.code||'',c.dept||'SRK',c.label||'',c.capacity||null,c.classTeacher||'',c.status||'active',c.slot||null,c.level||null])})); return m; }
+function _syncRowsOf(o){ const m=new Map(); ((o&&o.classes)||[]).filter(c=>c.id).forEach(c=>m.set(c.id,{label:((c.className||c.label||c.code||c.id))+' · '+(c.dept||''), sig:JSON.stringify([c.code||'',c.dept||'SRK',c.label||'',c.capacity||null,c.classTeacher||'',c.status||'active',c.slot||null,c.level||null,c.openDate||'',c.closeDate||''])})); return m; }
 
 
 // ═══ SUPABASE (auth only — Store migration pending) ═══
@@ -630,7 +630,7 @@ function renderList(){
     <td>${deptBadge(c.dept)}</td>
     <td style="font-size:11px">${hl(c.classTeacher) || '<span style="color:var(--hint)">—</span>'}</td>
     <td style="font-size:11px">${c.capacity || '—'}</td>
-    <td>${statusBadge(c.status||'active')}</td>
+    <td>${statusBadge(c.status||'active')}${c.openDate?'<div style="font-size:10px;color:var(--mut)">from '+esc(c.openDate)+'</div>':''}${c.closeDate?'<div style="font-size:10px;color:var(--mut)">closed '+esc(c.closeDate)+'</div>':''}</td>
   </tr>`).join('');
   // Print date
   document.querySelectorAll('.print-date').forEach(el => el.textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}));
@@ -672,6 +672,13 @@ function openClassForm(id){
           ${SRT_ALL_LVS.map(lv => `<option value="${lv}" ${isEdit && c.level===lv ? 'selected':''}>${lv}</option>`).join('')}
         </select></div>
     </div>
+    <div class="form-grid-2">
+      <div class="form-row"><label>Open date</label>
+        <input type="date" id="f-open" value="${isEdit ? esc(c.openDate||'') : ''}" onchange="markDirty('now')"></div>
+      <div class="form-row"><label>Close date</label>
+        <input type="date" id="f-close" value="${isEdit ? esc(c.closeDate||'') : ''}" onchange="markDirty('now')"></div>
+    </div>
+    <div style="font-size:10px;color:var(--mut);line-height:1.5;margin:-6px 0 10px">Open date = first day of the class (new class for a new year: fill it in). Close date = first day the class is <b>no longer</b> open; set it after all children have moved, and change Status to archived. Leave empty if not known.</div>
     <div class="form-row" id="srt-slot-row" style="display:${isSRT?'block':'none'}"><label>Slot (SRT)</label>
       <select id="f-slot" onchange="markDirty()">
         <option value="">—</option>
@@ -765,7 +772,7 @@ function _classSig(){
   const g = id => (document.getElementById(id)||{value:''}).value;
   const dept = g('f-dept');
   return JSON.stringify([g('f-code').trim(), dept, g('f-status'), g('f-label').trim() || g('f-code').trim(), g('f-teacher').trim(),
-                         parseInt(g('f-cap')) || null, dept === 'SRT' ? g('f-level') : '', dept === 'SRT' ? g('f-slot') : '']);
+                         parseInt(g('f-cap')) || null, dept === 'SRT' ? g('f-level') : '', dept === 'SRT' ? g('f-slot') : '', g('f-open'), g('f-close')]);
 }
 /* v9 · 自动存：读表单 → 检查 → 写进 S → saveData()（单一出口） */
 async function commitForm(){
@@ -779,6 +786,9 @@ async function commitForm(){
   const cap = parseInt(document.getElementById('f-cap').value) || null;
   const level = document.getElementById('f-level')?.value || '';
   const slot = document.getElementById('f-slot')?.value || '';
+  const openDate = document.getElementById('f-open')?.value || '';
+  const closeDate = document.getElementById('f-close')?.value || '';
+  if(openDate && closeDate && openDate >= closeDate){ _afInvalid = 'Close date must be after the open date'; _afHint(_afInvalid); return; }
   if(S.classes.find(x => x.id !== editId && x.dept === dept && String(x.code).trim().toUpperCase() === code.toUpperCase())){
     _afInvalid = dept + ' 已经有「' + code + '」这个班，请换一个代号'; _afHint(_afInvalid); return;
   }
@@ -793,11 +803,11 @@ async function commitForm(){
       if(c.id !== old){ editId = c.id; _afCreatedId = c.id; }
     }
     c.code = code; c.dept = dept; c.status = status; c.label = label;
-    c.classTeacher = teacher; c.capacity = cap;
+    c.classTeacher = teacher; c.capacity = cap; c.openDate = openDate; c.closeDate = closeDate;
     if(dept === 'SRT'){ c.level = level; c.slot = slot; }
     else { delete c.level; delete c.slot; }
   } else {
-    const obj = { id:makeClassId(dept, code), code, dept, label, capacity:cap, classTeacher:teacher, status };
+    const obj = { id:makeClassId(dept, code), code, dept, label, capacity:cap, classTeacher:teacher, status, openDate, closeDate };
     if(dept === 'SRT'){ obj.level = level; obj.slot = slot; }
     S.classes.push(obj);
     editId = obj.id; _afCreatedId = obj.id;
@@ -858,6 +868,7 @@ const Store = {
         className: r.class_name||'',
         capacity: r.capacity||null, classTeacher: r.class_teacher||'',
         status: r.status||'active',
+        openDate: r.open_date||'', closeDate: r.close_date||'',   /* v11 */
         ...(r.slot ? {slot:r.slot} : {}),
         ...(r.level ? {level:r.level} : {})
       }));
@@ -875,7 +886,8 @@ const Store = {
     const rows = (obj.classes||[]).filter(c=>c.id).map(c=>({
       id: c.id, code: c.code||'', dept: c.dept||'SRK', label: c.label||'',
       capacity: c.capacity||null, class_teacher: c.classTeacher||'',
-      status: c.status||'active', slot: c.slot||null, level: c.level||null
+      status: c.status||'active', slot: c.slot||null, level: c.level||null,
+      open_date: c.openDate||null, close_date: c.closeDate||null   /* v11 */
     }));
     const blocked = [];
     try {
