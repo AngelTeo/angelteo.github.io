@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MasterHub — History v1</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --layer:#5C1010;
+  --d-srk:#C45C5C; --d-gak:#E8A04E; --d-atc:#7AB05A; --d-srt:#8B6CAE;
+  --sur:#ffffff; --sur2:#f7f6f2; --bdr:#e0ddd6;
+  --txt:#1a1a1a; --mut:#888888; --hint:#bbbbbb;
+  --ok:#0F6E56; --warn:#854F0B; --danger:#A32D2D; --info:#236FAD;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  background:var(--sur2);color:var(--txt);font-size:13px;line-height:1.4}
+.nav{background:var(--layer);border-bottom:.5px solid rgba(0,0,0,.2);
+  display:flex;align-items:center;padding:0 16px;position:sticky;top:0;z-index:50;
+  overflow-x:auto;gap:0}
+.nav-home{background:none;border:none;color:rgba(255,255,255,.6);font-size:15px;
+  cursor:pointer;padding:11px 10px 11px 0;flex-shrink:0;min-width:44px;min-height:44px}
+.nav-home:hover{color:#fff}
+.nav-logo{font-size:13px;font-weight:600;padding:12px 14px 12px 0;
+  border-right:.5px solid rgba(255,255,255,.2);margin-right:4px;white-space:nowrap;
+  flex-shrink:0;color:#fff}
+.ver{background:#F9CB42;color:var(--layer);border-radius:4px;padding:1px 6px;
+  font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle}
+.ntab{padding:11px 14px;font-size:11px;color:rgba(255,255,255,.7);cursor:pointer;
+  border:none;background:transparent;border-bottom:2.5px solid transparent;
+  transition:all .15s;white-space:nowrap;flex-shrink:0;font-family:inherit;min-height:44px}
+.ntab:hover{color:#fff}
+.ntab.on{color:#fff;border-bottom-color:#fff;font-weight:600}
+.nav-r{margin-left:auto;display:flex;gap:5px;align-items:center;padding-left:10px;flex-shrink:0}
+.saved{font-size:10px;color:rgba(255,255,255,.5);white-space:nowrap}
+.btn-nav{padding:5px 12px;border-radius:6px;border:.5px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.12);color:#fff;font-size:11px;cursor:pointer;
+  font-family:inherit;transition:opacity .15s;white-space:nowrap;min-height:32px}
+.btn-nav:hover{opacity:.85}
+.page{display:none;padding:16px;max-width:1200px;margin:0 auto}
+.page.on{display:block}
+.btn{padding:5px 12px;border-radius:6px;border:.5px solid var(--bdr);
+  background:var(--sur);color:var(--txt);font-size:11px;cursor:pointer;
+  font-family:inherit;transition:background .15s;white-space:nowrap;min-height:32px}
+.btn:hover{background:var(--sur2)}
+.btn-pri{background:var(--layer);color:#fff;border-color:var(--layer);font-weight:600}
+.card{background:var(--sur);border:.5px solid var(--bdr);border-radius:10px;
+  padding:16px;margin-bottom:12px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.card-title{font-size:11px;font-weight:500;color:var(--mut);
+  letter-spacing:.05em;text-transform:uppercase}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:var(--sur);border:.5px solid var(--bdr);border-radius:10px;padding:14px 16px}
+.stat-n{font-size:26px;font-weight:700}
+.stat-l{font-size:10px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+.stat-sub{font-size:10px;color:var(--hint);margin-top:2px}
+table.data{width:100%;border-collapse:collapse;font-size:12px}
+table.data thead th{background:#2d2d2d;color:#fff;padding:9px 12px;text-align:left;
+  font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+  white-space:nowrap;position:sticky;top:0}
+table.data thead th.sortable{cursor:pointer;user-select:none}
+table.data thead th .sort-arrow{font-size:8px;margin-left:3px;opacity:.4}
+table.data thead th.sorted .sort-arrow{opacity:1}
+table.data tbody td{padding:8px 12px;border-bottom:.5px solid var(--bdr);vertical-align:middle;height:32px}
+table.data tbody tr:nth-child(even){background:var(--sur2)}
+table.data tbody tr:hover{background:#FFF9E6}
+.loading{text-align:center;padding:40px;color:var(--hint);font-size:12px}
+.loading::before{content:'';display:block;width:24px;height:24px;border:2px solid var(--bdr);border-top-color:var(--layer);border-radius:50%;margin:0 auto 10px;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+input[type=text],input[type=date],select{
+  border:.5px solid var(--bdr);border-radius:6px;padding:6px 10px;
+  font-size:12px;font-family:inherit;background:var(--sur);color:var(--txt);
+  min-width:120px;box-sizing:border-box;min-height:32px}
+input:focus,select:focus{outline:none;border-color:var(--layer)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;white-space:nowrap}
+.b-srk{background:rgba(196,92,92,.12);color:var(--d-srk)}
+.b-gak{background:rgba(232,160,78,.12);color:var(--d-gak)}
+.b-atc{background:rgba(122,176,90,.12);color:var(--d-atc)}
+.b-srt{background:rgba(139,108,174,.12);color:var(--d-srt)}
+.b-active{background:#E1F5EE;color:var(--ok)}
+.b-inactive{background:#FCEBEB;color:var(--danger)}
+.b-warn{background:#FFF3CD;color:var(--warn)}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input[type=text]{flex:1;min-width:180px}
+.dept-row{display:flex;gap:4px;flex-wrap:wrap}
+.dept-tag{padding:4px 12px;border-radius:14px;border:.5px solid var(--bdr);
+  cursor:pointer;font-size:10px;background:var(--sur);color:var(--mut);font-family:inherit;min-height:32px}
+.dept-tag:hover{border-color:var(--layer);color:var(--layer)}
+.dept-tag.on{background:var(--layer);border-color:var(--layer);color:#fff}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--txt);color:#fff;
+  padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;
+  transition:opacity .25s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1}
+.empty{text-align:center;padding:40px 20px;color:var(--hint);font-size:12px}
+.tip{font-size:11px;color:var(--mut);margin:8px 0}
+.alert{padding:10px 14px;border-radius:6px;font-size:12px;margin-bottom:10px;display:flex;align-items:flex-start;gap:8px}
+.alert-info{background:#E8F0F7;color:#236FAD;border-left:3px solid #236FAD;border-radius:0}
+.alert-warn{background:#FFF3CD;color:var(--warn);border-left:3px solid var(--warn);border-radius:0}
+.alert-danger{background:#FCEBEB;color:var(--danger);border-left:3px solid var(--danger);border-radius:0}
+.pills{display:inline-flex;border:.5px solid var(--bdr);border-radius:8px;overflow:hidden;background:var(--sur2)}
+.pill{padding:6px 14px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--mut);font-family:inherit;transition:all .15s;min-height:32px}
+.pill.on{background:var(--layer);color:#fff;font-weight:600}
+.acc{border:.5px solid var(--bdr);border-radius:8px;margin-bottom:8px;overflow:hidden;background:var(--sur)}
+.acc-hdr{padding:10px 14px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;background:var(--sur);user-select:none;min-height:44px}
+.acc-hdr:hover{background:var(--sur2)}
+.acc-arrow{font-size:10px;color:var(--mut);transition:transform .2s;margin-left:auto}
+.acc.open .acc-arrow{transform:rotate(180deg)}
+.acc-body{display:none;padding:0;border-top:.5px solid var(--bdr);font-size:12px}
+.acc.open .acc-body{display:block}
+.period{font-size:14px;font-weight:600;color:var(--layer)}
+.muted{color:var(--mut)}
+@media(max-width:768px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.stat-grid{grid-template-columns:1fr}.ntab{padding:10px 10px;font-size:10px}}
+@media print{
+  @page{margin:12mm 14mm;size:A4 portrait}
+  .nav,.btn,.toast,.toolbar,.no-print{display:none!important}
+  body{font-size:11pt;background:#fff}
+  .acc-body{display:block!important}
+  .card,table{page-break-inside:avoid}
+  table.data thead th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.data th,table.data td{border:1px solid #999}
+  #print-foot{display:block!important;font-size:9pt;color:#555;margin-top:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="nav-home" onclick="location.href='/index.html'" title="Home" aria-label="Home">←</button>
+  <div class="nav-logo">MasterHub — History <span class="ver" id="ver-badge">v1</span></div>
+  <button class="ntab on" onclick="goPage('classes')">Classes &amp; students</button>
+  <button class="ntab" onclick="goPage('teachers')">Teachers</button>
+  <button class="ntab" onclick="goPage('manage')">Manage</button>
+  <div class="nav-r">
+    <span class="saved" id="last-read"></span>
+    <button class="btn-nav" onclick="exportCSV()">↓ Export CSV</button>
+    <button class="btn-nav" onclick="window.print()">⎙ Print</button>
+  </div>
+</div>
+
+<div class="page on" id="page-classes">
+  <div id="gate"></div>
+  <div class="card no-print" id="picker">
+    <div class="toolbar" style="margin-bottom:0">
+      <div class="pills" role="group" aria-label="Look by">
+        <button class="pill on" id="pm-year" onclick="setMode('year')">By year</button>
+        <button class="pill" id="pm-day" onclick="setMode('day')">On one day</button>
+      </div>
+      <select id="sel-year" onchange="setYear(this.value)" aria-label="Year"></select>
+      <input type="date" id="sel-day" onchange="setDay(this.value)" style="display:none" aria-label="Day">
+      <div class="dept-row" id="dept-row">
+        <button class="dept-tag on" onclick="setDept('ALL')">All</button>
+        <button class="dept-tag" onclick="setDept('SRK')">SRK</button>
+        <button class="dept-tag" onclick="setDept('GAK')">GAK</button>
+        <button class="dept-tag" onclick="setDept('ATC')">ATC</button>
+        <button class="dept-tag" onclick="setDept('SRT')">SRT</button>
+      </div>
+      <input type="text" id="search-inp" placeholder="Search child or class…" oninput="onSearch()" aria-label="Search">
+      <button class="btn" id="search-clear" onclick="clearSearch()" style="display:none">✕ Clear</button>
+    </div>
+  </div>
+  <div class="period" id="period-title"></div>
+  <div class="tip" id="period-tip"></div>
+  <div class="stat-grid" id="stats"></div>
+  <div id="class-list"><div class="loading">Reading MasterHub…</div></div>
+</div>
+
+<div class="page" id="page-teachers">
+  <div class="period" id="t-period-title"></div>
+  <div class="tip">A teacher is listed if they worked any day in this period (join date → last day).</div>
+  <div class="card" style="padding:0;overflow:auto"><div id="teacher-list"></div></div>
+</div>
+
+<div class="page" id="page-manage">
+  <div class="card">
+    <div class="card-hdr"><span class="card-title">System info</span></div>
+    <div style="font-size:12px;line-height:2.2" id="sys-info"></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><span class="card-title">How this page reads history</span></div>
+    <div style="font-size:12px;line-height:1.9">
+      · Read only. Nothing on this page changes MasterHub.<br>
+      · A year = 1 Jan to 31 Dec of that year. SRT moves on its own dates, so the same rule works for SRT.<br>
+      · A child is in a class on a day when start date ≤ that day &lt; end date (end date = first day not in the class).<br>
+      · In "By year", a child who moved classes during the year shows in both classes, with dates.<br>
+      · A class shows when it was open (open date → close date) or had children in the period.<br>
+      · Class teacher shown is today's. Past class-teacher changes are kept in the change log (since 28-12-2026).
+    </div>
+  </div>
+</div>
+
+<div id="print-foot" style="display:none"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const APP_VERSION = 1;
+const SYS_NAME = 'MasterHub — History';
+const SYS_CODE = 'CORE-Student';
+const SUPABASE_URL = 'https://qnpvqsvvsgsantekgfbz.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
+const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const DEPTS = ['SRK','GAK','ATC','SRT'];
+
+const S = { classes:[], mem:[], students:{}, teachers:[], years:[], loadedAt:null,
+  ui:{ mode:'year', year:null, day:null, dept:'ALL', q:'', open:{}, tSort:{col:'name',dir:1} } };
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isoLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayIso(){ return isoLocal(new Date()); }
+function addDay(iso){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+1); return isoLocal(d); }
+function fmtDate(ds){ if(!ds) return '—'; return new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function toast(msg,ms){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),ms||2000); }
+function deptBadge(d){ return '<span class="badge b-'+String(d||'').toLowerCase()+'">'+esc(d)+'</span>'; }
+
+/* 期间：[from, to)　to = 第一天不算 */
+function period(){
+  if(S.ui.mode==='day'){ const d=S.ui.day||todayIso(); return {from:d,to:addDay(d),label:fmtDate(d)}; }
+  const y=+(S.ui.year||new Date().getFullYear()); return {from:y+'-01-01',to:(y+1)+'-01-01',label:'Year '+y};
+}
+function overlaps(start,end,p){ if(start && end && start >= end) return false; /* 当天就取消的那笔（开始＝结束）不算 */ return (!start || start < p.to) && (!end || end > p.from); }
+
+/* 那段期间的班级，每班的孩子 */
+function buildView(){
+  const p=period();
+  const memIn=S.mem.filter(m=>overlaps(m.start_date,m.end_date,p));
+  const byClass={};
+  memIn.forEach(m=>{ (byClass[m.class_id]=byClass[m.class_id]||[]).push(m); });
+  const cls=S.classes.filter(c=>{
+    if(S.ui.dept!=='ALL' && c.dept!==S.ui.dept) return false;
+    const open = overlaps(c.open_date,c.close_date,p) && !(c.status==='archived' && !c.close_date);
+    return (byClass[c.id]||[]).length>0 || (open && c.status==='active') || (open && c.close_date);
+  });
+  const q=S.ui.q.trim().toLowerCase();
+  const out=[];
+  cls.forEach(c=>{
+    let kids=(byClass[c.id]||[]).map(m=>{ const s=S.students[m.student_id]||{}; return {m, name:s.name||'(unknown)', cn:s.name_cn||'', status:s.status||''}; });
+    const clsHit = !q || (c.class_name||c.id).toLowerCase().includes(q) || c.id.toLowerCase().includes(q);
+    if(q && !clsHit) kids=kids.filter(k=>k.name.toLowerCase().includes(q)||k.cn.includes(S.ui.q.trim()));
+    if(q && !clsHit && !kids.length) return;
+    kids.sort((a,b)=>(+a.m.num||999)-(+b.m.num||999)||a.name.localeCompare(b.name));
+    out.push({c,kids});
+  });
+  out.sort((a,b)=>DEPTS.indexOf(a.c.dept)-DEPTS.indexOf(b.c.dept)||(a.c.sort_order||0)-(b.c.sort_order||0)||a.c.id.localeCompare(b.c.id));
+  return {p,rows:out,memIn};
+}
+
+function renderAll(){ renderClasses(); renderTeachers(); renderManage(); }
+
+function renderClasses(){
+  if(!S.loadedAt) return;
+  const v=buildView(), p=v.p;
+  document.getElementById('period-title').textContent=p.label+(S.ui.dept!=='ALL'?' · '+S.ui.dept:'');
+  document.getElementById('period-tip').textContent = S.ui.mode==='year'
+    ? 'Everyone who was in a class at any time from '+fmtDate(p.from)+' to 31 Dec. Children who moved during the year appear in each class with dates.'
+    : 'Exactly who was in each class on '+fmtDate(p.from)+'.';
+  const kidsSet=new Set(); v.rows.forEach(r=>r.kids.forEach(k=>kidsSet.add(k.m.student_id)));
+  const perDept={}; v.rows.forEach(r=>{ perDept[r.c.dept]=perDept[r.c.dept]||{cls:0,kids:new Set()}; perDept[r.c.dept].cls++; r.kids.forEach(k=>perDept[r.c.dept].kids.add(k.m.student_id)); });
+  let st='<div class="stat-card"><div class="stat-n">'+kidsSet.size+'</div><div class="stat-l">Children</div><div class="stat-sub">'+v.rows.length+' classes</div></div>';
+  DEPTS.forEach(d=>{ if(S.ui.dept!=='ALL'&&S.ui.dept!==d) return; const x=perDept[d]; st+='<div class="stat-card"><div class="stat-n" style="color:var(--d-'+d.toLowerCase()+')">'+(x?x.kids.size:0)+'</div><div class="stat-l">'+d+'</div><div class="stat-sub">'+(x?x.cls:0)+' classes</div></div>'; });
+  document.getElementById('stats').innerHTML=st;
+  const el=document.getElementById('class-list');
+  if(!v.rows.length){ el.innerHTML = S.ui.q ? '<div class="empty">No matching results <button class="btn" onclick="clearSearch()">Clear search</button></div>' : '<div class="empty">No classes in this period</div>'; return; }
+  let h='';
+  v.rows.forEach(r=>{
+    const c=r.c, key=c.id, open=S.ui.open[key] || !!S.ui.q;
+    const closed = c.close_date ? ' <span class="badge b-inactive">Closed from '+esc(fmtDate(c.close_date))+'</span>' : '';
+    const opened = c.open_date ? ' <span class="badge b-active">Opened '+esc(fmtDate(c.open_date))+'</span>' : '';
+    h+='<div class="acc'+(open?' open':'')+'"><div class="acc-hdr" onclick="toggleCls(\''+esc(key)+'\')">'+deptBadge(c.dept)+' '+esc(c.class_name||c.id)+' <span class="muted" style="font-weight:400">'+r.kids.length+' children</span>'+opened+closed+'<span class="acc-arrow">▼</span></div><div class="acc-body">';
+    if(!r.kids.length){ h+='<div class="empty" style="padding:16px">No children in this period</div>'; }
+    else{
+      h+='<table class="data"><thead><tr><th>#</th><th>Name</th><th>In this class</th><th>Left because</th></tr></thead><tbody>';
+      r.kids.forEach(k=>{
+        const m=k.m;
+        const from=m.start_date?fmtDate(m.start_date):'before records';
+        const to=m.end_date?('last day '+fmtDate(prevDay(m.end_date))):'still in';
+        h+='<tr><td class="muted">'+(+m.num>0&&+m.num<99?esc(m.num):'')+'</td><td><strong>'+esc(k.name)+'</strong> <span class="muted">'+esc(k.cn)+'</span></td><td>'+esc(from)+' → '+esc(to)+'</td><td class="muted">'+esc(m.end_reason||'')+'</td></tr>';
+      });
+      h+='</tbody></table>';
+    }
+    h+='</div></div>';
+  });
+  el.innerHTML=h;
+  document.getElementById('print-foot').textContent=SYS_NAME+' v'+APP_VERSION+' · '+p.label+' · printed '+new Date().toLocaleString('en-GB');
+}
+function prevDay(iso){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()-1); return isoLocal(d); }
+
+function teacherRows(){
+  const p=period();
+  return S.teachers.filter(t=>{
+    const end = t.last_date ? addDay(t.last_date) : null;
+    if(!t.join_date && !t.last_date) return !t.resigned;
+    return overlaps(t.join_date,end,p);
+  });
+}
+function renderTeachers(){
+  if(!S.loadedAt) return;
+  const p=period();
+  document.getElementById('t-period-title').textContent=p.label;
+  const rows=teacherRows();
+  const sc=S.ui.tSort;
+  rows.sort((a,b)=>{ const x=(a[sc.col]||''), y=(b[sc.col]||''); return (x<y?-1:x>y?1:0)*sc.dir; });
+  const noDates=S.teachers.filter(t=>!t.join_date&&!t.last_date).length;
+  const arrow=c=>'<span class="sort-arrow">'+(sc.col===c?(sc.dir>0?'▲':'▼'):'▲')+'</span>';
+  let h='<table class="data"><thead><tr><th class="sortable'+(sc.col==='name'?' sorted':'')+'" onclick="sortT(\'name\')">Name '+arrow('name')+'</th><th>Centers</th><th class="sortable'+(sc.col==='join_date'?' sorted':'')+'" onclick="sortT(\'join_date\')">Joined '+arrow('join_date')+'</th><th class="sortable'+(sc.col==='last_date'?' sorted':'')+'" onclick="sortT(\'last_date\')">Last day '+arrow('last_date')+'</th></tr></thead><tbody>';
+  if(!rows.length) h+='<tr><td colspan="4" class="empty">No teachers in this period</td></tr>';
+  rows.forEach(t=>{ h+='<tr><td><strong>'+esc(t.name||t.id)+'</strong></td><td>'+(t.centers||[]).map(deptBadge).join(' ')+'</td><td>'+esc(fmtDate(t.join_date))+'</td><td>'+(t.last_date?esc(fmtDate(t.last_date)):'<span class="badge b-active">still here</span>')+'</td></tr>'; });
+  h+='</tbody></table>';
+  if(noDates) h+='<div class="tip" style="padding:0 12px 12px">'+noDates+' teacher record(s) have no join date and no last day: shown only if not resigned. Fill the dates in MasterHub Teacher for exact history.</div>';
+  document.getElementById('teacher-list').innerHTML=h;
+}
+function sortT(col){ const s=S.ui.tSort; if(s.col===col) s.dir=-s.dir; else { s.col=col; s.dir=1; } renderTeachers(); }
+
+function renderManage(){
+  document.getElementById('sys-info').innerHTML='<div>System: <strong>'+SYS_NAME+'</strong></div><div>Version: <strong>v'+APP_VERSION+'</strong></div><div>Layer: <strong>CORE</strong> · read only</div><div>Reads: hub_classes · hub_student_memberships · hub_students · teachers · calendar_year</div><div>Last read: <strong>'+esc(S.loadedAt?S.loadedAt.toLocaleString('en-GB'):'—')+'</strong></div><div>Rows: '+S.classes.length+' classes · '+S.mem.length+' class records · '+Object.keys(S.students).length+' children · '+S.teachers.length+' teachers</div>';
+}
+
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(el=>el.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  const map={classes:0,teachers:1,manage:2}; const tabs=document.querySelectorAll('.ntab'); if(tabs[map[p]]) tabs[map[p]].classList.add('on');
+  const pk=document.getElementById('picker'); if(p==='teachers') document.getElementById('page-teachers').prepend(pk); else if(p==='classes') document.getElementById('page-classes').insertBefore(pk, document.getElementById('period-title'));
+  renderAll();
+}
+function setMode(m){ S.ui.mode=m; document.getElementById('pm-year').classList.toggle('on',m==='year'); document.getElementById('pm-day').classList.toggle('on',m==='day');
+  document.getElementById('sel-year').style.display=m==='year'?'':'none'; document.getElementById('sel-day').style.display=m==='day'?'':'none'; renderAll(); }
+function setYear(y){ S.ui.year=y; renderAll(); }
+function setDay(d){ if(!d) return; S.ui.day=d; renderAll(); }
+function setDept(d){ S.ui.dept=d; document.querySelectorAll('#dept-row .dept-tag').forEach(el=>el.classList.toggle('on',el.textContent===(d==='ALL'?'All':d))); renderAll(); }
+function onSearch(){ S.ui.q=document.getElementById('search-inp').value; document.getElementById('search-clear').style.display=S.ui.q?'':'none'; renderClasses(); }
+function clearSearch(){ document.getElementById('search-inp').value=''; onSearch(); }
+function toggleCls(k){ S.ui.open[k]=!S.ui.open[k]; renderClasses(); }
+
+function csvCell(v){ const s=String(v==null?'':v); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function exportCSV(){
+  if(!S.loadedAt){ toast('Nothing read yet'); return; }
+  const v=buildView(); const rows=[['Period','Dept','Class','No.','Name','Chinese name','Start','Last day','Left because']];
+  v.rows.forEach(r=>r.kids.forEach(k=>rows.push([v.p.label,r.c.dept,r.c.class_name||r.c.id,k.m.num||'',k.name,k.cn,k.m.start_date||'',k.m.end_date?prevDay(k.m.end_date):'',k.m.end_reason||''])));
+  const meta='# '+SYS_NAME+' v'+APP_VERSION+' · exported '+new Date().toISOString()+' · '+(rows.length-1)+' rows\n';
+  const blob=new Blob(['\uFEFF'+meta+rows.map(r=>r.map(csvCell).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const n=new Date(), stamp=isoLocal(n).replace(/-/g,'')+'_'+String(n.getHours()).padStart(2,'0')+String(n.getMinutes()).padStart(2,'0');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='MasterHubHistory_'+stamp+'.csv'; a.click(); URL.revokeObjectURL(a.href); toast('✓ Exported');
+}
+
+async function readAll(table, cols){
+  let out=[], from=0;
+  for(;;){ const {data,error}=await _sb.from(table).select(cols).range(from,from+999); if(error) throw new Error(table+': '+error.message); out=out.concat(data||[]); if(!data||data.length<1000) break; from+=1000; }
+  return out;
+}
+function gate(html){ document.getElementById('gate').innerHTML=html; }
+
+async function load(){
+  const {data:{session}}=await _sb.auth.getSession();
+  if(!session){ gate('<div class="alert alert-warn">Please sign in on the Academee home page first, then open this page again. <a href="/index.html">Go to home page</a></div>'); document.getElementById('class-list').innerHTML=''; return; }
+  try{
+    const pr=await _sb.rpc('can_access',{p_system:SYS_CODE});
+    const perm=Array.isArray(pr.data)?pr.data[0]:pr.data;
+    if(pr.error || !perm || perm.can_see!==true){ gate('<div class="alert alert-danger">This page is for management only.</div>'); document.getElementById('class-list').innerHTML=''; return; }
+    const [cls,mem,stu,tch,yrs]=await Promise.all([
+      readAll('hub_classes','id,dept,class_name,status,sort_order,class_teacher,open_date,close_date'),
+      readAll('hub_student_memberships','student_id,class_id,dept,num,status,start_date,end_date,end_reason'),
+      readAll('hub_students','id,name,name_cn,status'),
+      readAll('teachers','id,name,centers,join_date,last_date,resigned'),
+      readAll('calendar_year','year')
+    ]);
+    if(!cls.length||!mem.length) throw new Error('Classes / class records: 0 rows');
+    S.classes=cls; S.mem=mem; S.teachers=tch; S.students={}; stu.forEach(s=>S.students[s.id]=s);
+    const ys=new Set(yrs.map(y=>+y.year)); mem.forEach(m=>{ if(m.start_date) ys.add(+m.start_date.slice(0,4)); }); ys.add(new Date().getFullYear());
+    S.years=[...ys].filter(y=>y>2000).sort((a,b)=>b-a);
+    const sel=document.getElementById('sel-year'); sel.innerHTML=S.years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+    if(!S.ui.year) S.ui.year=String(new Date().getFullYear()); sel.value=S.ui.year;
+    if(!S.ui.day) S.ui.day=todayIso(); document.getElementById('sel-day').value=S.ui.day;
+    S.loadedAt=new Date(); document.getElementById('last-read').textContent='Read '+S.loadedAt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    gate(''); renderAll();
+  }catch(e){
+    gate('<div class="alert alert-danger">Could not read MasterHub: '+esc(e.message||e)+' <button class="btn" onclick="load()">Try again</button></div>');
+    document.getElementById('class-list').innerHTML='';
+  }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.ui.q) clearSearch(); });
+document.getElementById('ver-badge').textContent='v'+APP_VERSION;
+document.title=SYS_NAME+' v'+APP_VERSION;
+load();
+</script>
+</body>
+</html>
