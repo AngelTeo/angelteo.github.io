@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>DutyQ v6</title>
+<title>DutyQ v7</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <style>
@@ -246,7 +246,7 @@ input:focus,select:focus{outline:none;border-color:var(--layer)}
 <!-- ══════ NAV (TOPBAR) ══════ -->
 <div class="nav" id="nav">
   <button class="nav-home" onclick="location.href='../index.html'" title="Back to Platform Home">←</button>
-  <div class="nav-logo">🚸 DutyQ <span class="ver" id="ver-badge">v6</span></div>
+  <div class="nav-logo">🚸 DutyQ <span class="ver" id="ver-badge">v7</span></div>
   <button class="ntab on" data-p="arrange" onclick="goPage('arrange')">Arrange</button>
   <button class="ntab" data-p="print" onclick="goPage('print')">Print</button>
   <button class="ntab" data-p="manage" id="ntab-manage" onclick="goPage('manage')">Manage</button>
@@ -352,7 +352,7 @@ input:focus,select:focus{outline:none;border-color:var(--layer)}
 const SUPABASE_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
 const _sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const APP_VERSION=6;   /* v3 · 今天的家长通知：换人接、晚接、早走（AttendanceGo Notices 登记）—— 放学时看得到 */
+const APP_VERSION=7;   /* v3 · 今天的家长通知：换人接、晚接、早走（AttendanceGo Notices 登记）—— 放学时看得到 */
 const SYSTEM_CODE='OPR-DutyQ';
 const UI_KEY='dutyq_ui_v1';           // 只存画面偏好（部门、时段、楼层、缩放）；资料一律在云端
 const PLAN_W=2000, PLAN_H=2600;       // 平面图画布（Room SSOT 的位置是百分比）
@@ -431,7 +431,7 @@ async function loadAll(){
       _sb.from('rooms').select('id,floor,status,kind,plan_x,plan_y,plan_w,plan_h'),
       _sb.from('dutyq_session').select('*').eq('status','active').order('sort'),
       _sb.from('hub_classes').select('id,code,dept,class_name,slot,status,sort_order'),
-      _sb.from('hub_student_memberships').select('student_id,class_id,dept,end_date,tier'),
+      _sb.from('hub_student_memberships').select('student_id,class_id,dept,start_date,end_date,tier'),
       _sb.from('hub_students').select('id,name,name_cn,status'),
       _sb.from('teachers').select('id,name,status,resigned,centers'),
       _sb.from('hub_student_family').select('student_id,family_id'),
@@ -452,7 +452,7 @@ async function loadAll(){
     S.rooms=rooms.filter(r=>(r.status||'active')==='active' && r.plan_x!=null);
     S.sessions=ses; S.classes=cls.filter(c=>(c.status||'active')==='active');
     S.students={}; stu.forEach(s=>{ const st=String(s.status||'').toLowerCase(); if(st==='active'||st==='paused') S.students[s.id]=s; });
-    const t=today(); S.memberships=mem.filter(m=>!m.end_date||m.end_date>=t);
+    const t=today(); S.memberships=mem.filter(m=>(!m.start_date||m.start_date<=t)&&(!m.end_date||m.end_date>t)); /* v7：照生效日期，提早按 Up Level 也不会提早换班 */
     S.teachers=tch.filter(x=>(x.status||'active')==='active' && !x.resigned);
     S.family={}; fam.forEach(f=>{ S.family[f.student_id]=f.family_id; });
     S.familyPref={}; fp.forEach(f=>{ S.familyPref[f.family_id]=f.mode; });

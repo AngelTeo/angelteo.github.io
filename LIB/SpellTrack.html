@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SpellTrack v2</title>
+<title>SpellTrack v3</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{
@@ -174,7 +174,7 @@ table.ex td.t{text-align:center}
 <!-- ══════ NAV (TOPBAR) ══════ -->
 <div class="nav" id="nav">
   <button class="nav-home" onclick="location.href='../index.html'" title="Back to Platform Home">←</button>
-  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v2</span></div>
+  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v3</span></div>
   <button class="ntab on" data-p="week" onclick="goPage('week')">This Week</button>
   <button class="ntab" data-p="overview" onclick="goPage('overview')">Overview</button>
   <button class="ntab" data-p="follow" onclick="goPage('follow')">Follow-up</button>
@@ -214,7 +214,8 @@ table.ex td.t{text-align:center}
 const SUPABASE_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
 const _sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const APP_VERSION = 2;   // v2（2026-12-12 Owner）：分年份 + 年份切换 + 不考名单 Copy from 上一年
+const APP_VERSION = 3;   // v3（2026-12-28）：换班当天不再同时出现在旧班
+//    // v2（2026-12-12 Owner）：分年份 + 年份切换 + 不考名单 Copy from 上一年
 let ST_YEAR=(()=>{ try{ const v=parseInt(localStorage.getItem('spelltrack_year')); if(v) return v; }catch(e){} return new Date().getFullYear(); })();
 let ST_SGYEARS=[], ST_EXPREV=0;
 const SYSTEM_CODE='LIB-SpellTrack';
@@ -325,7 +326,7 @@ function rosterFor(test){
   for(const m of S.mem){
     if(m.class_id!==test.hub) continue;
     if(m.start_date && m.start_date>test.date) continue;
-    if(m.end_date && m.end_date<test.date) continue;
+    if(m.end_date && m.end_date<=test.date) continue;   /* v3：结束日＝第一天不在这班，当天不算 */
     const s=S.students[m.student_id]; if(!s) continue;
     const nn=+m.num; out.push({id:s.id,name:s.name,cn:s.name_cn||'',num:(nn>0&&nn<99)?nn:999});
   }
