@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SpellTrack v3</title>
+<title>SpellTrack v4</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{
@@ -174,7 +174,7 @@ table.ex td.t{text-align:center}
 <!-- ══════ NAV (TOPBAR) ══════ -->
 <div class="nav" id="nav">
   <button class="nav-home" onclick="location.href='../index.html'" title="Back to Platform Home">←</button>
-  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v3</span></div>
+  <div class="nav-logo">✏️ SpellTrack <span class="ver" id="ver-badge">v4</span></div>
   <button class="ntab on" data-p="week" onclick="goPage('week')">This Week</button>
   <button class="ntab" data-p="overview" onclick="goPage('overview')">Overview</button>
   <button class="ntab" data-p="follow" onclick="goPage('follow')">Follow-up</button>
@@ -207,14 +207,15 @@ table.ex td.t{text-align:center}
 /* ════════════════════════════════════════════════════════════════════
    SpellTrack · 老师记录 SRK 每周 Spelling / Ejaan / 听写 的成绩
    - 考哪一天、考哪一组词：照 SpellGo 的算法，读 SpellGo 的班级 / 学期 / 词表（只读，不写 SpellGo）
-   - 假期：读行事历 calendar_events（跟 SpellGo 同一套）
+   - 假期：v4 起读 Calendar 公布后的每日结果 calendar_days（跟 SpellGo / NoticeGo 同一份）
    - 学生名单：读 MasterHub hub_*（只读）
    - 写入：只写 spelltrack_result / spelltrack_exempt；一点就上云，不用按 Save
    ════════════════════════════════════════════════════════════════════ */
 const SUPABASE_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0';
 const _sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const APP_VERSION = 3;   // v3（2026-12-28）：换班当天不再同时出现在旧班
+const APP_VERSION = 4;   // v4（2026-12-29 Owner）：假期改读 calendar_days（同一份 Calendar，跟 SpellGo v17 一样）
+//   // v3（2026-12-28）：换班当天不再同时出现在旧班
 //    // v2（2026-12-12 Owner）：分年份 + 年份切换 + 不考名单 Copy from 上一年
 let ST_YEAR=(()=>{ try{ const v=parseInt(localStorage.getItem('spelltrack_year')); if(v) return v; }catch(e){} return new Date().getFullYear(); })();
 let ST_SGYEARS=[], ST_EXPREV=0;
@@ -305,17 +306,16 @@ function buildTests(){
   tests.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:STREAMS.indexOf(a.stream)-STREAMS.indexOf(b.stream));
   S.tests=tests;
 }
+/* v4 · SRK 学生看法（跟 SpellGo v17 同一套规则）：公假 / 节日放的日子 / 补假 / 中心关门；SRK 学校假期（有 SRK Extra Class 那天照常）；只关 SRK 的部门休息日 */
 function holidaysFrom(rows){
+  const has=d=>Array.isArray(d)&&d.includes('SRK');
+  const extra=new Set((rows||[]).filter(r=>r.kind==='EXTRA'&&has(r.depts)).map(r=>String(r.day).slice(0,10)));
   const h=new Set();
   for(const r of rows||[]){
-    if(!r.start_date) continue;
-    if(Array.isArray(r.depts)&&r.depts.length>0&&!r.depts.includes('SRK')) continue;
-    if(['public_holiday','school_holiday','special_holiday'].includes(r.type)){
-      let cur=new Date(r.start_date+'T12:00:00'); const end=new Date((r.end_date||r.start_date)+'T12:00:00');
-      while(cur<=end){ if(cur.getDay()!==0) h.add(cur.toISOString().slice(0,10)); cur.setDate(cur.getDate()+1); }
-    } else if(r.type==='festival'&&r.details&&r.details.days){
-      for(const ds in r.details.days){ if(['PH1','PH2','OFF'].includes(r.details.days[ds])) h.add(ds); }
-    }
+    const ds=String(r.day).slice(0,10);
+    if(['PH1','PH2','SUB','OFF'].includes(r.kind)) h.add(ds);
+    else if(r.kind==='SCHOOL'&&has(r.depts)&&!extra.has(ds)) h.add(ds);
+    else if(r.kind==='DEPT_OFF'&&has(r.depts)) h.add(ds);
   }
   return h;
 }
@@ -413,7 +413,7 @@ async function loadAll(){
       _sb.from('spellgo_classes').select('id,level,num,sp_day,ej_day,tx_day').eq('year',ST_YEAR),
       _sb.from('spellgo_settings').select('level,year_start,term1_end,term2_end').eq('year',ST_YEAR),
       _sb.from('spellgo_words').select('level,stream,grp_idx,words').eq('year',ST_YEAR).order('grp_idx'),
-      _sb.from('calendar_events').select('type,start_date,end_date,details,depts'),
+      _sb.from('calendar_days').select('year,day,kind,depts').eq('year',ST_YEAR),
       _sb.from('hub_classes').select('id,dept,class_name,status').eq('dept','SRK'),
       _sb.from('hub_student_memberships').select('student_id,class_id,num,start_date,end_date,status').like('class_id','SRK%'),
       _sb.from('hub_students').select('id,name,name_cn,status'),
@@ -429,6 +429,7 @@ async function loadAll(){
     /* 读到 0 笔就停，不画、不让改 */
     if(!cl.length||!st.length||!wd.length) throw new Error('SpellGo has no classes / terms / word lists for '+ST_YEAR+' yet. Open SpellGo, pick '+ST_YEAR+' and press "Copy from '+(ST_YEAR-1)+'", then fill the term dates.');
     if(st.some(r=>cl.some(c=>c.level===r.level)&&(!r.year_start||!r.term1_end||!r.term2_end))) throw new Error('SpellGo '+ST_YEAR+': Year Start / Term 1 End / Term 2 End are not filled yet. Fill them in SpellGo ⚙️ Settings.');
+    if(!cal.length) throw new Error('The '+ST_YEAR+' Calendar is not published yet, so test days cannot be worked out. Ask the Calendar owner to publish '+ST_YEAR+'.');
     if(!stu.length||!mem.length) throw new Error('Student list is empty');
     S.settings={}; st.forEach(r=>S.settings[r.level]={yearStart:r.year_start,term1End:r.term1_end,term2End:r.term2_end});
     S.words={}; wd.forEach(r=>{ const L=(S.words[r.level]=S.words[r.level]||{}); (L[r.stream]=L[r.stream]||[])[r.grp_idx]=r.words; });

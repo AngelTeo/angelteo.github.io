@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SpellGo (v16) — Academee</title>
+<title>SpellGo (v17) — Academee</title>
 <style>
 :root{
   /* ══ LAYER (LIB 层 · 改这一行换色) ══ */
@@ -449,7 +449,8 @@ function importAll(event){
 // UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 function genId(prefix){ return (prefix||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
-const SPELLGO_BUILD = 16;   // v16（2026-12-12 Owner）：分年份 + 年份切换 + Copy from 上一年（字词＋班级，日期留空）
+const SPELLGO_BUILD = 17;   // v17（2026-12-29 Owner「所有跟假期有关的系统一定要读同一份 Calendar」）：假期改读 calendar_days（跟 NoticeGo / WordGo / AttendanceGo 同一份）
+//   // v16（2026-12-12 Owner）：分年份 + 年份切换 + Copy from 上一年（字词＋班级，日期留空）
 function _ddmmS(ds){ return ds.slice(8)+'/'+ds.slice(5,7); }
 function _ddmmL(ds){ return ds.slice(8)+'/'+ds.slice(5,7)+'/'+ds.slice(0,4); }
 function escapeHTML(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1028,24 +1029,34 @@ function saveSetting(lv, key, val){
   if(!S.settings[lv]) S.settings[lv]={};
   S.settings[lv][key]=val;
 }
+/* v17 · 假期 = CORE-Calendar 公布后的每日结果 calendar_days（NoticeGo / WordGo / AttendanceGo 同一份），SRK 学生看法：
+   · 公假 / 节日放的日子 / 补假 / 中心关门（PH1、PH2、SUB、OFF）
+   · SRK 的学校假期（SCHOOL），那天 SRK 有 Extra Class 就照常上课
+   · 只关 SRK 的部门休息日（DEPT_OFF 含 SRK） */
+async function _srkCalendarDays(){
+  const rows=[]; let from=0;
+  for(;;){
+    const {data,error}=await DB.from('calendar_days').select('year,day,kind,depts').order('day').range(from,from+999);
+    if(error) throw error;
+    rows.push(...(data||[])); if(!data||data.length<1000) break; from+=1000;
+  }
+  const has=d=>Array.isArray(d)&&d.includes('SRK');
+  const extra=new Set(rows.filter(r=>r.kind==='EXTRA'&&has(r.depts)).map(r=>String(r.day).slice(0,10)));
+  const hols=new Set();
+  for(const r of rows){
+    const ds=String(r.day).slice(0,10);
+    if(['PH1','PH2','SUB','OFF'].includes(r.kind)) hols.add(ds);
+    else if(r.kind==='SCHOOL'&&has(r.depts)&&!extra.has(ds)) hols.add(ds);
+    else if(r.kind==='DEPT_OFF'&&has(r.depts)) hols.add(ds);
+  }
+  S.calYears=[...new Set(rows.map(r=>+r.year))].sort();
+  return { rows:rows.length, holidays:[...hols].sort() };
+}
 async function syncCalendarHolidays(){
   try{
-    const {data:calRows,error}=await DB.from('calendar_events').select('type,start_date,end_date,details,depts');
-    if(error) throw error;
-    if(!calRows||!calRows.length){ alert('No calendar data found. Add holidays in CORE-Calendar first.'); return; }
-    const hols=new Set();
-    for(const r of calRows){
-      if(!r.start_date) continue;
-      if(Array.isArray(r.depts) && r.depts.length>0 && !r.depts.includes('SRK')) continue;
-      if(['public_holiday','school_holiday','special_holiday'].includes(r.type)){
-        let cur=new Date(r.start_date+'T12:00:00');
-        const end=r.end_date?new Date(r.end_date+'T12:00:00'):new Date(r.start_date+'T12:00:00');
-        while(cur<=end){ if(cur.getDay()!==0) hols.add(cur.toISOString().slice(0,10)); cur.setDate(cur.getDate()+1); }
-      } else if(r.type==='festival' && r.details && r.details.days){
-        for(const ds in r.details.days){ if(['PH1','PH2','OFF'].includes(r.details.days[ds])) hols.add(ds); }
-      }
-    }
-    S.holidays=[...hols].sort();
+    const r=await _srkCalendarDays();
+    if(!r.rows){ alert('No published Calendar found. Publish the year in CORE-Calendar first.'); return; }
+    S.holidays=r.holidays;
     await saveAll();
     render_holiday();
     alert('✓ Synced '+S.holidays.length+' holiday dates from CORE-Calendar.');
@@ -1599,29 +1610,11 @@ async function cloudLoad(){
     });
     S.levelWords=lw;
   }
-  // holidays: read from CORE-Calendar SSOT (D-SG4 implemented v6)
+  // holidays: v17 · 读 calendar_days（同一份 Calendar）
   try{
-    const {data:calRows,error:calErr}=await DB.from('calendar_events').select('type,start_date,end_date,details,depts');
-    if(!calErr && calRows && calRows.length){
-      const hols=new Set();
-      for(const r of calRows){
-        if(!r.start_date) continue;
-        // D-SG4: SpellGo = SRK only (Teo 拍板). Skip dept-specific holidays not for SRK.
-        if(Array.isArray(r.depts) && r.depts.length>0 && !r.depts.includes('SRK')) continue;
-        const dominated=['public_holiday','school_holiday','special_holiday'];
-        if(dominated.includes(r.type)){
-          // expand date range (end_date nullable = single day)
-          let cur=new Date(r.start_date+'T12:00:00');
-          const end=r.end_date?new Date(r.end_date+'T12:00:00'):new Date(r.start_date+'T12:00:00');
-          while(cur<=end){ if(cur.getDay()!==0) hols.add(cur.toISOString().slice(0,10)); cur.setDate(cur.getDate()+1); }
-        } else if(r.type==='festival' && r.details && r.details.days){
-          // festival: PH1/PH2/OFF days are holidays
-          for(const ds in r.details.days){ if(['PH1','PH2','OFF'].includes(r.details.days[ds])) hols.add(ds); }
-        }
-        // extra_class = school day override → not a holiday, skip
-      }
-      S.holidays=[...hols].sort();
-    } else {
+    const r=await _srkCalendarDays();
+    if(r.rows){ S.holidays=r.holidays; }
+    else {
       // fallback: local mirror if Calendar read fails
       try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const p=JSON.parse(raw); if(Array.isArray(p.holidays)) S.holidays=p.holidays; } }catch(e2){}
     }
@@ -1675,11 +1668,13 @@ function _sgYearUI(){
   let b=document.getElementById('yr-banner');
   if(!b){ b=document.createElement('div'); b.id='yr-banner'; const nav=document.querySelector('.nav'); nav.parentNode.insertBefore(b, nav.nextSibling); }
   const prev=[...SG_YEARS].filter(y=>y<SG_YEAR).pop();
-  b.innerHTML = SG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  const _notPub = Array.isArray(S.calYears) && S.calYears.length && !S.calYears.includes(SG_YEAR)
+    ? `<div style="margin:12px 16px;padding:10px 14px;background:#FCEBEB;border:1px solid #E24B4A;border-radius:8px;font-size:12px"><b>The ${SG_YEAR} Calendar is not published yet</b> — holidays for ${SG_YEAR} are not known, so test dates may fall on holidays. Ask the Calendar owner to publish ${SG_YEAR}.</div>` : '';
+  b.innerHTML = _notPub + (SG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <b>${SG_YEAR} has no word lists or classes yet.</b>
       ${prev?`<button class="btn-pri" style="padding:7px 16px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-weight:600" onclick="_sgCopyFrom(${prev})">⧉ Copy from ${prev}</button><span style="font-size:12px;color:#854F0B">Copies the word lists and class test days. Year start and term dates stay blank — fill them in Settings.</span>`:'<span style="font-size:12px">No earlier year to copy from.</span>'}
     </div>` : ((()=>{ const miss=['SR','IN','JR'].filter(lv=>{ const t=S.settings[lv]; return !t||!t.yearStart||!t.term1End||!t.term2End; }); return miss.length && S.classes.some(c=>miss.includes(c.level))
-      ? `<div style="margin:12px 16px;padding:10px 14px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;font-size:12px"><b>${SG_YEAR}: fill Year Start / Term 1 End / Term 2 End for ${miss.join(', ')} in ⚙️ Settings</b> — until then no test dates are worked out.</div>` : ''; })());
+      ? `<div style="margin:12px 16px;padding:10px 14px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;font-size:12px"><b>${SG_YEAR}: fill Year Start / Term 1 End / Term 2 End for ${miss.join(', ')} in ⚙️ Settings</b> — until then no test dates are worked out.</div>` : ''; })()));
 }
 async function _sgSetYear(y){
   if(!y || y===SG_YEAR) return;
