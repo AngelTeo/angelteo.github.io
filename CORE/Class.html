@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MasterHub — Class v12</title>
+<title>MasterHub — Class v13</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <!-- ══ NAV ══ -->
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home">←</button>
-  <div class="nav-logo">MasterHub — Class <span class="ver">v12</span></div>
+  <div class="nav-logo">MasterHub — Class <span class="ver">v13</span></div>
   <button class="ntab on" onclick="goPage('dashboard')">Dashboard</button>
   <button class="ntab" onclick="goPage('list')">All Classes</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
@@ -243,7 +243,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       <div>System: <b>MasterHub — Class</b></div>
       <div>资料来源: <code style="background:var(--sur2);padding:2px 6px;border-radius:4px;font-size:11px">云端（全平台唯一）</code></div>
       <div>Records: <b><span id="manage-total">0</span> total (<span id="manage-active">0</span> active, <span id="manage-archived">0</span> archived)</b></div>
-      <div>Version: <span class="ver">v12</span></div>
+      <div>Version: <span class="ver">v13</span></div>
     </div>
   </div>
   <div style="margin-top:40px;text-align:center">
@@ -257,7 +257,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 12;   /* v12（2026-12-29 Owner）：「Today ｜ 明年」切换，看明年开哪几班；明年模式新增的班自动带开班日 */
+const APP_VERSION = 13;   /* v13（2026-12-29）：GAK 班名画面补 GAK- 前缀，不再像跟 SRK 重复 */
+//    /* v12（2026-12-29 Owner）：「Today ｜ 明年」切换，看明年开哪几班；明年模式新增的班自动带开班日 */
 //    /* v11（2026-12-28 Owner）：开班日 / 停班日（hub_classes.open_date / close_date） */
 const STORAGE_KEY = 'masterhub_class_v6';
 
@@ -507,7 +508,8 @@ function makeClassId(dept, code){
 }
 /* 画面显示的班名 = 全平台统一班名（ATC1 / SRK-BB.1 / BB.1 / LV4.A.SAT.NN）。
    由资料库依班代号算好，本页只负责显示。 */
-function dispName(c){ return (c && (c.className || c.label || c.code)) || ''; }
+/* v13：GAK 的班名在资料库没有 GAK 前缀（BB.1），画面统一补成 GAK-BB.1，跟 SRK-BB.1 分得出来（只改显示，不改资料；跟 classes view 的 display_name 同一个规矩） */
+function dispName(c){ const n = (c && (c.className || c.label || c.code)) || ''; return (c && c.dept === 'GAK' && n && !/^GAK/i.test(n)) ? 'GAK-' + n : n; }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function updateManageCounts(){
   const t = document.getElementById('manage-total');
