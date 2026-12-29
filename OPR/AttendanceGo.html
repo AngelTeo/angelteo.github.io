@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1,user-scalable=no">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<title>OPR-AttendanceGo v53</title>
+<title>OPR-AttendanceGo v54</title>
 <style>
 :root{
   --layer:#8B6C2A;
@@ -270,7 +270,7 @@ const _sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 /* v28 · 云端一次最多回 1000 行（Supabase 预设上限），超过的不报错、直接截掉。
    以前 Monthly / Tracker / 两个 Export 一次抓整批 → SRK 一个月有 1,100–2,200 行，月底那几天整片或半片看不到；
    Export 只有最早的 1,000 行。现在一律分批抓到完（Owner 10-19 GO）。 */
-const APP_VERSION=53;   /* v53 · 换了 slot（Change slot）又在换去的那堂缺席 → 补课补的是换去的那堂（之前撞「同一堂缺课」存不进去）（Owner 11-16 · TAY BOU WEN） */ /* v52 */ //   /* v52 · 补课可以改日期（学生延期）：取消旧的＋新增一笔在同一个交易（att_swap_move）（Owner 11-07） */ /* v51 */ //   /* v51 · 连续 2 个上课日无故缺席：Dashboard Contact Parents 列出来、Monthly 那两天右上角 ⚠️；行政写下联络结果后才消失（Owner 10-28，资料库 Step I） */ /* v50 */ //   /* v50 · 「Make one message」改成今天以后的全部（发过的也放）—— 行政每天重复发报告（Owner 10-28，配合资料库 Step H3） */ /* v49 */ //   /* v49 · Notices 清单：同一次登记、同一个孩子（SRK＋GAK 等多部门）合成一张卡；登记时同一孩子同一部门已有日子重叠的同类通知 → Review 红字提醒（LL 10-26） */ /* v48 */ //   /* v48 · 「Visitors」改名「Replacement / Change slot」（Owner 10-24：Visitors 会误会是外面的学生） */ /* v47 */ //   /* v47 · Monthly 标记（Owner 10-24 15:0x 定）：补课那格「R for 31/10」（补哪一天）、缺席已补那格「R on 24/10」、换课去的那班只打勾不写字 */ /* v46 */ //   /* v46 · 换 slot 在自己班月报的标签改成「去上的那班」→LV7.SAT.AM（v45 误写成自己的班）；来访的那班月报也列出 Visitors（补课 / 换 slot 来的孩子），标他自己的班，不算进这班出席率（Owner 10-24 14:1x） */ /* v45 */ //   /* v45 · 同一天自己也有课、又来补课（预补）→ 补课那堂另存一笔（session 1），两笔不互相盖；Monthly 本班那天不再误标 Rep；补课只认补课那班的纪录；标签：补课 = for 日期、已补 = Made up 日期、换 slot = 自己原本的班（Owner 10-24） */ /* v44 */ //   /* v44 · Notices：原因 / 时间 / 接送人每个孩子各自一格（之前整张表一个，最后打的盖掉前面的 · 10-24 行政回报）；Monthly 格子也显示早走 / 晚到 / 晚接 / 换人接；Late / Early 再按一次可以改时间或改回没点（Owner 10-24） */ /* v43 */ //   /* v43 · SRT 补课 / 换 slot 改成一个画面、一行一个孩子（照 MiscGo）：Absent 选日期（过去 / 未来都行）、去哪补 = 日期 + AM/NN/PM 班自动（跨级标黄）；换 slot「跳过哪天」系统自动算；存好写 MiscGo 纪录、马上出一则讯息；预补的那天 All ✓ 自动记缺席（Owner 10-23） */    /* v42 · 没有网课了：E-Class 纪录照一般出席显示 ✓ / 迟到，不再显示 E·NN；点名页不再挂 E-Class 标签（Owner 10-23） */   /* v41 · 照 MiscGo：按 Open WhatsApp / Copy text 就算送出（不用再按 I've sent it）；MiscGo 纪录跟着标已送出；换时间 / 换人接的 MiscGo 纪录不再自动关掉（MiscGo Dashboard 看得到）（Owner 10-23 16:3x） */
+const APP_VERSION=54;   /* v54 · 假期改读 calendar_days（同一份 Calendar） */   /* v53 · 换了 slot（Change slot）又在换去的那堂缺席 → 补课补的是换去的那堂（之前撞「同一堂缺课」存不进去）（Owner 11-16 · TAY BOU WEN） */ /* v52 */ //   /* v52 · 补课可以改日期（学生延期）：取消旧的＋新增一笔在同一个交易（att_swap_move）（Owner 11-07） */ /* v51 */ //   /* v51 · 连续 2 个上课日无故缺席：Dashboard Contact Parents 列出来、Monthly 那两天右上角 ⚠️；行政写下联络结果后才消失（Owner 10-28，资料库 Step I） */ /* v50 */ //   /* v50 · 「Make one message」改成今天以后的全部（发过的也放）—— 行政每天重复发报告（Owner 10-28，配合资料库 Step H3） */ /* v49 */ //   /* v49 · Notices 清单：同一次登记、同一个孩子（SRK＋GAK 等多部门）合成一张卡；登记时同一孩子同一部门已有日子重叠的同类通知 → Review 红字提醒（LL 10-26） */ /* v48 */ //   /* v48 · 「Visitors」改名「Replacement / Change slot」（Owner 10-24：Visitors 会误会是外面的学生） */ /* v47 */ //   /* v47 · Monthly 标记（Owner 10-24 15:0x 定）：补课那格「R for 31/10」（补哪一天）、缺席已补那格「R on 24/10」、换课去的那班只打勾不写字 */ /* v46 */ //   /* v46 · 换 slot 在自己班月报的标签改成「去上的那班」→LV7.SAT.AM（v45 误写成自己的班）；来访的那班月报也列出 Visitors（补课 / 换 slot 来的孩子），标他自己的班，不算进这班出席率（Owner 10-24 14:1x） */ /* v45 */ //   /* v45 · 同一天自己也有课、又来补课（预补）→ 补课那堂另存一笔（session 1），两笔不互相盖；Monthly 本班那天不再误标 Rep；补课只认补课那班的纪录；标签：补课 = for 日期、已补 = Made up 日期、换 slot = 自己原本的班（Owner 10-24） */ /* v44 */ //   /* v44 · Notices：原因 / 时间 / 接送人每个孩子各自一格（之前整张表一个，最后打的盖掉前面的 · 10-24 行政回报）；Monthly 格子也显示早走 / 晚到 / 晚接 / 换人接；Late / Early 再按一次可以改时间或改回没点（Owner 10-24） */ /* v43 */ //   /* v43 · SRT 补课 / 换 slot 改成一个画面、一行一个孩子（照 MiscGo）：Absent 选日期（过去 / 未来都行）、去哪补 = 日期 + AM/NN/PM 班自动（跨级标黄）；换 slot「跳过哪天」系统自动算；存好写 MiscGo 纪录、马上出一则讯息；预补的那天 All ✓ 自动记缺席（Owner 10-23） */    /* v42 · 没有网课了：E-Class 纪录照一般出席显示 ✓ / 迟到，不再显示 E·NN；点名页不再挂 E-Class 标签（Owner 10-23） */   /* v41 · 照 MiscGo：按 Open WhatsApp / Copy text 就算送出（不用再按 I've sent it）；MiscGo 纪录跟着标已送出；换时间 / 换人接的 MiscGo 纪录不再自动关掉（MiscGo Dashboard 看得到）（Owner 10-23 16:3x） */
 /* v40   /* v40 · 卡片上直接「I've sent it」＋ 从 WhatsApp 回来自动问「送出了吗」；点名页换人接一律显示 🚗 Pick-up change（Owner 10-23 16:04） */
 /* v39   /* v39 · WhatsApp 照 MiscGo 开法（直接开 app，不留 Share on WhatsApp 网页）；合并发：部门不勾 = 全部部门（Owner 10-23） */
 /* v38   /* v38 · 全套（v33）＋ 线上 v34–v37 的修正：All ✓ 照固定例外（v34）、Follow-Up 必填（v35）、SRT 补课卡片＋日子 → 时段 → 班（v36 / v37） */
@@ -394,7 +394,8 @@ const DAY_MAP={0:'SUN',1:'MON',2:'TUE',3:'WED',4:'THU',5:'FRI',6:'SAT'};
 // ── State ──
 let allStudents=[];     // from hub_students
 let allMemberships=[];  // from hub_student_memberships
-let allCalendar=[];     // from calendar_events
+let allCalendar=[];     // v54 · from calendar_days（Calendar 公布后的每日结果，跟 NoticeGo / WordGo 同一份）
+let calYears=new Set(); // v54 · 有公布每日结果的年份
 let todayRecords=[];    // from attendance table
 let markerNames={};     // email → display_name lookup
 let allRules=[];        // from attendance_rules
@@ -1237,7 +1238,7 @@ async function initApp(){
     const[stuData, memData, calData]=await Promise.all([
       _fetchAll(()=>_sb.from('hub_students').select('id,name,name_cn,status,status_note').order('id'),'Students'),
       _fetchAll(()=>_sb.from('hub_student_memberships').select('student_id,dept,class_code,num,start_date,end_date,pause_from,pause_to').order('id'),'Classes'),   /* v16 · 带请假起讫日 */
-      _fetchAll(()=>_sb.from('calendar_events').select('type,name,start_date,end_date,depts').order('id'),'Calendar')
+      _fetchAll(()=>_sb.from('calendar_days').select('year,day,kind,name,depts').order('day'),'Calendar')
     ]);
     const stuRes={data:stuData}, memRes={data:memData}, calRes={data:calData};
     /* v12 · 以前只收 active，行政把学生设成请假 → 那个孩子整个从点名名册消失，老师点不到他。
@@ -1248,7 +1249,8 @@ async function initApp(){
       return st==='active'||st==='paused';
     });
     allMemberships=memRes.data||[];
-    allCalendar=calRes.data||[];
+    allCalendar=(calRes.data||[]).map(r=>({year:+r.year,day:String(r.day).slice(0,10),kind:r.kind,name:r.name||'',depts:r.depts||[]}));
+    calYears=new Set(allCalendar.map(r=>r.year));
     // Load marker display names
     const{data:mn}=await _sb.rpc('get_marker_names');
     (mn||[]).forEach(u=>{markerNames[u.email]=u.display_name;});
@@ -1291,40 +1293,32 @@ async function loadAttendance(date){
 }
 
 // ── Holiday check: returns matching holiday or null ──
-// public_holiday / school_holiday / special_holiday / festival = no school
-// extra_class = override, school ON even during holiday
-const NO_SCHOOL_TYPES=['public_holiday','school_holiday','special_holiday','festival','centre_off'];   /* v30 · Calendar「中心关门」（Calendar v15 起有）以前没算进来 */
+/* v54（Owner 2026-12-29「所有跟假期有关的系统一定要读同一份 Calendar」）：
+   改读 calendar_days（Calendar 公布后的每日结果），不再自己从 calendar_events 算。
+   学生看法（某部门）：
+   · 中心整天没课：公假 PH1/PH2、补假 SUB、节日多放的日子 / 中心关门 OFF —— Extra Class 也不上（例：国庆日撞加课）
+   · 该部门的学校假期 SCHOOL —— 那天有该部门 Extra Class 就照常上课
+   · 该部门自己的休息日 DEPT_OFF（例：SRT 星期五休息）
+   以前漏掉的：Calendar 自动算的补假（例：2027 08/06、12/07、16/08）。 */
+const CAL_CENTRE_OFF=['PH1','PH2','SUB','OFF'];
+function _calRows(dateStr){ return allCalendar.filter(r=>r.day===dateStr); }
+function _calHas(r,dept){ return Array.isArray(r.depts)&&r.depts.includes(dept); }
 function getHoliday(dateStr,dept){
-  return allCalendar.find(ev=>{
-    if(!NO_SCHOOL_TYPES.includes(ev.type)) return false;
-    if(dateStr<ev.start_date) return false;
-    if(ev.end_date&&dateStr>ev.end_date) return false;
-    if(!ev.end_date&&dateStr!==ev.start_date) return false;
-    // depts null = all; depts array = only listed
-    if(ev.depts&&ev.depts.length>0&&!ev.depts.includes(dept)) return false;
-    return true;
-  })||null;
+  const rows=_calRows(dateStr);
+  return rows.find(r=>CAL_CENTRE_OFF.includes(r.kind))
+      || rows.find(r=>r.kind==='SCHOOL'&&_calHas(r,dept))
+      || rows.find(r=>r.kind==='DEPT_OFF'&&_calHas(r,dept))
+      || null;
 }
 function hasExtraClass(dateStr,dept){
-  return allCalendar.find(ev=>{
-    if(ev.type!=='extra_class') return false;
-    if(dateStr<ev.start_date) return false;
-    if(ev.end_date&&dateStr>ev.end_date) return false;
-    if(!ev.end_date&&dateStr!==ev.start_date) return false;
-    if(ev.depts&&ev.depts.length>0&&!ev.depts.includes(dept)) return false;
-    return true;
-  })||null;
+  const rows=_calRows(dateStr);
+  if(rows.some(r=>CAL_CENTRE_OFF.includes(r.kind))) return null;   // 中心整天没课 → 加课也不上
+  return rows.find(r=>r.kind==='EXTRA'&&_calHas(r,dept))||null;
 }
 function getHolidayAllDepts(dateStr){
-  return allCalendar.find(ev=>{
-    if(!NO_SCHOOL_TYPES.includes(ev.type)) return false;
-    if(dateStr<ev.start_date) return false;
-    if(ev.end_date&&dateStr>ev.end_date) return false;
-    if(!ev.end_date&&dateStr!==ev.start_date) return false;
-    if(!ev.depts||ev.depts.length===0) return true;
-    return false;
-  })||null;
+  return _calRows(dateStr).find(r=>CAL_CENTRE_OFF.includes(r.kind))||null;
 }
+function calPublished(dateStr){ return calYears.has(+String(dateStr).slice(0,4)); }
 
 // ── Transfer helpers ──
 // Find all memberships for a student that overlap a date range
@@ -2602,6 +2596,9 @@ function renderMark(){
   }
 
   // Holiday check for current dept
+  if(!calPublished(selectedDate)){
+    h+=`<div class="holiday-banner">⚠ The ${String(selectedDate).slice(0,4)} Calendar is not published yet — holidays are not shown. Ask the Calendar owner to publish it.</div>`;
+  }
   const markHoliday=getHoliday(selectedDate,currentDept);
   if(markHoliday){
     const extra=hasExtraClass(selectedDate,currentDept);
