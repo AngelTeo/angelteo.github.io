@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>NoticeGo-Holiday v44</title>
+<title>NoticeGo-Holiday v45</title>
 <style>
 :root{
   --acc:#5C1010; --grn:#0F6E56; --org:#854F0B; --red:#A32D2D; --pur:#534AB7;
@@ -234,7 +234,8 @@ function loadData(){
    ══════════════════════════════════════════════════════════════ */
 /* 38 → 39（2026-10-09）：改读 Calendar 的每日结果表 calendar_days；中心关门周进通知；SRT 改由 Calendar 卡 G 管；书本通知错字「知悲」→「知悉」；
    变成纯读者：拿掉 Holidays 编辑页 / HR View / 网上抓假期 / 贴上汇入；新增 Year Calendar（按部门全年，从 Calendar 的 Parent View 搬来） */
-const APP_VERSION = 44;   /* 43 → 44（2026-12-15 Owner）：Year Calendar / Teacher Notice 列印自动缩到一页 A4；Teacher Notice 也能印 */
+const APP_VERSION = 45;   /* 44 → 45（2026-12-29 Owner）：SRT 的 Parent Notice 改成全年一张假期清单（只改 SRT） */
+/* 44 */ //   /* 43 → 44（2026-12-15 Owner）：Year Calendar / Teacher Notice 列印自动缩到一页 A4；Teacher Notice 也能印 */
 /* 42 → 43（2026-12-15 Owner）：Hide KPM 只藏下方的文字列表，日历上的灰色照样显示 */
 /* 41 → 42（2026-12-11 Owner）：Year Calendar 和 Teacher Notice 可勾「Hide KPM school holiday」；Teacher Notice 认得 Calendar v17 的「Teachers work」关门（学生停课、老师上班） */ /* v41 */ //   /* 40 → 41（2026-12-10 Owner）：Teacher View 从 Year Calendar 搬出来，变成独立分页「👔 Teacher Notice」，排在 Parent Notice 后面 */ /* v40 */ //   /* 39 → 40（2026-12-10 Owner）：Year Calendar 加回 👔 TEACHER（老师角度：星期六上班、每月 PH / OFF 天数），读同一份 calendar_days */
 function flashSaved(){
@@ -2112,6 +2113,140 @@ function render_teacher(){
     <div class="print-only" style="display:none;text-align:center;margin-bottom:10px;font-family:Georgia,serif"><div style="font-size:20px;font-weight:700">${escapeHTML(((S.meta&&S.meta.centerName)||'Academee').toUpperCase())}</div><div style="font-size:13px">${yr} Teacher Holiday Calendar</div></div>
     ${_teacherYear(yr)}`;
 }
+/* ═══ v45 · 2026-12-29 · Owner：SRT 的 Parent Notice 只要「全年放假的安排」，不要每两个月一张 ═══
+   只改 SRT（SRK / GAK / ATC 照旧 6 张双月通知）。读同一份 calendar_days，SRT 学生角度：
+   · 中心放假（PH1 / PH2 / SUB / OFF，含老师照常上班的关门）→ SRT 停课
+   · SRT 自己的星期五／星期六休息（DEPT_OFF）→ 停课
+   · 有 SRT 的 KPM 学校假期（SCHOOL 含 SRT，且当天没有 SRT 补课）→ 停课
+   · SRT 星期六照常上课；星期日本来没课，不单独列，但连着的假期跨过星期日照样合成一段
+   · 连续停课的日子合成一行，名字列出这段里的全部假期；SRT 补课日另列 ★ */
+function _srtOffNames(yr, ds){
+  const rs=(_DAYS[yr]||[]).filter(r=>_dDay(r)===ds), names=[];
+  const add=(en)=>{ if(en && !names.includes(en)) names.push(en); };
+  const c=rs.find(r=>_CENTRE.includes(r.kind));
+  if(c) ((c.detail&&c.detail.items)||[{ n:c.name }]).forEach(i=>add(i.f || i.n));
+  const hasEC=rs.some(r=>r.kind==='EXTRA' && _dMatch(r,'SRT'));
+  if(!c && !hasEC) rs.filter(r=>r.kind==='SCHOOL' && (r.depts||[]).includes('SRT')).forEach(r=>add(String(r.name).replace(/^School Holiday \((.+)\)$/,'$1')));
+  if(!names.length) rs.filter(r=>r.kind==='DEPT_OFF' && (r.depts||[]).includes('SRT')).forEach(r=>add(r.name));
+  return names;
+}
+function _srtYearItems(yr){
+  const out=[]; let cur=null;
+  const dow=ds=>new Date(ds+'T12:00:00').getDay();
+  for(let t=new Date(yr,0,1,12); t.getFullYear()===yr; t.setDate(t.getDate()+1)){
+    const ds=`${yr}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    if(dow(ds)===0) continue;                       // 星期日：不开头、不结尾，只当桥
+    const nm=_srtOffNames(yr, ds);
+    if(!nm.length){ cur=null; continue; }
+    const prev=new Date(ds+'T12:00:00'); prev.setDate(prev.getDate()-(dow(ds)===1?2:1));
+    const pds=prev.toISOString().slice(0,10);
+    if(cur && cur.end===pds){ cur.end=ds; nm.forEach(n=>{ if(!cur.names.includes(n)) cur.names.push(n); }); }
+    else { cur={ start:ds, end:ds, names:nm.slice(), ec:false }; out.push(cur); }
+  }
+  out.forEach(g=>{   // 段落中间跨过的星期日，它的假期名也算进来（例如星期日的回历新年 + 星期一补假）
+    for(let t=new Date(g.start+'T12:00:00'); t.toISOString().slice(0,10)<=g.end; t.setDate(t.getDate()+1)) if(t.getDay()===0) _srtOffNames(yr, t.toISOString().slice(0,10)).forEach(x=>{ if(!g.names.includes(x)) g.names.push(x); });
+  });
+  out.forEach(g=>{   // 同一段里已经有原本的假期，就不再列它的补假
+    g.names=g.names.filter(n=>!(/^Replace: /.test(n) && g.names.includes(n.replace(/^Replace: /,''))));
+  });
+  const ecs=[...new Set((_DAYS[yr]||[]).filter(r=>r.kind==='EXTRA' && (r.depts||[]).includes('SRT')).map(_dDay))].sort();
+  ecs.forEach(ds=>out.push({ start:ds, end:ds, names:['SRT makeup class'], ec:true }));
+  return out.sort((a,b)=>a.start.localeCompare(b.start));
+}
+function _srtNameRow(n){
+  const sub=/^Replace: /.test(n), base=n.replace(/^Replace: /,''), cn=NOTICE_NAME_CN[base];
+  return sub ? `Replacement holiday — ${escapeHTML(base)}${cn?' · 补假：'+escapeHTML(cn):''}` : `${escapeHTML(base)}${cn?' · '+escapeHTML(cn):''}`;
+}
+function _srtDateTxt(g){
+  const f=ds=>{ const d=new Date(ds+'T12:00:00'); return `${String(d.getDate()).padStart(2,'0')} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]}`; };
+  const w=ds=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(ds+'T12:00:00').getDay()];
+  return g.end===g.start ? { d:f(g.start), w:w(g.start) } : { d:`${f(g.start)} – ${f(g.end)}`, w:`${w(g.start)} – ${w(g.end)}` };
+}
+function _srtClassDays(g){ let n=0; for(let t=new Date(g.start+'T12:00:00'); t.toISOString().slice(0,10)<=g.end; t.setDate(t.getDate()+1)) if(t.getDay()!==0) n++; return n; }
+function _buildSrtYearCard(yr, opts){
+  opts=opts||{}; const center=(S.meta&&S.meta.centerName)||'Academee', it=_srtYearItems(yr), cp=opts.compact;
+  const rows=it.map((g,i)=>{ const t=_srtDateTxt(g), bg=g.ec?'#f5f0fa':(i%2?'#faf8f5':'#fff');
+    return `<tr style="background:${bg}"><td style="padding:5px 8px;font-weight:700;white-space:nowrap;border-bottom:1px solid #eee">${g.ec?'★ ':''}${t.d}</td><td style="padding:5px 8px;color:#666;white-space:nowrap;border-bottom:1px solid #eee">${t.w}</td><td style="padding:5px 8px;border-bottom:1px solid #eee;${g.ec?'color:#7030A0;font-weight:700':''}">${g.ec?'Makeup class (SRT class as usual) · SRT 补课（照常上课）':g.names.map(_srtNameRow).join('<br>')}</td></tr>`; }).join('');
+  return `<div style="background:#fff;color:#222;font-family:Georgia,'Times New Roman',serif;">
+    <div style="text-align:center;padding-bottom:${cp?'10px':'14px'};margin-bottom:${cp?'12px':'18px'};border-bottom:3px solid #5C1010;">
+      <div style="font-size:${cp?'22px':'28px'};font-weight:700;letter-spacing:.06em;color:#5C1010;">${escapeHTML(center).toUpperCase()}</div>
+      <div style="font-size:11px;color:#888;margin-top:3px;letter-spacing:.05em;">SRT HOLIDAY NOTICE &nbsp;·&nbsp; SRT 假期通知</div>
+      <div style="font-size:${cp?'15px':'18px'};font-weight:700;color:#222;margin-top:6px;">Whole Year ${yr} &nbsp;·&nbsp; ${yr} 全年</div>
+    </div>
+    <div style="font-size:12px;line-height:1.7;margin-bottom:${cp?'10px':'14px'};color:#444;">
+      Dear Parents, please be informed of SRT's holiday arrangement for the whole of <b>${yr}</b>. There is no SRT class on the dates below.<br>
+      亲爱的家长，谨此通知 SRT <b>${yr} 全年</b>的休假安排。以下日期 SRT 不上课，敬请知悉。
+    </div>
+    ${it.length ? `<table style="width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:${cp?'10.5px':'11.5px'};line-height:1.45;border:1.5px solid #5C1010">
+      <thead><tr style="background:#5C1010;color:#fff"><th style="padding:6px 8px;text-align:left">Date 日期</th><th style="padding:6px 8px;text-align:left">Day 星期</th><th style="padding:6px 8px;text-align:left">Holiday 假期</th></tr></thead>
+      <tbody>${rows}</tbody></table>` : `<div style="padding:16px;text-align:center;color:#888;font-size:12px">No SRT holidays found for ${yr}.</div>`}
+    <div style="font-size:10.5px;color:#666;margin-top:8px;font-family:Arial,sans-serif">SRT classes run as usual on Saturdays unless listed above. · 除以上日期外，SRT 星期六照常上课。</div>
+    <div style="font-size:11px;line-height:1.8;margin-top:${cp?'10px':'16px'};padding-top:10px;border-top:.5px solid #ddd;color:#555;">
+      <i>Thank you for your understanding — see you in class!</i><br>感谢您的理解与配合，课堂上见！</div>
+    <div style="text-align:right;font-size:10px;color:#aaa;margin-top:10px;">— ${escapeHTML(center)} Management</div>
+  </div>`;
+}
+function _srtYearText(yr){
+  const center=(S.meta&&S.meta.centerName)||'Academee';
+  let txt=`*${center.toUpperCase()} - SRT HOLIDAY NOTICE*\n*Whole Year ${yr} · ${yr} 全年*\n\nDear Parents, there is no SRT class on these dates in ${yr}:\n亲爱的家长，${yr} 年以下日期 SRT 不上课：\n\n`;
+  _srtYearItems(yr).forEach(g=>{ const t=_srtDateTxt(g);
+    txt+= g.ec ? `★ ${t.d} (${t.w})\n   SRT makeup class (class as usual) · SRT 补课（照常上课）\n\n`
+               : `📅 ${t.d} (${t.w})\n${g.names.map(n=>'   '+_srtNameRow(n).replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"')).join('\n')}\n\n`; });
+  return txt+`SRT classes run as usual on Saturdays unless listed above.\n除以上日期外，SRT 星期六照常上课。\n\n— ${center} Management`;
+}
+function _srtYearPrint(yr){
+  const w=window.open('','_blank','width=780,height=900');
+  w.document.write(`<!DOCTYPE html><html><head><title>SRT Holiday Notice ${yr}</title><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{margin:0;font-family:Georgia,serif}@page{margin:10mm;size:A4}#p{padding:16px 24px;transform-origin:top left}</style></head><body><div id="p">${_buildSrtYearCard(yr,{compact:true})}</div><script>(function(){var el=document.getElementById('p'),H=1050,h=el.scrollHeight;if(h>H){var s=H/h;el.style.transform='scale('+s+')';el.style.width=(100/s)+'%';}window.print();})();<\/script></body></html>`);
+  w.document.close();
+}
+function _srtYearImage(yr){
+  const center=(S.meta&&S.meta.centerName)||'Academee', fn=`${center.replace(/\s+/g,'-')}_SRT_HolidayNotice_${yr}.png`;
+  const w=window.open('','_blank','width=700,height=960');
+  w.document.write(`<!DOCTYPE html><html><head><title>SRT Holiday Notice ${yr}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{margin:0;padding:20px;background:#f0ede8}.card{max-width:640px;margin:0 auto;background:#fff;padding:28px 32px;border-radius:10px}.toolbar{max-width:640px;margin:0 auto 14px;background:#5C1010;border-radius:8px;padding:10px 16px;font:12px Arial;color:#fff;display:flex;gap:10px;align-items:center}.toolbar button{padding:6px 14px;border:none;background:#F9CB42;color:#5C1010;border-radius:5px;cursor:pointer;font-weight:700}@media print{.toolbar{display:none}}</style></head><body>
+    <div class="toolbar"><b>Download PNG</b><button onclick="go()">⬇ Download PNG</button><button onclick="window.print()">🖨 PDF</button><span id="st"></span></div>
+    <div class="card" id="c">${_buildSrtYearCard(yr,{})}</div>
+    <script>function go(){var st=document.getElementById('st');st.textContent='Generating…';html2canvas(document.getElementById('c'),{scale:2,backgroundColor:'#ffffff'}).then(function(cv){var a=document.createElement('a');a.download='${fn}';a.href=cv.toDataURL('image/png');a.click();st.textContent='✓ Downloaded!';}).catch(function(e){st.textContent='Error: '+e.message;});}<\/script></body></html>`);
+  w.document.close();
+}
+function _srtYearCopy(yr){
+  const txt=_srtYearText(yr);
+  navigator.clipboard.writeText(txt).then(()=>alert('✓ Copied to clipboard!\n\nReady to paste into WhatsApp / WeChat.')).catch(()=>{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); alert('✓ Copied to clipboard!'); });
+}
+const _v44_render_parent = render_parent;
+render_parent = function(){
+  if(_noticeDept!=='SRT') return _v44_render_parent();
+  const el=document.getElementById('parent-content'), yr=window._holYear || new Date().getFullYear(), ok=_dOK(yr);
+  const btn=d=>`<button onclick="_noticeDept='${d}';render_parent()" style="padding:4px 12px;font-size:11px;border-radius:5px;cursor:pointer;font-family:inherit;background:${_noticeDept===d?'#C0392B':'var(--sur)'};color:${_noticeDept===d?'#fff':'var(--txt)'};border:.5px solid ${_noticeDept===d?'#C0392B':'var(--bdr)'}">${d}</button>`;
+  const it=ok?_srtYearItems(yr):[];
+  el.innerHTML = `
+    <div class="sub-nav" style="margin:-16px -16px 0;padding:6px 14px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:12px;font-weight:700">SRT · Whole year ${yr}</span>
+      <span style="font-size:11px;color:var(--mut);margin-left:8px">SRT gets one notice for the whole year · dates come from MasterHub Calendar</span>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:6px;padding:3px 0">
+        <select onchange="window._holYear=parseInt(this.value);render_parent()" style="min-width:74px;padding:4px 8px;font-size:11px">${_yearOpts(yr)}</select>
+      </div>
+    </div>
+    <div style="background:var(--sur);border-bottom:.5px solid var(--bdr);padding:8px 16px;display:flex;align-items:center;gap:6px;margin:0 -16px 14px;flex-wrap:wrap;">
+      <span style="font-size:10px;color:var(--mut);margin-right:4px;text-transform:uppercase;letter-spacing:.05em">Dept:</span>${['SRK','GAK','ATC','SRT'].map(btn).join('')}
+    </div>
+    ${ok ? `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+      <div style="min-width:180px;background:var(--sur);border:.5px solid var(--bdr);border-radius:10px;padding:14px;flex-shrink:0">
+        <div style="font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;margin-bottom:10px">Whole year ${yr}</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <button class="btn-plain" onclick="_srtYearPrint(${yr})" style="text-align:left">🖨 Print / Save PDF</button>
+          <button class="btn-plain" onclick="_srtYearImage(${yr})" style="text-align:left">📲 Download PNG</button>
+          <button class="btn-plain" onclick="_srtYearCopy(${yr})" style="text-align:left">📋 Copy Text</button>
+        </div>
+        <div style="margin-top:14px;padding-top:10px;border-top:.5px solid var(--bdr);font-size:10px;color:var(--mut);line-height:1.5">
+          <b style="color:var(--txt)">${it.filter(g=>!g.ec).length}</b> holiday period${it.filter(g=>!g.ec).length===1?'':'s'} · <b style="color:var(--txt)">${it.filter(g=>!g.ec).reduce((a,g)=>a+_srtClassDays(g),0)}</b> days without SRT class<br>
+          ${it.some(g=>g.ec)?`<b style="color:var(--txt)">${it.filter(g=>g.ec).length}</b> makeup class day${it.filter(g=>g.ec).length===1?'':'s'}<br>`:''}Bilingual (中英双语)
+        </div>
+      </div>
+      <div style="flex:1;min-width:0;background:#FFFFFF;border:.5px solid var(--bdr);border-radius:10px;overflow:hidden;padding:28px 32px;"><div id="notice-card-srt-year">${_buildSrtYearCard(yr,{})}</div></div>
+    </div>` : `<div class="empty">${yr} is not published in MasterHub Calendar yet.</div>`}`;
+};
+NOTICE_NAME_CN['Year End closure']='年终休息'; NOTICE_NAME_CN['Year-end closure']='年终休息';
+
 Object.assign(NOTICE_NAME_CN, {
   'School Holiday (Mid-term 1)':'学校假期（期中一）', 'School Holiday (Mid-term 2)':'学校假期（期中二）', 'School Holiday (Year-end)':'学校假期（年终）',
   'Cuti Penggal 1':'第一学期假期', 'Cuti Pertengahan Tahun':'年中学校假期', 'Cuti Penggal 2':'第二学期假期', 'Cuti Akhir Persekolahan':'年终学校假期',
