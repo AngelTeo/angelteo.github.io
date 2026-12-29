@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WordGo (v11) — Academee</title>
+<title>WordGo (v12) — Academee</title>
 <style>
 :root{
   /* ══ LAYER (LIB 层 · 改这一行换色) ══ */
@@ -823,10 +823,34 @@ function _wgYearUI(){
   let b=document.getElementById('yr-banner');
   if(!b){ b=document.createElement('div'); b.id='yr-banner'; const nav=document.querySelector('.nav'); nav.parentNode.insertBefore(b, nav.nextSibling); }
   const prev=[...WG_YEARS].filter(y=>y<WG_YEAR).pop();
-  b.innerHTML = WG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  const cf=_calConflicts();
+  const cfHTML = cf.total ? `<div style="margin:12px 16px;padding:12px 16px;background:#FCEBEB;border:1px solid #E24B4A;border-radius:8px;font-size:13px">
+      <b>⚠ ${cf.total} date(s) no longer match the Calendar</b> — ${cf.parts.join(' · ')}.<br>
+      <span style="font-size:12px">Fix: ⚙️ Settings → press <b>Generate</b> for ${cf.levels.join(', ')} (choose overwrite, type GENERATE). Dates are worked out again from the published Calendar.</span>
+    </div>` : '';
+  b.innerHTML = cfHTML + (WG_EMPTY ? `<div style="margin:12px 16px;padding:12px 16px;background:#FFF9E6;border:1px solid #F9CB42;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <b>${WG_YEAR} has no word lists or classes yet.</b>
       ${prev?`<button class="btn btn-pri" style="padding:7px 16px" onclick="_wgCopyFrom(${prev})">⧉ Copy from ${prev}</button><span style="font-size:12px;color:#854F0B">Copies the classes and word lists. All COPY / H/W dates and schedule start dates stay blank — set them in Schedule / Settings.</span>`:'<span style="font-size:12px">No earlier year to copy from.</span>'}
-    </div>` : '';
+    </div>` : '');
+}
+/* v12 · 已排好的日期里，有哪些跟现在的 Calendar 不符：
+   抄写周落在「死周」（上课 ≤ 2 天），或交功课日落在假日。Calendar 没公布的年份不检查。 */
+function _calConflicts(){
+  const out={total:0,levels:[],parts:[]};
+  if(!(S.calYears||[]).includes(WG_YEAR) || !S.holidays) return out;
+  for(const lv of ['SR','IN','JR']){
+    if(!S.classes.some(c=>c.level===lv)) continue;
+    let nc=0, nh=0; const ex=[];
+    for(const subj of streamsOf(lv)){
+      for(const x of (_dates(lv,subj)||[])){
+        if(!x) continue;
+        if(x.c && _isDeadWeek(x.c)){ nc++; if(ex.length<3) ex.push('copy '+x.c.slice(8,10)+'/'+x.c.slice(5,7)); }
+        if(x.h && isHoliday(x.h)){ nh++; if(ex.length<3) ex.push('homework '+x.h.slice(8,10)+'/'+x.h.slice(5,7)); }
+      }
+    }
+    if(nc+nh){ out.total+=nc+nh; out.levels.push(lv); out.parts.push(lv+': '+[nc?nc+' copy':'',nh?nh+' homework':''].filter(Boolean).join(' + ')+' (e.g. '+[...new Set(ex)].join(', ')+')'); }
+  }
+  return out;
 }
 async function _wgSetYear(y){
   if(!y || y===WG_YEAR) return;
@@ -939,7 +963,8 @@ function importAll(event){
 // UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 function genId(prefix){ return (prefix||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
-const WORDGO_BUILD = 11;   // v11（2026-12-29 Owner）：假期改读 Calendar 公布后的每日结果 calendar_days（跟 NoticeGo 同一份），不再自己从 calendar_events 算   // v10（2026-12-12 Owner）：资料搬上云端（wordgo_year）+ 年份切换 + Copy from 上一年（字词＋班级，日期留空）
+const WORDGO_BUILD = 12;   // v12（2026-12-29）：已排好的日期跟 Calendar 不符（抄写周放假、交功课日是假日）→ 顶部红色提醒；「只填空白」也会重排这些日期
+//   // v11（2026-12-29 Owner）：假期改读 Calendar 公布后的每日结果 calendar_days（跟 NoticeGo 同一份），不再自己从 calendar_events 算   // v10（2026-12-12 Owner）：资料搬上云端（wordgo_year）+ 年份切换 + Copy from 上一年（字词＋班级，日期留空）
 // [v7] 平台层色 — Master Redirect Card 的按钮用「目标层」的颜色, 不是本系统的层色。
 // WordGo 是 LIB (橄榄 #6B6B3A), 但跳去 CORE-Calendar 的按钮是 CORE 红。
 const CORE_COLOR = '#5C1010';
@@ -1170,7 +1195,7 @@ function generateSchedule(level, mode){
         : cWarm + Math.floor((k - cWarm) / cPer);     //   之后: cPer 组 = 1 周
       const wk = cWeeks[wi];
       if(!wk) break;
-      if(mode==='fill' && d[i].c) continue;
+      if(mode==='fill' && d[i].c && !_isDeadWeek(d[i].c)) continue;   // v12: 落在死周的也重排
       d[i].c = wk;
     }
 
@@ -1182,7 +1207,7 @@ function generateSchedule(level, mode){
       if(!wk) break;
       const day = (i < hPer) ? hStart : _firstSchoolDay(wk, hDay);
       if(!day) continue;
-      if(mode==='fill' && d[i].h) continue;
+      if(mode==='fill' && d[i].h && !isHoliday(d[i].h)) continue;    // v12: 落在假日的也重排
       d[i].h = day;
     }
   }
@@ -1227,7 +1252,7 @@ async function runGenerate(level, mode){
   }
   if(!generateSchedule(level, mode)) return;
   await saveAll(); flashSaved();
-  render_settings();
+  render_settings(); try{ _wgYearUI(); }catch(e){}
 
   // 生成后自检: 汇报 badPair 数量 (不阻挡, 只提示)
   const bad = streamsOf(level).reduce((s,subj)=>
@@ -1257,6 +1282,7 @@ function goPage(p){
   document.querySelectorAll('.ntab')[PAGE_MAP[p]]?.classList.add('on');
   const fn = window['render_'+p];
   if(typeof fn==='function') fn();
+  try{ _wgYearUI(); }catch(e){}
 }
 
 // ── Shared selectors ──────────────────────────────────────────────────────
@@ -2116,6 +2142,7 @@ async function initApp(){
       _weekClass  = S.classes[0]?.id || '';
     document.getElementById('build-badge').textContent = 'v' + WORDGO_BUILD;
     render_week();
+    _wgYearUI();   // v12: 假期拿到之后再检查一次已排日期
   }catch(e){
     console.error('initApp failed', e);
     alert('Load failed: '+(e.message||e)+'\nCheck connection / login and retry.');
