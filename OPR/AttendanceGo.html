@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1,user-scalable=no">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<title>OPR-AttendanceGo v54</title>
+<title>OPR-AttendanceGo v55</title>
 <style>
 :root{
   --layer:#8B6C2A;
@@ -182,7 +182,7 @@ body:not(.nt-on) .nt-only{display:none!important}   /* v32 · Notices：行政�
 <div id="app">
   <div class="nav">
     <button class="nav-home" onclick="location.href='/index.html'">←</button>
-    <div class="nav-logo">OPR-AttendanceGo <span class="ver">v53</span></div>
+    <div class="nav-logo">OPR-AttendanceGo <span class="ver">v55</span></div>
     <button class="ntab on" onclick="goPage('dashboard')">Dashboard</button>
     <button class="ntab" onclick="goPage('mark')">Mark</button>
     <button class="ntab" onclick="goPage('monthly')">Monthly</button>
@@ -270,7 +270,7 @@ const _sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 /* v28 · 云端一次最多回 1000 行（Supabase 预设上限），超过的不报错、直接截掉。
    以前 Monthly / Tracker / 两个 Export 一次抓整批 → SRK 一个月有 1,100–2,200 行，月底那几天整片或半片看不到；
    Export 只有最早的 1,000 行。现在一律分批抓到完（Owner 10-19 GO）。 */
-const APP_VERSION=54;   /* v54 · 假期改读 calendar_days（同一份 Calendar） */   /* v53 · 换了 slot（Change slot）又在换去的那堂缺席 → 补课补的是换去的那堂（之前撞「同一堂缺课」存不进去）（Owner 11-16 · TAY BOU WEN） */ /* v52 */ //   /* v52 · 补课可以改日期（学生延期）：取消旧的＋新增一笔在同一个交易（att_swap_move）（Owner 11-07） */ /* v51 */ //   /* v51 · 连续 2 个上课日无故缺席：Dashboard Contact Parents 列出来、Monthly 那两天右上角 ⚠️；行政写下联络结果后才消失（Owner 10-28，资料库 Step I） */ /* v50 */ //   /* v50 · 「Make one message」改成今天以后的全部（发过的也放）—— 行政每天重复发报告（Owner 10-28，配合资料库 Step H3） */ /* v49 */ //   /* v49 · Notices 清单：同一次登记、同一个孩子（SRK＋GAK 等多部门）合成一张卡；登记时同一孩子同一部门已有日子重叠的同类通知 → Review 红字提醒（LL 10-26） */ /* v48 */ //   /* v48 · 「Visitors」改名「Replacement / Change slot」（Owner 10-24：Visitors 会误会是外面的学生） */ /* v47 */ //   /* v47 · Monthly 标记（Owner 10-24 15:0x 定）：补课那格「R for 31/10」（补哪一天）、缺席已补那格「R on 24/10」、换课去的那班只打勾不写字 */ /* v46 */ //   /* v46 · 换 slot 在自己班月报的标签改成「去上的那班」→LV7.SAT.AM（v45 误写成自己的班）；来访的那班月报也列出 Visitors（补课 / 换 slot 来的孩子），标他自己的班，不算进这班出席率（Owner 10-24 14:1x） */ /* v45 */ //   /* v45 · 同一天自己也有课、又来补课（预补）→ 补课那堂另存一笔（session 1），两笔不互相盖；Monthly 本班那天不再误标 Rep；补课只认补课那班的纪录；标签：补课 = for 日期、已补 = Made up 日期、换 slot = 自己原本的班（Owner 10-24） */ /* v44 */ //   /* v44 · Notices：原因 / 时间 / 接送人每个孩子各自一格（之前整张表一个，最后打的盖掉前面的 · 10-24 行政回报）；Monthly 格子也显示早走 / 晚到 / 晚接 / 换人接；Late / Early 再按一次可以改时间或改回没点（Owner 10-24） */ /* v43 */ //   /* v43 · SRT 补课 / 换 slot 改成一个画面、一行一个孩子（照 MiscGo）：Absent 选日期（过去 / 未来都行）、去哪补 = 日期 + AM/NN/PM 班自动（跨级标黄）；换 slot「跳过哪天」系统自动算；存好写 MiscGo 纪录、马上出一则讯息；预补的那天 All ✓ 自动记缺席（Owner 10-23） */    /* v42 · 没有网课了：E-Class 纪录照一般出席显示 ✓ / 迟到，不再显示 E·NN；点名页不再挂 E-Class 标签（Owner 10-23） */   /* v41 · 照 MiscGo：按 Open WhatsApp / Copy text 就算送出（不用再按 I've sent it）；MiscGo 纪录跟着标已送出；换时间 / 换人接的 MiscGo 纪录不再自动关掉（MiscGo Dashboard 看得到）（Owner 10-23 16:3x） */
+const APP_VERSION=55;   /* v55 · Monthly 选哪个月就列那个月有学生的班（以前只列今天有学生的班 → 选 1 月看不到 SR） · 换班那天，旧班的 All ✓ 和人数不再算已换走的孩子（Owner 12-30） */   /* v54 · 假期改读 calendar_days（同一份 Calendar） */   /* v53 · 换了 slot（Change slot）又在换去的那堂缺席 → 补课补的是换去的那堂（之前撞「同一堂缺课」存不进去）（Owner 11-16 · TAY BOU WEN） */ /* v52 */ //   /* v52 · 补课可以改日期（学生延期）：取消旧的＋新增一笔在同一个交易（att_swap_move）（Owner 11-07） */ /* v51 */ //   /* v51 · 连续 2 个上课日无故缺席：Dashboard Contact Parents 列出来、Monthly 那两天右上角 ⚠️；行政写下联络结果后才消失（Owner 10-28，资料库 Step I） */ /* v50 */ //   /* v50 · 「Make one message」改成今天以后的全部（发过的也放）—— 行政每天重复发报告（Owner 10-28，配合资料库 Step H3） */ /* v49 */ //   /* v49 · Notices 清单：同一次登记、同一个孩子（SRK＋GAK 等多部门）合成一张卡；登记时同一孩子同一部门已有日子重叠的同类通知 → Review 红字提醒（LL 10-26） */ /* v48 */ //   /* v48 · 「Visitors」改名「Replacement / Change slot」（Owner 10-24：Visitors 会误会是外面的学生） */ /* v47 */ //   /* v47 · Monthly 标记（Owner 10-24 15:0x 定）：补课那格「R for 31/10」（补哪一天）、缺席已补那格「R on 24/10」、换课去的那班只打勾不写字 */ /* v46 */ //   /* v46 · 换 slot 在自己班月报的标签改成「去上的那班」→LV7.SAT.AM（v45 误写成自己的班）；来访的那班月报也列出 Visitors（补课 / 换 slot 来的孩子），标他自己的班，不算进这班出席率（Owner 10-24 14:1x） */ /* v45 */ //   /* v45 · 同一天自己也有课、又来补课（预补）→ 补课那堂另存一笔（session 1），两笔不互相盖；Monthly 本班那天不再误标 Rep；补课只认补课那班的纪录；标签：补课 = for 日期、已补 = Made up 日期、换 slot = 自己原本的班（Owner 10-24） */ /* v44 */ //   /* v44 · Notices：原因 / 时间 / 接送人每个孩子各自一格（之前整张表一个，最后打的盖掉前面的 · 10-24 行政回报）；Monthly 格子也显示早走 / 晚到 / 晚接 / 换人接；Late / Early 再按一次可以改时间或改回没点（Owner 10-24） */ /* v43 */ //   /* v43 · SRT 补课 / 换 slot 改成一个画面、一行一个孩子（照 MiscGo）：Absent 选日期（过去 / 未来都行）、去哪补 = 日期 + AM/NN/PM 班自动（跨级标黄）；换 slot「跳过哪天」系统自动算；存好写 MiscGo 纪录、马上出一则讯息；预补的那天 All ✓ 自动记缺席（Owner 10-23） */    /* v42 · 没有网课了：E-Class 纪录照一般出席显示 ✓ / 迟到，不再显示 E·NN；点名页不再挂 E-Class 标签（Owner 10-23） */   /* v41 · 照 MiscGo：按 Open WhatsApp / Copy text 就算送出（不用再按 I've sent it）；MiscGo 纪录跟着标已送出；换时间 / 换人接的 MiscGo 纪录不再自动关掉（MiscGo Dashboard 看得到）（Owner 10-23 16:3x） */
 /* v40   /* v40 · 卡片上直接「I've sent it」＋ 从 WhatsApp 回来自动问「送出了吗」；点名页换人接一律显示 🚗 Pick-up change（Owner 10-23 16:04） */
 /* v39   /* v39 · WhatsApp 照 MiscGo 开法（直接开 app，不留 Share on WhatsApp 网页）；合并发：部门不勾 = 全部部门（Owner 10-23） */
 /* v38   /* v38 · 全套（v33）＋ 线上 v34–v37 的修正：All ✓ 照固定例外（v34）、Follow-Up 必填（v35）、SRT 补课卡片＋日子 → 时段 → 班（v36 / v37） */
@@ -1337,6 +1337,13 @@ function getTransferTarget(studentId,dept,endDate){
   )||null;
 }
 
+/* v55 · 那天刚换去同部门别的班 → 点名算新班的，旧班不算他 */
+function movedOutOn(studentId,dept,classCode,date){
+  const L=allMemberships.filter(m=>m.student_id===studentId&&m.dept===dept&&m.start_date<=date&&(m.end_date==null||m.end_date>=date));
+  const here=L.filter(m=>m.class_code===classCode);
+  return here.length>0&&here.every(m=>m.end_date===date)&&L.some(m=>m.class_code!==classCode&&m.start_date===date&&!String(m.class_code||'').includes('RSVP'));
+}
+
 // ── Get students for a dept+class_code ──
 function getClassStudents(dept,classCode){
   const mems=allMemberships.filter(m=>m.dept===dept&&m.class_code===classCode&&m.start_date<=selectedDate&&(m.end_date==null||m.end_date>=selectedDate));
@@ -1797,6 +1804,13 @@ function getDeptClasses(dept,filterToday=true){
   if(dept==='SRT'&&filterToday) sorted=sorted.filter(c=>isSRTToday(c));
   sorted=sorted.filter(c=>!c.includes('RSVP'));
   return sorted;
+}
+
+/* v55 · Monthly 用：选的那个月里有学生的班（跟下面的名单同一个条件），不看今天 */
+function getMonthClasses(dept,ym){
+  const a=ym+'-01', b=ym+'-31';
+  return [...new Set(allMemberships.filter(m=>m.dept===dept&&m.start_date<=b&&(m.end_date==null||m.end_date>=a)).map(m=>m.class_code))]
+    .filter(c=>!c.includes('RSVP')).sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
 }
 
 // ── Navigation ──
@@ -2649,7 +2663,7 @@ function renderMark(){
     // Row 3: Class buttons within category
     h+=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">`;
     filteredClasses.forEach(code=>{
-      const sts=getClassStudents(currentDept,code).filter(s=>!swAwayOn(s.id,code,selectedDate));   /* v19 */
+      const sts=getClassStudents(currentDept,code).filter(s=>!swAwayOn(s.id,code,selectedDate)&&!movedOutOn(s.id,currentDept,code,selectedDate));   /* v19 */
       const mc=sts.filter(s=>getStatus(s.id,currentDept,currentSession)!=='unmarked').length;
       const _exp=expectedCount(sts,currentDept,currentSession);   /* v12 · 请假的不算，否则这班永远点不完 */
       /* v14 · Follow-Up 没做完，这班点名不算完成（Owner 27-09 裁定） */
@@ -2668,10 +2682,10 @@ function renderMark(){
     // Show selected class only
     const code=markClass;
     const students=getClassStudents(currentDept,code);
-    const homeStu=students.filter(s=>!swAwayOn(s.id,code,selectedDate));   /* v19 · 今天换去别的时段的，不算这一班 */
+    const homeStu=students.filter(s=>!swAwayOn(s.id,code,selectedDate)&&!movedOutOn(s.id,currentDept,code,selectedDate));   /* v19 · 今天换去别的时段的，不算这一班 */
     const markedCount=homeStu.filter(s=>getStatus(s.id,currentDept,currentSession)!=='unmarked').length;
     const expectCount=expectedCount(homeStu,currentDept,currentSession);   /* v12 · 请假的不算进分母 */
-    const fuOk=fuClassDone(students,currentDept,code,selectedDate,currentSession);   /* v14 */
+    const fuOk=fuClassDone(students.filter(s=>!movedOutOn(s.id,currentDept,code,selectedDate)),currentDept,code,selectedDate,currentSession);   /* v14 */
     const allMarked=markedCount===expectCount&&expectCount>0&&fuOk;
     h+=`<div class="card" style="padding:0">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bdr)">
@@ -2894,7 +2908,7 @@ async function clearAll(dept,classCode){
 async function markAll(dept,classCode,status){
   const scrollY=window.scrollY;
   const openIds=[...document.querySelectorAll('.class-body.open')].map(el=>el.id);
-  const _all=getClassStudents(dept,classCode).filter(s=>!swAwayOn(s.id,classCode,selectedDate));   /* v19 · 换走的不点，免得盖掉他在来访班的纪录 */
+  const _all=getClassStudents(dept,classCode).filter(s=>!swAwayOn(s.id,classCode,selectedDate)&&!movedOutOn(s.id,dept,classCode,selectedDate));   /* v19 · 换走的不点，免得盖掉他在来访班的纪录 */
   /* v30 · All ✓ 只补「还没点」的孩子，老师已经点好的不动。
      v33 · 还没点的孩子照这个顺序决定记什么（Owner 10-22「在对应的格子里标记上」）：
        1 家长请假通知 → 照通知的原因记缺席（MC → MC）
@@ -2966,7 +2980,7 @@ let _monthlyTok=0;   /* v28 */   // 0=single(SRK/GAK/SRT), 1=ATC功课班, 2=ATC
 
 async function renderMonthly(){
   const el=document.getElementById('monthly-content');
-  const classes=getDeptClasses(monthlyDept,false);
+  const classes=getMonthClasses(monthlyDept,monthlyMonth);   /* v55 */
   const cats=[...new Set(classes.map(c=>extractCat(c)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   if(!monthlyCat||!cats.includes(monthlyCat)) monthlyCat=cats[0]||'';
   const filteredClasses=classes.filter(c=>extractCat(c)===monthlyCat);
