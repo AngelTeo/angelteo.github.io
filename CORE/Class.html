@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MasterHub — Class v13</title>
+<title>MasterHub — Class v14</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <!-- ══ NAV ══ -->
 <div class="nav">
   <button class="nav-home" onclick="location.href='/index.html'" title="Home">←</button>
-  <div class="nav-logo">MasterHub — Class <span class="ver">v13</span></div>
+  <div class="nav-logo">MasterHub — Class <span class="ver">v14</span></div>
   <button class="ntab on" onclick="goPage('dashboard')">Dashboard</button>
   <button class="ntab" onclick="goPage('list')">All Classes</button>
   <button class="ntab" onclick="goPage('manage')">Manage</button>
@@ -209,7 +209,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
     <span id="list-count" style="font-size:12px;font-weight:600"></span>
     <span style="display:inline-flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px">
       <span style="display:inline-flex;border:.5px solid var(--bdr);border-radius:8px;overflow:hidden">
-        <button id="vw-today" class="btn btn-sm" style="border:none;border-radius:0;background:var(--layer);color:#fff" onclick="setView('today')">Today</button>
+        <button id="vw-today" class="btn btn-sm" style="border:none;border-radius:0;background:var(--layer);color:#fff" onclick="setView('today')">Now</button>
         <button id="vw-next" class="btn btn-sm" style="border:none;border-radius:0" onclick="setView('next')"></button>
       </span>
       <input type="date" id="vw-date" style="display:none;min-width:0;padding:3px 6px;font-size:11px" onchange="if(this.value){UI.viewDate=this.value;renderList();}">
@@ -243,7 +243,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       <div>System: <b>MasterHub — Class</b></div>
       <div>资料来源: <code style="background:var(--sur2);padding:2px 6px;border-radius:4px;font-size:11px">云端（全平台唯一）</code></div>
       <div>Records: <b><span id="manage-total">0</span> total (<span id="manage-active">0</span> active, <span id="manage-archived">0</span> archived)</b></div>
-      <div>Version: <span class="ver">v13</span></div>
+      <div>Version: <span class="ver">v14</span></div>
     </div>
   </div>
   <div style="margin-top:40px;text-align:center">
@@ -257,7 +257,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 13;   /* v13（2026-12-29）：GAK 班名画面补 GAK- 前缀，不再像跟 SRK 重复 */
+const APP_VERSION = 14;   /* v14（2026-12-30）：「Today｜2027」改成跟 Student v43 同一套叫法「Now｜From 4 Jan 2027」；1 月 1 日到开学前不会跳去后年 */
+/* v13（2026-12-29）：GAK 班名画面补 GAK- 前缀，不再像跟 SRK 重复 */
 //    /* v12（2026-12-29 Owner）：「Today ｜ 明年」切换，看明年开哪几班；明年模式新增的班自动带开班日 */
 //    /* v11（2026-12-28 Owner）：开班日 / 停班日（hub_classes.open_date / close_date） */
 const STORAGE_KEY = 'masterhub_class_v6';
@@ -593,19 +594,26 @@ function sortBy(col){
 // ══ RENDER LIST (All Classes) ══
 /* v12 · 「Today ｜ 明年」：明年＝用明年第一天去看哪些班开着（开班日 ≤ 那天 < 停班日）。
    明年第一天取明年最多孩子开始上新班的那一天（例：2027-01-04），没有就用明年 1 月 1 日。资料只有一份。 */
-async function nextYearDate(){
-  const y = new Date().getFullYear() + 1, lo = y + '-01-01', hi = (y + 1) + '-01-01', cnt = {};
+async function _bestStart(lo, hi){
+  const cnt = {};
   try{
     const { data } = await _sb.from('hub_student_memberships').select('start_date').gte('start_date', lo).lt('start_date', hi);
     (data||[]).forEach(r => { if(r.start_date) cnt[r.start_date] = (cnt[r.start_date]||0) + 1; });
   }catch(e){}
   S.classes.forEach(cl => { if(cl.openDate && cl.openDate >= lo && cl.openDate < hi) cnt[cl.openDate] = (cnt[cl.openDate]||0) + 1; });
-  let best = lo, n = 0; Object.keys(cnt).sort().forEach(d => { if(cnt[d] > n){ n = cnt[d]; best = d; } });
+  let best = null, n = 0; Object.keys(cnt).sort().forEach(d => { if(cnt[d] > n){ n = cnt[d]; best = d; } });
   return best;
 }
+/* v14 · 一月初新班还没开始（例：1/1–3/1）还是看今年，跟 Student v43 一样 */
+async function nextYearDate(){
+  const d0 = new Date(), y = d0.getFullYear(), t = y + '-' + String(d0.getMonth()+1).padStart(2,'0') + '-' + String(d0.getDate()).padStart(2,'0');
+  if(d0.getMonth() === 0){ const d = await _bestStart(y + '-01-01', y + '-02-01'); if(d && d > t) return d; }
+  return (await _bestStart((y+1) + '-01-01', (y+2) + '-01-01')) || (y+1) + '-01-01';
+}
+function _nice(ds){ const p = String(ds||'').split('-'); return p.length === 3 ? (+p[2]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1] + ' ' + p[0] : (ds||''); }
 async function setView(v){
   UI.view = v;
-  if(v === 'next' && !UI.viewDate) UI.viewDate = await nextYearDate();
+  if(v === 'next' && !UI.viewDate) UI.viewDate = UI.nextDate || await nextYearDate();
   renderList();
 }
 function _openOn(cl, d){
@@ -614,14 +622,15 @@ function _openOn(cl, d){
 }
 function renderList(){
   let list = [...S.classes];
-  const _ny = new Date().getFullYear() + 1, _next = UI.view === 'next' && UI.viewDate;
+  if(!UI.nextDate && !UI._ndBusy && S.classes.length){ UI._ndBusy = true; nextYearDate().then(d => { UI.nextDate = d; UI._ndBusy = false; renderList(); }); }
+  const _next = UI.view === 'next' && UI.viewDate, _nd = _next ? UI.viewDate : (UI.nextDate || ''), _ny = _nd ? _nd.slice(0,4) : new Date().getFullYear() + 1;
   const bT = document.getElementById('vw-today'), bN = document.getElementById('vw-next'), di = document.getElementById('vw-date'), bn = document.getElementById('vw-banner');
-  if(bN){ bN.textContent = String(_ny);
+  if(bN){ bN.textContent = _next || (_nd && _nd.slice(5) !== '01-01') ? 'From ' + _nice(_nd) : String(_ny);
     bT.style.background = _next ? '' : 'var(--layer)'; bT.style.color = _next ? '' : '#fff';
     bN.style.background = _next ? 'var(--layer)' : ''; bN.style.color = _next ? '#fff' : '';
     di.style.display = _next ? '' : 'none'; if(_next) di.value = UI.viewDate;
     bn.style.display = _next ? '' : 'none';
-    if(_next) bn.innerHTML = '<b>You are looking at ' + _ny + '</b> — classes open on ' + esc(UI.viewDate) + '. A new class added here gets Open date ' + esc(UI.viewDate) + '. A class that will not run in ' + _ny + ': fill its Close date and set Status to archived.';
+    if(_next) bn.innerHTML = '<b>Classes open from ' + _nice(UI.viewDate) + '</b>. A new class added here gets Open date ' + esc(UI.viewDate) + '. A class that will not run in ' + _ny + ': fill its Close date and set Status to archived.';
   }
   // Filter archived / open on the chosen day
   if(_next) list = list.filter(c => _openOn(c, UI.viewDate));

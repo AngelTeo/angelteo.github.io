@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MasterHub — Student v42</title>
+<title>MasterHub — Student v43</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -101,6 +101,28 @@ table.data tbody tr:hover{background:#FFF9E6}
 .dept-tag { padding: 6px 14px; border-radius: 16px; border: .5px solid var(--bdr); cursor: pointer; font-size: 11px; background: var(--sur); color: var(--mut); }
 .dept-tag:hover { background: var(--sur2); }
 .dept-tag.on { background: var(--layer); border-color: var(--layer); color: #fff; }
+/* v43 · 升班状态 */
+.ul-tag { display: inline-flex; flex-direction: column; gap: 2px; border-radius: 12px; line-height: 1.25; }
+.ul-tag small { font-size: 11px; font-weight: 700; }
+.ul-tag.done small { color: #0F6E56; }
+.ul-tag.todo { border-color: #D9822B; }
+.ul-tag.todo small { color: #A84300; }
+.ul-tag.on small { color: #fff; }
+.ul-box { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 12px; padding: 14px 16px; border-radius: 10px; border: 1.5px solid; }
+.ul-box .ic { width: 34px; height: 34px; border-radius: 50%; color: #fff; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 34px; }
+.ul-box .tx { flex: 1 1 180px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.ul-box .tx b { display: block; font-size: 17px; line-height: 1.3; }
+.ul-box .bt { display: flex; gap: 8px; flex-wrap: wrap; }
+.ul-box .btn { font-size: 13px; padding: 10px 16px; }
+.ul-box.done { background: #E7F6F0; border-color: #0F6E56; color: #0B4F3E; }
+.ul-box.done .ic { background: #0F6E56; }
+.ul-box.todo { background: #FFF1E0; border-color: #D9822B; color: #6E2F00; }
+.ul-box.todo .ic { background: #C65D00; }
+.ul-box.info { background: #EAF2FB; border-color: #236FAD; color: #123F66; }
+.ul-box.info .ic { background: #236FAD; }
+.ul-box strong { white-space: nowrap; }
+@media (max-width: 700px) { table.data.ul-tbl { width: 680px; } }   /* 手机：名单可左右滑，名字看得完整 */
+.ul-go { display: inline-block; font-size: 11px; font-weight: 700; color: #0F6E56; line-height: 1.35; }
 .class-tile {
   padding: 7px 10px;
   border: .5px solid var(--bdr);
@@ -439,7 +461,8 @@ const STORAGE_KEY = 'masterhub_student_v16';
 const BACKUP_KEY  = STORAGE_KEY + '_backup';
 const PENDING_KEY = STORAGE_KEY + '_pending';
 let   UNSYNCED    = false;
-const APP_VERSION = 42;   /* 41 → 42（2026-12-29 Owner）：部门页右上「Today ｜ 明年」切换：看明年第一天的班级名单，在那里直接 Up Level / 换班 / 加新生，日期自动带明年第一天。资料仍只有一份 */
+const APP_VERSION = 43;   /* 42 → 43（2026-12-30 Owner）：升班一眼看得出。班级按钮写「Up Level done / not done」，班级里一条大字说去哪班、哪天；整班一按就升；「Today｜2027」改成「Now｜From 4 Jan 2027」。只改画面，资料与写入方式不变 */
+//    /* 41 → 42（2026-12-29 Owner）：部门页右上「Today ｜ 明年」切换：看明年第一天的班级名单，在那里直接 Up Level / 换班 / 加新生，日期自动带明年第一天。资料仍只有一份 */
 //    /* 40 → 41（2026-12-19 Owner）：班级名单下面多一段「Starting soon」，列出还没开课的新加学生（以前加完会从名单「消失」） */
 /* v30 · 顶栏那颗版本徽章以前是硬写的「v26」，v27 / v28 / v29 上线後顶栏一直显示 v26，
    行政看画面根本分不出换了没有。现在改成开机自动跟着 APP_VERSION 走，永远不会再对不上。 */
@@ -951,16 +974,95 @@ function getDeptCount(dept) { return getStudentsByDept(dept).length; }
    明年那一天不写死：取明年最多孩子开始上新班的那一天（例：2027-01-04）；没有就用明年 1 月 1 日。 */
 var VIEW = { mode: 'today', date: null };
 function viewDate(){ return VIEW.mode === 'next' ? (VIEW.date || nextYearDate()) : null; }
-function nextYearDate(){
-  var y = new Date().getFullYear() + 1, lo = y + '-01-01', hi = (y + 1) + '-01-01', cnt = {};
+/* v43 · 切换看的是哪一年：平时＝明年。一月初新班还没开始（例：1/1–3/1，新班 4/1 开始）还是看今年，不会一过元旦就跳去后年。 */
+function _bestStart(lo, hi){
+  var cnt = {};
   (S.students || []).forEach(function(s){
     [].concat(s.memberships || [], s.memberships_history || []).forEach(function(m){
-      if (m.start_date && m.start_date >= lo && m.start_date < hi) cnt[m.start_date] = (cnt[m.start_date] || 0) + 1;
+      if (m.start_date && m.start_date >= lo && m.start_date < hi && !(m.end_date && m.end_date <= m.start_date)) cnt[m.start_date] = (cnt[m.start_date] || 0) + 1;
     });
   });
-  var best = lo, n = 0; Object.keys(cnt).sort().forEach(function(d){ if (cnt[d] > n) { n = cnt[d]; best = d; } });
+  var best = null, n = 0; Object.keys(cnt).sort().forEach(function(d){ if (cnt[d] > n) { n = cnt[d]; best = d; } });
   return best;
 }
+function switchYear(){
+  var t = _today(), y = +t.slice(0, 4);
+  if (t.slice(5, 7) === '01') { var d = _bestStart(y + '-01-01', y + '-02-01'); if (d && d > t) return y; }
+  return y + 1;
+}
+function nextYearDate(){ var y = switchYear(); return _bestStart(y + '-01-01', (y + 1) + '-01-01') || y + '-01-01'; }
+/* 升班季：前一年 11 月 1 日起，到新班第一天前一天。只有这段时间才提醒「还没升」 */
+function ulSeason(){ var t = _today(); return t >= (switchYear() - 1) + '-11-01' && t < nextYearDate(); }
+function niceDate(ds, noYear){ var p = String(ds || '').split('-'); if (p.length !== 3) return ds || ''; return (+p[2]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1] - 1] + (noYear ? '' : ' ' + p[0]); }
+/* 这一行班籍已排好结束 → 那天去哪一班（同部门、同一天开始的那一行）；没有就是结束不续 */
+function nextClassOf(s, m){
+  if (!m.end_date) return null;
+  var n = [].concat(s.memberships_history || [], s.memberships || []).find(function(x){ return x !== m && x.dept === m.dept && x.class !== m.class && x.start_date === m.end_date && !(x.end_date && x.end_date <= x.start_date); });
+  return n ? n.class : null;
+}
+/* 这一班现在的孩子，新学年的去向。永远看「现在」的名单，跟切换到哪一边无关 */
+function classMove(dept, cls){
+  var lo = switchYear() + '-01-01', r = { n: 0, to: {}, toN: 0, leave: 0, left: 0, date: null };
+  (S.students || []).forEach(function(s){
+    if (s.status === 'Archived' || s.status === 'Transferred') return;
+    (s.memberships || []).forEach(function(m){
+      if (m.dept !== dept || m.class !== cls) return;
+      r.n++;
+      if (!m.end_date) { r.left++; return; }
+      var to = nextClassOf(s, m);
+      if (to && m.end_date >= lo) { r.to[to] = (r.to[to] || 0) + 1; r.toN++; if (!r.date || m.end_date < r.date) r.date = m.end_date; }
+      else r.leave++;
+    });
+  });
+  /* SRT 不在一月升班；RSVP 是候位 → 不提醒 */
+  r.state = (dept === 'SRT' || /RSVP/i.test(cls) || !r.n || !ulSeason()) ? '' : (!r.left ? 'done' : (r.toN ? 'part' : 'todo'));
+  return r;
+}
+/* 下一级有哪些班（BB→JR→IN→SR；ATC1→ATC2…）；最高一级没有 */
+function nextLevelClasses(dept, cls){
+  var all = getClasses(dept).filter(function(c){ return !/RSVP/i.test(c); });
+  if (dept === 'ATC') return all.filter(function(c){ return classNum(c) === classNum(cls) + 1; });
+  if (dept === 'SRT') return [];
+  var o = STAGE_ORDER[classStage(cls)];
+  return o === undefined ? [] : all.filter(function(c){ return STAGE_ORDER[classStage(c)] === o - 1; });
+}
+/* 还没开始、已排好要进这一班的人数 */
+function incoming(dept, cls){
+  var t = _today(), r = { n: 0, date: null };
+  (S.students || []).forEach(function(s){
+    if (s.status === 'Archived' || s.status === 'Transferred') return;
+    (s.memberships_history || []).forEach(function(m){ if (m.dept === dept && m.class === cls && m.start_date > t && !(m.end_date && m.end_date <= m.start_date)) { r.n++; if (!r.date || m.start_date < r.date) r.date = m.start_date; } });
+  });
+  return r;
+}
+function kids(n){ return n + (n === 1 ? ' child' : ' children'); }
+function ulTagLine(mv){
+  if (mv.state === 'done') return '<small>✓ ' + (mv.toN ? 'Up Level done' : 'Finishing') + '</small>';
+  if (mv.state === 'part') return '<small>✓ ' + mv.toN + ' done · ' + mv.left + ' stay</small>';
+  if (mv.state === 'todo') return '<small>! Up Level not done</small>';
+  return '';
+}
+/* 班级里最上面那一条大字 */
+function ulBox(dept, cls){
+  var mv = classMove(dept, cls), nm = esc(clsName(dept, cls)), D = nextYearDate(), q = "'" + esc(dept) + "','" + esc(cls) + "'";
+  function box(k, ic, t, d, b){ return '<div class="ul-box ' + k + '"><span class="ic">' + ic + '</span><div class="tx"><b>' + t + '</b>' + d + '</div>' + (b ? '<div class="bt">' + b + '</div>' : '') + '</div>'; }
+  if (viewDate()) {
+    if (mv.state === 'todo') return box('todo', '!', 'Up Level not done', kids(mv.left) + ' from the old year ' + (mv.left === 1 ? 'is' : 'are') + ' still in ' + nm + '.', ulBtn());
+    return '';
+  }
+  if (!mv.state) return '';
+  var names = Object.keys(mv.to).sort(function(a, b){ return cmpClass(dept, a, b); });
+  var see = names.map(function(c){ return '<button class="btn" onclick="window.ulSee(\'' + esc(c) + '\',\'' + esc(mv.date) + '\')">See new ' + esc(clsName(dept, c)) + ' →</button>'; }).join('');
+  var go = names.length === 1 ? kids(mv.toN) + ' → <strong>' + esc(clsName(dept, names[0])) + '</strong>' : names.map(function(c){ return mv.to[c] + ' → <strong>' + esc(clsName(dept, c)) + '</strong>'; }).join(' · ');
+  var when = mv.date ? 'On ' + niceDate(mv.date) + ': ' : '', lv = mv.leave ? ' ' + kids(mv.leave) + ' finishing.' : '';
+  if (mv.state === 'done') return mv.toN ? box('done', '✓', 'Up Level done', when + go + '.' + lv + ' Nothing to do here.', see) : box('done', '✓', 'Finishing', kids(mv.leave) + ' finishing. Nothing to do here.', '');
+  if (mv.state === 'part') return box('done', '✓', mv.toN + ' done · ' + mv.left + ' stay in ' + nm, when + go + '.' + lv + ' If any of the ' + mv.left + ' should move too, tick them below.', see);
+  if (!nextLevelClasses(dept, cls).length) return box('todo', '!', 'Last class: finish not recorded', kids(mv.left) + ' still in ' + nm + ' for ' + switchYear() + '. Open each child → End class → Graduated.', '');
+  return box('todo', '!', 'Up Level not done', kids(mv.left) + ' still in ' + nm + ' for ' + switchYear() + '. Only some moving? Tick them below.', ulBtn());
+  function ulBtn(){ return nextLevelClasses(dept, cls).length ? '<button class="btn btn-pri" onclick="window.ulWhole(' + q + ')">⬆ Up Level whole class (' + mv.left + ')</button>' : ''; }
+}
+window.ulSee = function(cls, d){ VIEW.date = d; S.ui.selectedClass = cls; setView('next'); };
+window.ulWhole = function(dept, cls){ window.ulToggleAll(dept, cls, true); window.openUpLevel(dept, cls); };
 window.setView = function(mode){ VIEW.mode = mode; if (mode === 'next' && !VIEW.date) VIEW.date = nextYearDate(); Object.keys(_UL).forEach(function(k){ _UL[k].clear(); }); renderDeptPage(S.ui.currentSub); };
 window.setViewDate = function(d){ if (!d) return; VIEW.date = d; renderDeptPage(S.ui.currentSub); };
 function _onDay(m, d){ if (m.start_date && m.end_date && m.start_date >= m.end_date) return false; return (!m.start_date || m.start_date <= d) && (!m.end_date || m.end_date > d); }
@@ -1111,8 +1213,10 @@ function memberCodeOf(dept, id){ return (dept==='GAK' || dept==='SRT') ? dept + 
 function clsName(dept, code){
   if (!code) return '';
   const n = CLASS_NAMES[hubClassId(code)];
+  if (n && dept === 'GAK' && !/^GAK/i.test(n)) return 'GAK-' + n;   /* v43 · 跟 Class v13 一样：GAK 班名补 GAK-，不会跟 SRK 的 IN.1 混 */
   return n || String(code);   /* 查不到就照原样显示，不猜 */
 }
+function clsNameRaw(dept, code){ return code ? (CLASS_NAMES[hubClassId(code)] || String(code)) : ''; }   /* 汇出档照平台班名，不加前缀 */
 function classDisplay(m) { return clsName(m.dept, m.class); }
 function renderDeptChips(memberships, excludeKey) {
   const chips = [];
@@ -1402,16 +1506,14 @@ function renderDeptPage(dept) {
     h += '<span class="dept-stat">' + deptStudents.length + ' students</span>';
     h += '<span class="dept-stat">' + classList.length + ' classes</span>';
     h += '<span class="dept-stat">' + activeInDept + ' active</span>';
-    var _ny = new Date().getFullYear() + 1, _vd = viewDate();
+    var _ny = switchYear(), _vd = viewDate(), _nd = _vd || nextYearDate();
     h += '<span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center"><span class="pills" style="display:inline-flex;border:.5px solid var(--bdr);border-radius:8px;overflow:hidden">'
-       + '<button class="pill' + (_vd ? '' : ' on') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:transparent;color:var(--mut)' : 'background:var(--layer);color:#fff;font-weight:600') + '" onclick="setView(\'today\')">Today</button>'
-       + '<button class="pill' + (_vd ? ' on' : '') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:var(--layer);color:#fff;font-weight:600' : 'background:transparent;color:var(--mut)') + '" onclick="setView(\'next\')">' + _ny + '</button></span>'
+       + '<button class="pill' + (_vd ? '' : ' on') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:transparent;color:var(--mut)' : 'background:var(--layer);color:#fff;font-weight:600') + '" onclick="setView(\'today\')">Now</button>'
+       + '<button class="pill' + (_vd ? ' on' : '') + '" style="padding:6px 14px;border:none;cursor:pointer;font-family:inherit;font-size:11px;' + (_vd ? 'background:var(--layer);color:#fff;font-weight:600' : 'background:transparent;color:var(--mut)') + '" onclick="setView(\'next\')">' + (_vd || ulSeason() || _nd.slice(5) !== '01-01' ? 'From ' + niceDate(_nd) : _ny) + '</button></span>'
        + (_vd ? '<input type="date" class="input" style="min-width:0;padding:4px 8px;font-size:11px" value="' + esc(_vd) + '" onchange="setViewDate(this.value)" title="First day of ' + _ny + '">' : '') + '</span>';
     h += '</div>';
     if (_vd) {
-      h += '<div style="margin:8px 16px;padding:10px 14px;background:#FFF3CD;color:#854F0B;border-left:3px solid #854F0B;font-size:12px;line-height:1.6">'
-         + '<b>You are looking at ' + _ny + '</b> — the classes as they will be on ' + esc(_vd) + '. Nothing changes for anyone until that day.<br>'
-         + 'Children still in an old class can be ticked → <b>Up Level</b> (date is filled in as ' + esc(_vd) + '). Children already moved show in their new class. New children: open the child → add the class with start date ' + esc(_vd) + '.</div>';
+      h += '<div style="padding:0 16px"><div class="ul-box info"><span class="ic">›</span><div class="tx"><b>New classes, from ' + niceDate(_vd) + '</b>New child? Open the child → add the class with start date ' + esc(_vd) + '.</div><div class="bt"><button class="btn" onclick="setView(\'today\')">← Back to now</button></div></div></div>';
     }
 
     // Search + Actions toolbar
@@ -1481,11 +1583,12 @@ function renderDeptPage(dept) {
     filteredClasses.forEach(function(cn) { totalInFiltered += getClassRoster(dept, cn).length; });
 
     h += '<div style="padding:10px 16px">';
-    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">';
     h += '<span class="dept-tag' + (cls==='ALL' ? ' on' : '') + '" onclick="window.selectClass(\'ALL\')">All Classes (' + filteredClasses.length + ')</span>';
     filteredClasses.forEach(function(cn) {
       var rc = getClassRoster(dept, cn).length;
-      h += '<span class="dept-tag' + (cls===cn ? ' on' : '') + '" onclick="window.selectClass(\'' + esc(cn) + '\')">' + esc(clsName(dept, cn)) + ' (' + rc + ')</span>';
+      var _mv = classMove(dept, cn), _in = !_vd && !rc && ulSeason() ? incoming(dept, cn) : null, _ln = _vd ? (_mv.state === 'todo' ? '<small>! ' + _mv.left + ' not moved</small>' : '') : (_in && _in.n ? '<small>' + _in.n + ' from ' + niceDate(_in.date, true) + '</small>' : ulTagLine(_mv));   /* v43 · 按钮上直接写升了没有 */
+      h += '<span class="dept-tag' + (_ln ? ' ul-tag ' + (_mv.state === 'todo' ? 'todo' : 'done') : '') + (cls===cn ? ' on' : '') + '" onclick="window.selectClass(\'' + esc(cn) + '\')"><span>' + esc(clsName(dept, cn)) + ' (' + rc + ')</span>' + _ln + '</span>';
     });
     h += '</div>';
 
@@ -1534,11 +1637,12 @@ function getFilteredClasses(dept) {
 }
 
 function renderDeptAllTable(dept, term) {
-  var students = getStudentsByDept(dept);
+  var _vd = viewDate();
+  var students = _vd ? S.students.filter(function(s) { return s.status !== 'Archived' && s.status !== 'Transferred' && memsOn(s).some(function(m) { return m.dept === dept; }); }) : getStudentsByDept(dept);   /* v43 · 切到新学年时，名单和班级跟着换（以前还是旧班） */
   /* v34 · SRT 选了 Time / Level，名单也只列这些班的学生（以前只筛了班级按钮，名单照样全列） */
   if (dept === 'SRT' && ((S.ui.srtTimeFilter || 'all') !== 'all' || (S.ui.srtLevelFilter || 'all') !== 'all')) {
     var okCls = new Set(getFilteredClasses('SRT'));
-    students = students.filter(function(s) { return s.memberships.some(function(m) { return m.dept === 'SRT' && okCls.has(m.class); }); });
+    students = students.filter(function(s) { return memsOn(s).some(function(m) { return m.dept === 'SRT' && okCls.has(m.class); }); });
   }
   if (term) {
     students = students.filter(function(s) {
@@ -1561,8 +1665,9 @@ function renderDeptAllTable(dept, term) {
   h += '<thead><tr><th>#</th><th>Name</th><th>Chinese name</th><th>Age</th><th>Class</th><th>Cross-Dept</th><th>Status</th></tr></thead><tbody>';
   students.forEach(function(s, i) {
     var deptMembership = null;
-    for (var mi = 0; mi < s.memberships.length; mi++) { if (s.memberships[mi].dept === dept) { deptMembership = s.memberships[mi]; break; } }
-    var classChip = deptMembership ? '<span class="dept-chip dept-' + dept.toLowerCase() + '" style="font-size:10px;padding:2px 6px">' + esc(clsName(dept, deptMembership.class)) + '</span>' : '—';
+    var _ms = memsOn(s);
+    for (var mi = 0; mi < _ms.length; mi++) { if (_ms[mi].dept === dept) { deptMembership = _ms[mi]; break; } }
+    var classChip = deptMembership ? '<span class="dept-chip dept-' + dept.toLowerCase() + '" style="font-size:10px;padding:2px 6px">' + esc(clsName(dept, deptMembership.class)) + '</span>' + (_vd ? '' : moveChip(s, deptMembership)) : '—';
     var exclKey = deptMembership ? (dept + '/' + deptMembership.class) : '';
     var crossChips = renderDeptChips(memsOn(s), exclKey) || '<span style="color:var(--mut)">—</span>';
     h += '<tr style="cursor:pointer" onclick="openStudent(\'' + s.id + '\')">';
@@ -1584,16 +1689,18 @@ function rowStatusOf(s, m){
   if (s.status === 'Archived' || s.status === 'Transferred') return s.status;
   return isPausedOn(m, _today()) ? 'Paused' : 'Active';
 }
+function moveChip(s, m){ var to = nextClassOf(s, m); return to ? '<div class="ul-go">→ ' + esc(clsName(m.dept, to)) + ' · ' + niceDate(m.end_date, true) + '</div>' : ''; }
 function rowStatusCell(s, m){
   var t = _today(), note = '';
   if (isPausedOn(m, t)) note = m.pause_to ? 'back ' + m.pause_to : 'no return date';
   else if (m.pause_from && m.pause_from > t) note = 'pause from ' + m.pause_from;
-  if (m.end_date) note = (note ? note + ' · ' : '') + 'last day ' + addDays(m.end_date, -1) + (m.end_reason ? ' · ' + m.end_reason : '');
-  return renderStatusBadge(rowStatusOf(s, m)) + (note ? '<div style="font-size:9px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(note) + '">' + esc(note) + '</div>' : '');
+  var chip = viewDate() ? '' : moveChip(s, m);   /* v43 · 「→ 新班 · 日期」取代小字 last day … · Up Level */
+  if (m.end_date && !chip) note = (note ? note + ' · ' : '') + 'last day ' + addDays(m.end_date, -1) + (m.end_reason ? ' · ' + m.end_reason : '');
+  return renderStatusBadge(rowStatusOf(s, m)) + chip + (note ? '<div style="font-size:9px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(note) + '">' + esc(note) + '</div>' : '');
 }
 
 function renderDeptClassTable(dept, cls, term) {
-  var roster = getClassRoster(dept, cls);
+  var roster = getClassRoster(dept, cls), total = roster.length;
   if (term) {
     roster = roster.filter(function(r) {
       if (r.student.name.toLowerCase().indexOf(term) >= 0) return true;
@@ -1608,17 +1715,21 @@ function renderDeptClassTable(dept, cls, term) {
   if (fg !== 'all') roster = roster.filter(function(r) { return r.student.gender === fg; });
   if (fa !== 'all') roster = roster.filter(function(r) { return getAge(r.student.birth_year) == fa; });
   if (fs !== 'all') roster = roster.filter(function(r) { return rowStatusOf(r.student, r.membership) === fs; });
-  if (roster.length === 0) return '<div class="empty">No students match filters</div>' + renderStartingSoon(dept, cls, term);
+  if (roster.length === 0) return ulBox(dept, cls) + '<div class="empty">' + (total ? 'No students match filters' : (viewDate() ? 'No students in this class on this date' : (incoming(dept, cls).n ? 'Empty now. ' + kids(incoming(dept, cls).n) + ' starting ' + niceDate(incoming(dept, cls).date) + ', listed below.' : 'No students in this class now'))) + '</div>' + renderStartingSoon(dept, cls, term);
   /* v35 · Up Level：整班勾选，一次升到另一班（同一天：旧班结束、新班开始） */
   var sel = ulSel(dept, cls);
   var canUl = roster.filter(function(r){ return ulCan(r.membership); });
   var nSel = canUl.filter(function(r){ return sel.has(r.student.id); }).length;
-  var h = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 8px">';
-  h += '<button class="btn btn-pri" style="font-size:12px;padding:8px 14px"' + (nSel ? '' : ' disabled') + ' onclick="window.openUpLevel(\'' + esc(dept) + '\',\'' + esc(cls) + '\')">⬆ Up Level (' + nSel + ')</button>';
-  h += '<span style="font-size:11px;color:var(--mut)">Tick the students moving up together, then press Up Level.</span></div>';
+  var h = ulBox(dept, cls);
+  /* v43 · 没有人可以勾时，按钮和说明都不出现（以前全班升好了还叫人勾） */
+  if (canUl.length && (nSel || viewDate() || !classMove(dept, cls).state)) {   /* 大字那条已有按钮时，勾了人才出现 */
+    h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 8px">';
+    h += '<button class="btn btn-pri" style="font-size:12px;padding:8px 14px"' + (nSel ? '' : ' disabled') + ' onclick="window.openUpLevel(\'' + esc(dept) + '\',\'' + esc(cls) + '\')">⬆ Up Level ticked (' + nSel + ')</button>';
+    h += '<span style="font-size:11px;color:var(--mut)">Tick the students moving up together, then press Up Level.</span></div>';
+  }
   var allOn = canUl.length && nSel === canUl.length;
-  h += '<div style="overflow-x:auto"><table class="data" style="table-layout:fixed"><colgroup><col style="width:34px"><col style="width:28px"><col style="width:24%"><col style="width:13%"><col style="width:8%"><col style="width:9%"><col style="width:24%"><col style="width:18%"></colgroup>';
-  h += '<thead><tr><th><input type="checkbox" style="width:18px;height:18px" ' + (allOn ? 'checked ' : '') + 'onclick="event.stopPropagation();window.ulToggleAll(\'' + esc(dept) + '\',\'' + esc(cls) + '\',this.checked)" title="Select all"></th><th>#</th><th>Name</th><th>Chinese name</th><th>Age</th><th>Gender</th><th>Cross-Dept</th><th>Status</th></tr></thead><tbody>';
+  h += '<div style="overflow-x:auto"><table class="data ul-tbl" style="table-layout:fixed"><colgroup><col style="width:34px"><col style="width:28px"><col style="width:24%"><col style="width:13%"><col style="width:8%"><col style="width:9%"><col style="width:24%"><col style="width:18%"></colgroup>';
+  h += '<thead><tr><th><input type="checkbox" style="width:18px;height:18px' + (canUl.length ? '' : ';display:none') + '" ' + (allOn ? 'checked ' : '') + 'onclick="event.stopPropagation();window.ulToggleAll(\'' + esc(dept) + '\',\'' + esc(cls) + '\',this.checked)" title="Select all"></th><th>#</th><th>Name</th><th>Chinese name</th><th>Age</th><th>Gender</th><th>Cross-Dept</th><th>Status</th></tr></thead><tbody>';
   roster.forEach(function(r, i) {
     var s = r.student, m = r.membership;
     var exclKey = m.dept + '/' + m.class;
@@ -1668,7 +1779,7 @@ function renderStartingSoon(dept, cls, term){
     h += '<td style="color:var(--mut)">' + (getAge(s.birth_year) != null ? getAge(s.birth_year) : '—') + '</td>';
     h += '<td>' + genderDisplay + '</td>';
     h += '<td>' + crossChips + '</td>';
-    h += '<td>' + renderStatusBadge(s.status) + '<div style="font-size:9px;color:#854F0B;white-space:nowrap">starts ' + esc(m.start_date) + '</div></td>';
+    h += '<td>' + renderStatusBadge(s.status) + '<div style="font-size:9px;color:#854F0B;white-space:nowrap">starts ' + niceDate(m.start_date) + '</div></td>';
     h += '</tr>';
   });
   return h + '</tbody></table></div>';
@@ -1693,9 +1804,12 @@ window.openUpLevel = function(dept, cls){
   ov.className = 'modal-bg';
   var h = '<div class="modal" style="max-width:480px"><div class="modal-hdr"><div class="modal-title">Up Level — ' + esc(clsName(dept, cls)) + '</div><button class="x-btn" onclick="this.closest(\'.modal-bg\').remove()">×</button></div><div class="modal-body">';
   h += '<div class="form-row"><label>Move up to</label><select class="input" id="ul-to">';
-  opts.forEach(function(c){ h += '<option value="' + esc(c) + '">' + esc(clsName(dept, c)) + '</option>'; });
+  /* v43 · 先选好下一级的班；不止一个就要自己选，不再默认第一个（以前 JR 会默认去 SR） */
+  var nx = nextLevelClasses(dept, cls), def = nx.length === 1 ? nx[0] : '';
+  h += '<option value=""' + (def ? '' : ' selected') + '>— choose class —</option>';
+  opts.forEach(function(c){ h += '<option value="' + esc(c) + '"' + (c === def ? ' selected' : '') + '>' + esc(clsName(dept, c)) + '</option>'; });
   h += '</select></div>';
-  h += '<div class="form-row"><label>First day in the new class</label><input type="date" class="input" id="ul-date" value="' + (viewDate() || _today()) + '"></div>';
+  h += '<div class="form-row"><label>First day in the new class</label><input type="date" class="input" id="ul-date" value="' + (viewDate() || (dept !== 'SRT' && ulSeason() ? nextYearDate() : _today())) + '"></div>';
   h += '<div style="font-size:11px;color:var(--mut);line-height:1.6;background:var(--sur2);padding:8px 10px;border-radius:6px;max-height:180px;overflow:auto"><b>' + picked.length + '</b> student' + (picked.length === 1 ? '' : 's') + ':<br>'
      + picked.map(function(r){ return '· ' + esc(r.student.name); }).join('<br>') + '</div>';
   h += '<div style="font-size:10px;color:var(--mut);line-height:1.5;margin-top:8px">' + esc(clsName(dept, cls)) + ' ends the day before; the new class starts on this date (a future date is fine). Each student gets the next free seat number. History is kept.</div>';
@@ -2142,7 +2256,9 @@ window.openStudent = function(id) {
         h += '<button class="btn btn-sm btn-dng" onclick="window.removeMembership(' + idx + ')" title="End this class (keeps the record)">End class</button>';
         /* 这一行现在的状况 */
         let tag = '';
-        if (m.end_date) tag = 'Ends · last day ' + addDays(m.end_date, -1) + (m.end_reason ? ' · ' + endReasonLabel(m.end_reason) : '');
+        const _to = nextClassOf(buf, m);
+        if (_to) tag = '→ ' + clsName(m.dept, _to) + ' from ' + niceDate(m.end_date) + (m.end_reason ? ' · ' + endReasonLabel(m.end_reason) : '');
+        else if (m.end_date) tag = 'Ends · last day ' + addDays(m.end_date, -1) + (m.end_reason ? ' · ' + endReasonLabel(m.end_reason) : '');
         else if (isPausedOn(m, _t)) tag = 'Paused since ' + m.pause_from + (m.pause_to ? ' · back on ' + m.pause_to : ' · return date not set');
         else if (m.pause_from) tag = 'Pause starts ' + m.pause_from + (m.pause_to ? ' · back on ' + m.pause_to : '');
         if (tag) h += '<div style="flex-basis:100%;font-size:11px;color:var(--warn);padding:2px 0 0 2px">' + esc(tag) + '</div>';
@@ -3255,7 +3371,7 @@ window.exportStudentsCSV = function() {
   const rows = [['ID','Name (EN)','Name (CN)','Gender','Age','Birth Year','Status','Status Note','Classes','Notes']];
   S.students.forEach(s => {
     const classes = s.memberships.map(m => {
-      const cn = clsName(m.dept, m.class) + (m.tier ? '·'+m.tier : '');
+      const cn = clsNameRaw(m.dept, m.class) + (m.tier ? '·'+m.tier : '');
       return cn + (m.num ? ' #'+m.num : '');
     }).join('; ');
     rows.push([
