@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Sports Day v82</title>
+<title>Event System — Sports Day v88</title>
 <meta property="og:title" content="Event System — Sports Day">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1721,7 +1721,7 @@ const CATEGORIES=[
 
 const DEPT_COLORS={'SRK':'#C45C5C','GAK':'#E8A04E','ATC':'#7AB05A','SRT':'#8B6CAE','School-wide':'#7870CC','Cross-dept':'#7870CC'};
 const STORAGE_KEY='academee_v6';
-const APP_VERSION='v82';
+const APP_VERSION='v88';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -3132,7 +3132,7 @@ async function renderParticipants(){
   // Load students for picker (lazy, once)
   await loadStudents();
 
-  const pts=D.participants.filter(p=>p.eventId===evtId);
+  const pts=D.participants.filter(p=>p.eventId===evtId&&(typeof X==='undefined'||!X.clsIn||X.clsIn(p.studentId)));
   const attended=pts.filter(p=>p.attended).length;
   const groups=[...new Set(pts.map(p=>p.groupName).filter(Boolean))];
 
@@ -3387,7 +3387,7 @@ async function removeParticipant(ptId){
 function exportParticipantsCSV(){
   const evtId=getActiveEventId();
   if(!evtId){toast('Select an event first');return;}
-  const pts=D.participants.filter(p=>p.eventId===evtId);
+  const pts=D.participants.filter(p=>p.eventId===evtId&&(typeof X==='undefined'||!X.clsIn||X.clsIn(p.studentId)));
   if(!pts.length){toast('No participants to export');return;}
 
   const stuMap={};_studentsCache.forEach(s=>{stuMap[s.id]=s;});
@@ -5056,7 +5056,7 @@ X.grpSet=async function(pid,name){ if(!X.canPeople()) return X.peopleDenied(); c
   await updateParticipant(pid,'groupName',v); try{ await renderParticipants(); }catch(e){} };
 /* list sorted by class, then name; numbers follow the new order */
 X.ptSortByClass=function(){ const tb=document.querySelector('#pt-list tbody'); if(!tb) return; const rows=[...tb.querySelectorAll('tr')];
-  const key=r=>[(r.cells[2]&&r.cells[2].innerText||'').trim(),(r.cells[1]&&r.cells[1].innerText||'').trim()];
+  const key=r=>[(r.cells[2]&&r.cells[2].textContent||'').replace(/\s+/g,' ').trim(),(r.cells[1]&&r.cells[1].textContent||'').replace(/\s+/g,' ').trim()];
   rows.sort((a,b)=>{ const A=key(a),B=key(b); return A[0].localeCompare(B[0],'en',{numeric:true})||A[1].localeCompare(B[1],'en',{numeric:true}); });
   rows.forEach((r,i)=>{ tb.appendChild(r); if(r.cells[0]) r.cells[0].textContent=i+1; }); };
 /* search a student by name (or class) — handy for ticking attendance */
@@ -5073,11 +5073,11 @@ X.ptSearchBar=function(){ const sec=document.getElementById('pt-list-section'), 
 X.ptF={cls:'',role:'',grp:'',shirt:'',att:'',award:''};
 X.rowVals=function(r){ const gc=r.cells[4]; const gs=gc&&gc.querySelector('select'); const g4=gc&&gc.querySelector('.x27-g4'); const ac=r.cells[6];
   let att='q'; if(ac){ if(ac.querySelector('.x27-atty')) att='y'; else if(ac.querySelector('.x27-attn')) att='n'; else if(ac.querySelector('.x27-attq')) att='q'; else { const cb=ac.querySelector('input[type=checkbox]'); if(cb) att=cb.checked?'y':'n'; } }
-  const cv=i=>{ const c=r.cells[i]; if(!c) return ''; const se=c.querySelector('select'); if(se) return se.value; const ip=c.querySelector('input[type=text]'); return ip?ip.value.trim():c.innerText.trim(); };
-  return {cls:(r.cells[2]&&r.cells[2].innerText||'').trim(), role:cv(3), grp:g4?g4.dataset.grp:gs?gs.value:((gc&&gc.innerText)||'').trim(), shirt:cv(5), att, award:cv(8)}; };
+  const cv=i=>{ const c=r.cells[i]; if(!c) return ''; const se=c.querySelector('select'); if(se) return se.value; const ip=c.querySelector('input[type=text]'); return ip?ip.value.trim():c.textContent.replace(/\s+/g,' ').trim(); };
+  return {cls:(r.cells[2]&&r.cells[2].textContent||'').replace(/\s+/g,' ').trim(), role:cv(3), grp:g4?g4.dataset.grp:gs?gs.value:((gc&&gc.textContent)||'').replace(/\s+/g,' ').trim(), shirt:cv(5), att, award:cv(8)}; };
 X.ptFilter=function(){ const tb=document.querySelector('#pt-list tbody'); const nEl=document.getElementById('x27-ptn'); if(!tb){ if(nEl) nEl.textContent=''; return; }
   const q=X.ptQ.trim().toLowerCase(); const F=X.ptF; const rows=[...tb.querySelectorAll('tr')]; let shown=0;
-  rows.forEach(r=>{ const t=((r.cells[1]&&r.cells[1].innerText)||'')+' '+((r.cells[2]&&r.cells[2].innerText)||''); const v=X.rowVals(r);
+  rows.forEach(r=>{ const t=((r.cells[1]&&r.cells[1].textContent)||'')+' '+((r.cells[2]&&r.cells[2].textContent)||''); const v=X.rowVals(r);
     const okk=k=>!F[k]||(F[k]==='__none__'?!v[k]:v[k]===F[k]);
     const hit=(!X.edPids||X.top!=='on'||X.edPids.has(X.rowPid(r)))&&(!q||t.toLowerCase().includes(q))&&['cls','role','grp','shirt','award'].every(okk)&&(!F.att||v.att===F.att);
     r.style.display=hit?'':'none'; if(hit) shown++; });
@@ -5868,7 +5868,7 @@ X.after();
    ON → Attendance = the Sports Day v27 Event Day (from EventTracker v34), with Parent Game replaced by Parent & Child game (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Sports Day'; X.cfg.ver='v82'; X.cfg.shirts=true; document.title='Event System — Sports Day v82';
+X.cfg.name='Sports Day'; X.cfg.ver='v88'; X.cfg.shirts=true; document.title='Event System — Sports Day v88';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Sports Day "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -5890,7 +5890,7 @@ X.ptCols=function(){ const L=document.getElementById('pt-list'); if(!L) return; 
   if(th[4]&&!th[4].querySelector('.x27-colbtn')){ th[4].classList.add('notr'); th[4].firstChild&&th[4].firstChild.nodeType===3&&(th[4].firstChild.nodeValue=X.T('Team','队伍')); }
   L.querySelectorAll('tbody tr').forEach(r=>{ const rc=r.cells[3]; const sel=rc&&rc.querySelector('select'); const pid=sel&&((sel.getAttribute('onchange')||'').match(/updateParticipant\('([^']+)'/)||[])[1];
     if(pid){ const p=D.participants.find(q=>q.id===pid)||{}; rc.innerHTML=''; rc.classList.add('x27-hidecol'); const td=document.createElement('td'); td.className='x27-rmktd'; td.style.padding='5px 8px'; td.innerHTML=`<input type="text" class="x27-rmk notr" value="${X.esc2(p.notes||'')}" placeholder="—" onchange="X.rmkSave('${pid}',this)">`; r.cells[6].after(td); }
-    const gc=r.cells[4]; if(!gc) return; const gs=gc.querySelector('select'); const v=gs?gs.value:(gc.innerText||'').trim();
+    const gc=r.cells[4]; if(!gc) return; const gs=gc.querySelector('select'); const v=gs?gs.value:(gc.textContent||'').replace(/\s+/g,' ').trim();
     if(gs){ gs.style.borderLeft=v&&v!=='__new__'?'5px solid '+X.teamC(v):''; }
     else if(v&&!gc.querySelector('.x27-tdot')) gc.insertAdjacentHTML('afterbegin',X.teamDot(v)+' '); }); };
 
@@ -6682,7 +6682,7 @@ X.crewBox=function(){ const on=X.onStu&&X.top==='cfg'; let box=document.getEleme
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){ const n=document.getElementById('c9-crewn'); if(n) n.textContent=X.crewCountTxt(); return; }
   const can=X.crewCanType(); const L=X.crewL(); const ph=(en,zh)=>X.esc2(X.T(en,zh));
   box.innerHTML=`<h2>🎽 ATC Crew</h2><p class="xfine" style="margin:0 0 8px">${X.T('ATC helpers are not in the student list. Type each name and job here. Roll call is in ON → Attendance; the Crew list print uses this list.','ATC 来帮忙的人不放进学生名单。在这里打名字和岗位。点名在 ON → 出席；Crew 名单打印也用这份。')}</p>
-   <div class="c9-crewrows">${L.map(c=>`<div class="c9-crewrow" data-crew="${c.id}"><input data-f="name" value="${X.esc2(c.name||'')}" placeholder="${ph('Name','名字')}" ${can?'':'readonly'} oninput="X.crewType(this)"><input data-f="job" value="${X.esc2(c.job||'')}" placeholder="${ph('Job, e.g. backstage','岗位（例如 后台、带队）')}" ${can?'':'readonly'} oninput="X.crewType(this)">${can?`<button type="button" class="xbtn sm" onclick="X.crewDel('${c.id}')">${X.T('Remove','删除')}</button>`:''}</div>`).join('')||`<p class="xfine">${X.T('No crew yet.','还没有 Crew。')}</p>`}</div>
+   <div class="c9-crewrows">${L.map(c=>`<div class="c9-crewrow" data-crew="${c.id}"><input data-f="name" value="${X.esc2(c.name||'')}" placeholder="${ph('Name','名字')}" ${can?'':'readonly'} oninput="X.crewType(this)"><input data-f="job" value="${X.esc2(c.job||'')}" placeholder="${ph('Job, e.g. games set-up','岗位（例如 游戏布置、带队）')}" ${can?'':'readonly'} oninput="X.crewType(this)">${can?`<button type="button" class="xbtn sm" onclick="X.crewDel('${c.id}')">${X.T('Remove','删除')}</button>`:''}</div>`).join('')||`<p class="xfine">${X.T('No crew yet.','还没有 Crew。')}</p>`}</div>
    ${can?`<button type="button" class="xbtn sm p" style="margin-top:6px" onclick="X.crewAdd()">＋ ${X.T('Add a crew','加一个 Crew')}</button>`:''}<span class="xfine" id="c9-crewn" style="margin-left:10px">${X.crewCountTxt()}${can?' · '+X.T('saves as you type','打字就自动保存'):''}</span>`; };
 /* roll call on ON → Attendance */
 X.crewTick=async function(id,cb){ const e=X.evt(); if(!X.rollOpen(e)){ cb.checked=!cb.checked; toast(X.T('Roll call opens on Sports Day itself ('+fmtDate(X.ad(e))+').','运动会当天（'+fmtDate(X.ad(e))+'）才能点名。')); return; }
@@ -13927,7 +13927,7 @@ if(X.GKEY) X.GKEY['off/trophy']='medal medals 奖牌 明日之星 rising star gi
 { const st=document.createElement('style'); st.textContent='.c9-trt tr.sd-mv td{background:#fff3c4}'; document.head.appendChild(st); }
 
 /* ── no "📄 Print page ↗" on input pages ── */
-{ const td=X.trioDecor; if(td) X.trioDecor=function(){ const r=td.apply(this,arguments); document.querySelectorAll('.c69-pl').forEach(b=>b.remove()); return r; }; }
+/* v83: the hidden .c69-pl buttons stay (display:none) — removing them made the page redraw every frame */
 { const st=document.createElement('style'); st.textContent='.c69-pl{display:none!important}'; document.head.appendChild(st); }
 
 /* ── every page / button opens on its first button ── */
@@ -14764,6 +14764,342 @@ X.fpVenWarm=function(){ try{ (X.FP.ven||[]).forEach(s=>X.fpPages(s).forEach(pg=>
 setTimeout(()=>X.fpVenWarm(),1500);
 { const st=document.createElement('style'); st.textContent=`@page fp81{size:A4 landscape;margin:8mm}.fp81-l{page:fp81}.p-page.fp-pp.fp81-l.fp81-l.fp81-l.fp81-l.fp81-l.fp81-l img{width:auto!important;height:auto!important;max-width:100%!important;max-height:188mm!important;object-fit:contain;display:block;margin:0 auto}`; document.head.appendChild(st); }
 
+/* ══ v83 · ANG 29-12-2026 13:53 — eight fixes after v82 went live (base v82). ══ */
+
+/* ── #1 #4 PDF / Picture / Print follow the paper: every table is A4 landscape except agenda, planner, T-shirt sizes, Running order,
+      game material and equipment checklists (portrait). A tall table fills the page width and goes on to the next page,
+      cut at a table line (never through a row of text). ── */
+X.PORT_KEYS=['ag_ag_prac','ag_ag_pracbb','spl_BB','spl_JR','spl_IN','spl_SR','ag_ag_reh','rpl','p_agon','rh_ro','gm_mat','p_boxcar','p_materials','p_tshirt'];
+X.ctxPort=function(){ try{ const re=X.plKeyHere&&X.plKeyHere(); return !!re&&X.PORT_KEYS.some(k=>re.test(k)); }catch(e){ return false; } };
+X.cutFind=function(g,w,lo,hi){ lo=Math.max(0,Math.floor(lo)); hi=Math.floor(hi); if(hi<=lo) return hi; const H=hi-lo+8; const d=g.getImageData(0,lo,w,H).data; const W4=w*4;
+  const st=y=>{ const o=y*W4; let n=0,ink=0,dark=0; for(let x=0;x<W4;x+=16){ n++; const v=d[o+x]+d[o+x+1]+d[o+x+2]; if(v<720) ink++; if(v<330) dark++; } return {white:ink===0,dark:dark>n*0.55}; };
+  for(let y=hi-lo;y>8;y--){ const s=st(y); if(s.white) return lo+y; if(s.dark&&!st(Math.min(H-1,y+3)).dark&&!st(y-6).dark) return lo+y+2; }
+  return hi; };
+X.pdfSplit=function(cv){ let o=cv&&cv._ori; if(o!=='L'&&o!=='P') o=X.ctxPort()?'P':'L';
+  const w=cv.width, h=cv.height, ph=Math.round(o==='L'?w/1.414:w*1.414);
+  const pad=c=>{ c._ori=o; return c; };
+  if(h<=ph*1.03){ return [pad(cv)]; }
+  const g=cv.getContext('2d'); const out=[]; let y=0;
+  while(y<h-4){ let cut=Math.min(h,y+ph); if(cut<h) cut=X.cutFind(g,w,y+ph*0.6,cut);
+    const p=document.createElement('canvas'); p.width=w; p.height=ph; const pg=p.getContext('2d'); pg.fillStyle='#fff'; pg.fillRect(0,0,w,ph); pg.drawImage(cv,0,y,w,cut-y,0,0,w,cut-y); out.push(pad(p)); y=cut; }
+  return out; };
+/* each PDF page: landscape or portrait by the page, the picture fills the width (from the top) */
+{ const f=X.pdfFromCanvases; X.pdfFromCanvases=function(cvs){ const L=cvs.map(c=>{ if(!c._ori) return c; const land=c._ori==='L', r=land?595/842:842/595; const need=Math.round(c.width*r);
+      if(Math.abs(c.height-need)<=2) return c; if(c.height>need) return c; const p=document.createElement('canvas'); p.width=c.width; p.height=need; const g=p.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,p.width,p.height); g.drawImage(c,0,0); p._ori=c._ori; return p; });
+    return f.call(this,L); }; }
+{ const st=document.createElement('style'); st.textContent=`@page v83l{size:A4 landscape;margin:6mm}@page v83p{size:A4 portrait;margin:6mm}
+@media print{.p-page.v83-img{page:v83l;padding:0!important;margin:0!important;break-after:page;text-align:center}.p-page.v83-img.v83-p{page:v83p}.p-page.v83-img:last-child{break-after:auto}
+.p-page.v83-img img{display:block;margin:0 auto;width:auto!important;max-width:100%!important;max-height:197mm!important;height:auto!important}.p-page.v83-img.v83-p img{max-height:284mm!important}}`; document.head.appendChild(st); }
+
+/* ── #3 🖼 Picture copies the picture (paste it in WhatsApp). It only downloads when this browser cannot copy pictures. ── */
+X.picCopy=async function(blob,name){ let ok=false; try{ if(navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); ok=true; } }catch(e){ ok=false; }
+  if(ok) toast(X.T('🖼 Picture copied — paste it in WhatsApp','🖼 图片已复制，可以直接贴到 WhatsApp'));
+  else { X.saveBlob(blob,name+'.png'); toast(X.T('🖼 This browser cannot copy pictures, so it was downloaded','🖼 这个浏览器不能复制图片，所以下载了')); }
+  return ok; };
+X.trioRun=async function(btn,k){ if(X.trioBusy) return; const row=btn.parentElement; X._trioRow=row; X.trioBusy=1; btn.disabled=true; const t0=btn.textContent; btn.textContent='⏳ '+t0.replace(/^\S+\s/,'');
+  try{ const cvs=await X.trioCap(row); if(!cvs||!cvs.length){ toast(X.T('Nothing to make yet (or choose in the Print window first)','还没有内容可以做（或先在打印视窗里选好）')); return; }
+    const name=X.trioTitle();
+    if(k==='pdf') X.pdfSave(cvs,name);
+    else if(k==='pic'){ const W=Math.max(...cvs.map(c=>c.width)), H=cvs.reduce((s,c)=>s+c.height,0); const one=document.createElement('canvas'); one.width=W; one.height=H; const g=one.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H); let y=0; cvs.forEach(c=>{ g.drawImage(c,0,y); y+=c.height; });
+      const blob=await new Promise(r=>one.toBlob(r,'image/png')); await X.picCopy(blob,name); }
+    else if(k==='pr'){ const P=[].concat(...cvs.map(c=>X.pdfSplit(c))); triggerPrint(P.map(c=>`<div class="p-page v83-img${c._ori==='P'?' v83-p':''}"><img src="${c.toDataURL('image/png')}"></div>`).join('')); }
+  }catch(e){ console.error('trio',e); toast(X.T('Could not make it on this browser','这个浏览器做不出来')); }
+  finally{ X.trioBusy=0; X._trioRow=null; btn.disabled=false; btn.textContent=t0; } };
+
+/* ── #5 Equipment checklists (Rehearsal and Sports Day): A4 portrait, with table lines on paper, PDF and picture ── */
+{ const f=X.eqPage; X.eqPage=function(){ let h=f.apply(this,arguments);
+    h=h.replace(/class="p-page(?![\w-])/,'class="p-page sd-port eq83').replace('<table class="xt" style="width:100%;border-collapse:collapse">','<table class="xt eq83t" style="width:100%;border-collapse:collapse">');
+    return h+`<style>.eq83t{border-collapse:collapse!important}.eq83t th,.eq83t td{border:1px solid #333!important;padding:3px 8px!important}.eq83t th{background:#eee!important}</style>`; }; }
+/* pages made as .sdt-pp (glance views, SOP tables) are pages too: one PDF page each, in their own direction */
+X.trioHtmlCanvases=async function(html){ html=X.uxPrintHtml?X.uxPrintHtml(html):html; const box=document.createElement('div'); box.innerHTML=html;
+  let pages=[...box.querySelectorAll('.p-page')]; if(!pages.length) pages=[...box.querySelectorAll('.sdt-pp')].filter(p=>!p.parentElement.closest('.sdt-pp'));
+  const out=[];
+  if(!pages.length){ const port=X.ctxPort(); const cv=await X.trioPageCanvas(box.innerHTML,port?720:1050); if(cv) cv._ori=port?'P':'L'; out.push(cv); return out; }
+  for(const p of pages){ const c=p.className; const port=/(^|\s)sdt-port(\s|$)/.test(c)||(!/(^|\s)sdt-land(\s|$)/.test(c)&&X.isPortPage(c));
+    const cv=await X.trioPageCanvas(p.outerHTML,port?720:1050); if(cv) cv._ori=port?'P':'L'; out.push(cv); }
+  return out; };
+
+/* ── #2 Running order: the buttons (Back to the Excel list · PDF · Picture · Print) sit at the top, like on the other pages ── */
+X.roEditBlock=(f=>function(){ const h=f.apply(this,arguments); const m=h.match(/<div style="margin-top:8px;display:flex;gap:8px">([\s\S]*?)<\/div><\/div>$/); if(!m) return h;
+  const bar=`<div class="ro83-bar" style="margin:0 0 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${m[1]}</div>`;
+  return h.slice(0,m.index).replace(/(<p class="xfine"[^>]*>[\s\S]*?<\/p>)/,'$1'+bar)+'</div>'; })(X.roEditBlock);
+
+/* ── #8 A class / team / group name never sits alone at the bottom of a page: the name and its table stay together
+      (on paper the pair moves to the next page; in PDF / picture pages the cut goes above the name). ── */
+X.keepHead=function(html){ try{ if(!html||html.indexOf('<table')<0) return html; const box=document.createElement('div'); box.innerHTML=html; let n=0;
+    box.querySelectorAll('table').forEach(t=>{ if(t.parentElement&&t.parentElement.classList.contains('kp83')) return; const p=t.previousElementSibling;
+      if(!p||p.tagName==='TABLE'||p.querySelector('table,img')||/p-header|p-role-bar/.test(p.className)) return; const tx=(p.textContent||'').trim(); if(!tx||tx.length>90) return;
+      const w=document.createElement('div'); w.className='kp83'; t.parentElement.insertBefore(w,p); w.appendChild(p); w.appendChild(t); n++; });
+    return n?box.innerHTML:html; }catch(e){ return html; } };
+{ const tp=triggerPrint; triggerPrint=function(h){ return tp.call(this,X.keepHead(h)); }; window.triggerPrint=triggerPrint; }
+{ const st=document.createElement('style'); st.textContent=`@media print{.kp83{break-inside:avoid;page-break-inside:avoid}.kp83>table thead{display:table-header-group}}`; document.head.appendChild(st); }
+{ const f=X.cutFind; X.cutFind=function(g,w,lo,hi){ const c=f.apply(this,arguments); try{ if(c<=lo+10) return c; const top=Math.max(lo,c-160); const H=c-top; if(H<20) return c; const d=g.getImageData(0,top,w,H).data, W4=w*4;
+      const ink=y=>{ const o=y*W4; for(let x=0;x<W4;x+=16){ if(d[o+x]+d[o+x+1]+d[o+x+2]<720) return true; } return false; };
+      let y=H-1; while(y>0&&!ink(y)) y--; const bot=y; while(y>0&&ink(y)) y--; const bh=bot-y; if(bot<=0||bh<=0) return c;
+      if(y>0&&bh<=90){ const yy=top+y; if(yy>lo+10) return yy; } }catch(e){} return c; }; }
+
+/* ── #7a Classes in this Sports Day: a "🏫 Classes" button on ON → Attendance and PRE → Students.
+      The Sports Day is for BB, JR, IN and SR, so ATC classes are left out by default. MGMT can tick / untick any class.
+      Saved per event in kv 'sdCls' = {eventId:[classCode]}. Children of classes left out are hidden everywhere in this event
+      (Attendance, Students, teams, medals, prints, counts) and are not added by themselves. Nothing is deleted:
+      tick the class again and they come back. ── */
+X.sdClsDB=X.sdClsDB||{};
+X.sdClsLoad=async function(){ try{ const v=await X.kvRead('sdCls'); if(v&&typeof v==='object') X.sdClsDB=v; }catch(e){} };
+{ const lf=loadFromSupabase; loadFromSupabase=async function(){ const r=await lf.apply(this,arguments); await X.sdClsLoad(); X._clsMemo=null; return r; }; window.loadFromSupabase=loadFromSupabase; }
+X.clsIsATC=(code,dept)=>dept==='ATC'||/^ATC/i.test(String(code||''));
+X.clsList=function(){ const M={}; const add=(m,sid)=>{ const c=String(m.classCode||'').trim(); if(!c) return; const x=M[c]=M[c]||{code:c,dept:m.dept||'',ids:new Set()}; x.ids.add(sid); };
+  (typeof _studentsCache!=='undefined'?_studentsCache:[]).forEach(s=>(s.memberships||[]).forEach(m=>add(m,s.id)));
+  const S=X.stu(); const e=X.evt(); if(e) (D.participants||[]).filter(p=>p.eventId===e.id).forEach(p=>{ const s=S[p.studentId]; (s&&s.memberships||[]).forEach(m=>add(m,p.studentId)); });
+  return Object.values(M).map(x=>({code:x.code,dept:x.dept,n:x.ids.size,atc:X.clsIsATC(x.code,x.dept)})).sort((a,b)=>(a.atc-b.atc)||a.code.localeCompare(b.code,'en',{numeric:true})); };
+X.clsSaved=function(){ const e=X.evt(); const v=e&&X.sdClsDB[e.id]; return Array.isArray(v)?v:null; };
+X.clsOn=function(code,dept){ const v=X.clsSaved(); return v?v.includes(code):!X.clsIsATC(code,dept); };
+X._clsMemo=null;
+X.clsIn=function(sid){ const e=X.evt(); if(!e) return true; const sc=(typeof _studentsCache!=='undefined'?_studentsCache:[]); const key=e.id+'|'+JSON.stringify(X.clsSaved())+'|'+sc.length;
+  if(!X._clsMemo||X._clsMemo.key!==key){ const m=new Map(); sc.forEach(s=>{ const M=s.memberships||[]; m.set(s.id,!M.length||M.some(x=>X.clsOn(String(x.classCode||'').trim(),x.dept))); }); X._clsMemo={key,m}; }
+  const r=X._clsMemo.m.get(sid); return r===undefined?true:r; };
+{ const pt=X.pts; X.pts=function(){ return pt.apply(this,arguments).filter(p=>X.clsIn(p.studentId)); }; }
+{ const sm=X.stuMissing; X.stuMissing=function(){ return sm.apply(this,arguments).filter(id=>X.clsIn(id)); }; }
+X.clsPick=function(){ const e=X.evt(); if(!e) return; if(!(X.isMgmt&&X.isMgmt())) return toast(X.T('Only MGMT can choose the classes','只有 MGMT 可以选班级'));
+  const L=X.clsList(); let on=new Set(L.filter(c=>X.clsOn(c.code,c.dept)).map(c=>c.code));
+  const body=()=>L.map(c=>`<label class="cls83-i${c.atc?' atc':''}"><input type="checkbox" value="${X.esc2(c.code)}" ${on.has(c.code)?'checked':''}> <b>${X.esc(c.code)}</b> <span class="xfine">${c.n}</span></label>`).join('');
+  let M0=null; const redraw=()=>{ M0.querySelector('#cls83-l').innerHTML=body(); };
+  X._clsAct=a=>{ if(a==='srk') on=new Set(L.filter(c=>!c.atc).map(c=>c.code)); if(a==='all') on=new Set(L.map(c=>c.code)); if(a==='none') on=new Set(); redraw(); };
+  X.dlg(`<h3>🏫 ${X.T('Classes in this Sports Day','这次运动会的班级')}</h3><p class="xfine" style="margin:0 0 8px">${X.T('Only children of ticked classes are in Attendance, Students, teams, medals and prints. Nothing is deleted: tick a class again to bring its children back.','只有打勾的班级的孩子会出现在出席、学生、队伍、奖牌和打印里。不会删资料：再勾回去，孩子就回来。')}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="xbtn sm" onclick="X._clsAct('srk')">${X.T('BB · JR · IN · SR (no ATC)','BB · JR · IN · SR（不含 ATC）')}</button><button class="xbtn sm" onclick="X._clsAct('all')">${X.T('All','全部')}</button><button class="xbtn sm" onclick="X._clsAct('none')">${X.T('None','全不选')}</button></div>
+    <div id="cls83-l" class="cls83-l"></div>
+    <div class="btns"><button class="xbtn" data-v="null">${X.T('Cancel','取消')}</button><button class="xbtn p" data-v="ok">${X.T('Save','保存')}</button></div>`,
+    m=>{ M0=m; redraw(); m.addEventListener('change',ev=>{ const t=ev.target; if(t&&t.matches('#cls83-l input')){ if(t.checked) on.add(t.value); else on.delete(t.value); } }); m._val=()=>[...on]; })
+  .then(async v=>{ X._clsAct=null; if(!Array.isArray(v)) return; const out=await X.kvMutate('sdCls',{},d=>{ d[e.id]=v; }); if(out) X.sdClsDB=out; else X.sdClsDB[e.id]=v; X._clsMemo=null;
+    toast(X.T('✓ Classes saved · '+v.length,'✓ 班级已保存 · '+v.length)); try{ await renderParticipants(); }catch(err){} X.draw(); }); };
+
+/* ── #7b Parent & Child game: every parent joins by default (untick the ones who do not); one button "No Parent & Child game this year"
+      hides the column, the card and the print column for this event (kv 'sdPcgOff' = {eventId:true}); the same button brings it back. ── */
+X.pcgOffDB=X.pcgOffDB||{};
+X.pcgOff=()=>{ const e=X.evt(); return !!(e&&X.pcgOffDB[e.id]); };
+{ const lf=loadFromSupabase; loadFromSupabase=async function(){ const r=await lf.apply(this,arguments); try{ const v=await X.kvRead('sdPcgOff'); if(v&&typeof v==='object') X.pcgOffDB=v; }catch(e){} return r; }; window.loadFromSupabase=loadFromSupabase; }
+{ const em=X.edMap; X.edMap=function(e){ const M=em.apply(this,arguments); if(!M||typeof M!=='object'||!e) return M; const off=!!X.pcgOffDB[e.id]; const out=Object.assign({},M);
+    (D.participants||[]).forEach(p=>{ if(p.eventId!==e.id) return; const r=out[p.id]; if(off){ if(r&&typeof r==='object'&&r.gf){ const c=Object.assign({},r); delete c.gf; out[p.id]=c; } return; }
+      if(!r||typeof r!=='object') out[p.id]={gf:'on'}; else if(!r.gf) out[p.id]=Object.assign({},r,{gf:'on'}); });
+    return out; }; }
+X.pcgToggle=async function(){ const e=X.evt(); if(!e) return; if(!(X.isMgmt&&X.isMgmt())) return toast(X.T('Only MGMT can change this','只有 MGMT 可以改'));
+  const off=!X.pcgOff(); const out=await X.kvMutate('sdPcgOff',{},d=>{ if(off) d[e.id]=true; else delete d[e.id]; }); if(out) X.pcgOffDB=out; else { if(off) X.pcgOffDB[e.id]=true; else delete X.pcgOffDB[e.id]; }
+  toast(off?X.T('No Parent & Child game this year','今年没有亲子游戏'):X.T('Parent & Child game is back','亲子游戏已加回')); try{ await renderParticipants(); }catch(err){} X.draw(); };
+X.PCG_HEAD=/^(🎮\s*)?(Parent & Child game|亲子游戏)$/;
+X.pcgHideCols=function(root){ (root||document).querySelectorAll('table').forEach(t=>{ const hr=t.tHead&&t.tHead.rows[0]||t.rows[0]; if(!hr) return; const i=[...hr.cells].findIndex(c=>X.PCG_HEAD.test((c.textContent||'').trim())); if(i<0) return;
+    [...t.rows].forEach(r=>{ const c=r.cells[i]; if(c&&c.colSpan===1) c.style.display='none'; }); }); };
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); try{ const off=X.pcgOff(); document.body.classList.toggle('pcg83-off',off); if(off) X.pcgHideCols(document.getElementById('pt-list')); X.clsBtns(); }catch(e){} return r; }; }
+{ const tp=triggerPrint; triggerPrint=function(h){ if(X.pcgOff()&&h&&/Parent &amp; Child game|Parent & Child game|亲子游戏/.test(h)){ try{ const b=document.createElement('div'); b.innerHTML=h; X.pcgHideCols(b); b.querySelectorAll('[style*="display: none"],[style*="display:none"]').forEach(x=>{ if(x.tagName==='TD'||x.tagName==='TH') x.remove(); }); h=b.innerHTML; }catch(e){} } return tp.call(this,h); }; window.triggerPrint=triggerPrint; }
+/* the two buttons sit next to the search box (Attendance and Students) */
+X.clsBtns=function(){ const bar=document.getElementById('x27-ptsearch'); if(!bar||!bar.offsetParent) return; let w=bar.querySelector('.cls83-btns'); if(!w){ w=document.createElement('span'); w.className='cls83-btns notr'; bar.appendChild(w); }
+  const L=X.clsList(); const n=L.filter(c=>X.clsOn(c.code,c.dept)).length; const mg=X.isMgmt&&X.isMgmt();
+  const h=`<button type="button" class="xbtn sm" onclick="X.clsPick()" ${mg?'':'disabled'}>🏫 ${X.T('Classes','班级')} · ${n}/${L.length}</button>`+(X.top==='on'?`<button type="button" class="xbtn sm${X.pcgOff()?' p':''}" onclick="X.pcgToggle()" ${mg?'':'disabled'}>🎮 ${X.pcgOff()?X.T('Add back Parent & Child game','加回亲子游戏'):X.T('No Parent & Child game this year','今年没有亲子游戏')}</button>`:'');
+  if(w._h!==h){ w._h=h; w.innerHTML=h; } };
+{ const st=document.createElement('style'); st.textContent=`.cls83-btns{display:inline-flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.cls83-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;max-height:50vh;overflow:auto;padding:4px}.cls83-i{display:flex;gap:6px;align-items:center;font-size:13px}.cls83-i.atc b{color:#888}
+body.pcg83-off .x27-mcard[onclick*="'gf'"]{display:none!important}body.pcg83-off .c9-gf{display:none!important}`; document.head.appendChild(st); }
+{ const ec=X.edCols; if(ec) X.edCols=function(){ const r=ec.apply(this,arguments); try{ if(X.pcgOff()) X.pcgHideCols(document.getElementById('pt-list')); }catch(e){} return r; }; }
+
+/* ── v84 (ANG 29-12 手机检查 "复制所有WhatsApp信息时，出现的不是文字档而都是这个图片"):
+   on the phone a text Copy could fail without a word, so the picture copied before stayed on the clipboard and was pasted
+   instead. Now every text Copy in the system (WhatsApp messages, summaries, VVIP brief, links …) puts exactly that text on
+   the clipboard, replacing any picture. If the phone still refuses (for example after a window was closed first), a small
+   window shows the text with a big Copy button, and "Copied" is only said once it is really copied. ── */
+(function(){ const C=navigator.clipboard; const orig=(C&&C.writeText)?C.writeText.bind(C):null;
+  X.copySync=function(t){ const ta=document.createElement('textarea'); ta.value=t;
+    ta.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px;z-index:-1;';
+    const ae=document.activeElement, sx=scrollX, sy=scrollY; document.body.appendChild(ta); let ok=false;
+    try{ ta.focus({preventScroll:true}); ta.select(); ta.setSelectionRange(0,t.length); ok=document.execCommand('copy'); }catch(e){ ok=false; }
+    ta.remove(); try{ getSelection().removeAllRanges(); }catch(e){}
+    try{ if(ae&&ae!==document.body&&ae.focus) ae.focus({preventScroll:true}); }catch(e){}
+    if(scrollX!==sx||scrollY!==sy) scrollTo(sx,sy); return !!ok; };
+  X.copyBox=function(t){ return new Promise(res=>{ const m=document.createElement('div'); m.className='cp84-mask notr';
+    m.innerHTML=`<div class="cp84-box"><b>${X.T('Tap Copy to copy this text','按「复制」复制这段文字')}</b><textarea readonly></textarea>
+      <div class="cp84-row"><button type="button" class="xbtn" data-k="x">${X.T('Close','关闭')}</button><button type="button" class="xbtn p" data-k="c">📋 ${X.T('Copy','复制')}</button></div></div>`;
+    const ta=m.querySelector('textarea'); ta.value=t; document.body.appendChild(m);
+    m.addEventListener('click',ev=>{ const k=(ev.target.closest('button')||{}).dataset; if(!k||!k.k) return;
+      if(k.k==='x'){ m.remove(); return; }
+      let ok=X.copySync(t); if(!ok){ ta.readOnly=false; ta.focus(); ta.select(); ta.setSelectionRange(0,t.length); try{ ok=document.execCommand('copy'); }catch(e){} ta.readOnly=true; }
+      if(ok){ m.remove(); res(); } else if(orig){ orig(t).then(()=>{ m.remove(); res(); }).catch(()=>{ ta.select(); toast(X.T('Press and hold the text, then Copy','长按文字，再按复制')); }); }
+      else { ta.select(); toast(X.T('Press and hold the text, then Copy','长按文字，再按复制')); } }); }); };
+  if(C){ C.writeText=function(t){ t=String(t==null?'':t);
+      if(X.copySync(t)){ if(orig) orig(t).catch(()=>{}); return Promise.resolve(); }
+      return orig? orig(t).catch(()=>X.copyBox(t)) : X.copyBox(t); }; }
+  const st=document.createElement('style'); st.textContent=`.cp84-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px}
+  .cp84-box{background:#fff;border-radius:12px;padding:14px;width:min(520px,100%);display:flex;flex-direction:column;gap:10px}
+  .cp84-box textarea{width:100%;height:40vh;font-size:16px;box-sizing:border-box}
+  .cp84-row{display:flex;gap:8px;justify-content:flex-end}`; document.head.appendChild(st);
+})();
+
+/* ── v84 (ANG 29-12 14:50 "全部pdf, picture和print … A4 landscape table & paper", 除了 agenda, planner, T-shirt sizes):
+   ① (v86: Running order stays portrait, ANG 15:26.)
+      Equipment checklists stay portrait (ANG 13:53 #5 "checklist需要直向").
+   ② 🖼 Picture is made of the same A4 pages as the PDF (each page A4 landscape, or portrait for the exceptions),
+      one under the other with a thin grey line between pages, so the picture looks like the paper.
+   ③ Floor plan 🖼 Picture copies (it still downloaded the uploaded file): the plan sits on an A4 landscape page. ── */
+/* v86 (ANG 29-12 15:26 "Running order是直向"): Running order stays A4 portrait (v85 had turned it landscape) */
+X.picFit=function(c,o){ const land=o!=='P'; const W=c.width, need=Math.round(land?W/1.414:W*1.414);
+  if(Math.abs(c.height-need)<=2) return c; const p=document.createElement('canvas');
+  if(c.height<need){ p.width=W; p.height=need; const g=p.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,need); g.drawImage(c,0,0); return p; }
+  /* taller than the page (a page that is one drawing): shrink it onto the page, centred */
+  p.width=W; p.height=need; const g=p.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,need); const s=need/c.height; const w=Math.round(c.width*s); g.drawImage(c,Math.round((W-w)/2),0,w,need); return p; };
+X.picPages=function(cvs){ const P=[].concat(...cvs.map(c=>X.pdfSplit(c))).map(c=>X.picFit(c,c._ori));
+  const GAP=24; let W=Math.max(...P.map(c=>c.width)); const H0=P.reduce((s,c)=>s+Math.round(c.height*W/c.width),0)+GAP*(P.length-1);
+  const k=Math.min(1,Math.sqrt(15e6/(W*H0))); W=Math.round(W*k);
+  const hs=P.map(c=>Math.round(c.height*W/c.width)); const H=hs.reduce((a,b)=>a+b,0)+GAP*(P.length-1);
+  const one=document.createElement('canvas'); one.width=W; one.height=H; const g=one.getContext('2d'); g.fillStyle='#c8c8c8'; g.fillRect(0,0,W,H);
+  let y=0; P.forEach((c,i)=>{ g.fillStyle='#fff'; g.fillRect(0,y,W,hs[i]); g.drawImage(c,0,y,W,hs[i]); y+=hs[i]+GAP; }); one._pages=P.length; return one; };
+{ const f=X.trioRun; X.trioRun=async function(btn,k){ if(k!=='pic') return f.apply(this,arguments); if(X.trioBusy) return;
+    const row=btn.parentElement; X._trioRow=row; X.trioBusy=1; btn.disabled=true; const t0=btn.textContent; btn.textContent='⏳ '+t0.replace(/^\S+\s/,'');
+    try{ const cvs=await X.trioCap(row); if(!cvs||!cvs.length){ toast(X.T('Nothing to make yet (or choose in the Print window first)','还没有内容可以做（或先在打印视窗里选好）')); return; }
+      const one=X.picPages(cvs); X._lastPic={w:one.width,h:one.height,pages:one._pages};
+      const blob=await new Promise(r=>one.toBlob(r,'image/png')); await X.picCopy(blob,X.trioTitle()); }
+    catch(e){ console.error('trio',e); toast(X.T('Could not make it on this browser','这个浏览器做不出来')); }
+    finally{ X.trioBusy=0; X._trioRow=null; btn.disabled=false; btn.textContent=t0; } }; }
+X.fpSave=function(k,i){ const s=((X.FP||{})[k]||[])[i]; if(!s) return; const name=`Floor_Plan_${k==='prac'?'Practice':k==='ven'?'Venue':'Rehearsal'}_${String(s.n||'').replace(/[^A-Za-z0-9]+/g,'_')}`;
+  const mk=new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ const W=2000,H=Math.round(W/1.414),m=40; const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+      const sc=Math.min((W-2*m)/im.naturalWidth,(H-2*m)/im.naturalHeight); const w=im.naturalWidth*sc, h=im.naturalHeight*sc; g.drawImage(im,(W-w)/2,(H-h)/2,w,h); X._lastPic={w:W,h:H,pages:1}; c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/png'); };
+    im.onerror=()=>rej(new Error('img')); im.src=s.src; });
+  let started=false; try{ if(navigator.clipboard&&window.ClipboardItem){ started=true; navigator.clipboard.write([new ClipboardItem({'image/png':mk})]).then(()=>toast(X.T('🖼 Picture copied — paste it in WhatsApp','🖼 图片已复制，可以直接贴到 WhatsApp')))
+      .catch(()=>mk.then(b=>{ X.saveBlob(b,name+'.png'); toast(X.T('🖼 This browser cannot copy pictures, so it was downloaded','🖼 这个浏览器不能复制图片，所以下载了')); }).catch(()=>toast(X.T('⚠ Could not make the picture','⚠ 做不出图片')))); } }catch(e){ started=false; }
+  if(!started) mk.then(b=>{ X.saveBlob(b,name+'.png'); toast(X.T('🖼 This browser cannot copy pictures, so it was downloaded','🖼 这个浏览器不能复制图片，所以下载了')); }).catch(()=>toast(X.T('⚠ Could not make the picture','⚠ 做不出图片'))); };
+/* SOP pages print A4 landscape (sdt-port pages are turned to landscape on paper), so PDF and picture do the same */
+{ const f=X.trioHtmlCanvases; if(f) X.trioHtmlCanvases=function(html){ if(typeof html==='string') html=html.replace(/sdt-pp sdt-port/g,'sdt-pp sdt-land'); return f.call(this,html); }; }
+/* ON → Attendance: ⬇ PDF / 🖼 Picture / 🖨 Print gave nothing (they pressed "Copy WhatsApp text" and waited for a page).
+   They now make the Attendance sheet (same as Print page → Attendance sheet: choose the teams, one page per team). */
+{ const f=X.trioCap; X.trioCap=async function(row){ try{ if(X.sub==='roll'&&row&&row.querySelector('button[data-uxk="txt"]')){ const it=(X.plAll?X.plAll():[]).find(x=>x.key==='p_rollsheet');
+      if(it&&it.btns&&it.btns[0]){ const html=await X.trioPrintOf(()=>it.btns[0][1]()); return html?await X.trioHtmlCanvases(html):null; } } }catch(e){ console.error('roll',e); }
+    return f.apply(this,arguments); }; }
+X.rollPdfFix=function(){ if(X.sub!=='roll') return; document.querySelectorAll('button.c31-pdf[data-uxk="pdf"]').forEach(b=>{ const r=b.parentElement; if(!r||!r.querySelector('button[data-uxk="txt"]')) return; if(b.disabled) b.disabled=false; if(!b.dataset.roll84){ b.dataset.roll84=1; b.title=X.T('Attendance sheet as PDF','出席表 PDF'); } }); };
+document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('button.c31-pdf[data-roll84]'); if(!b||X.sub!=='roll') return; ev.preventDefault(); ev.stopImmediatePropagation(); X.trioRun(b,'pdf'); },true);
+{ const f=X.after; X.after=function(){ const r=f.apply(this,arguments); try{ X.rollPdfFix(); }catch(e){} return r; }; }
+{ const f=X.uxDecor; if(f) X.uxDecor=function(){ const r=f.apply(this,arguments); try{ X.rollPdfFix(); }catch(e){} return r; }; }
+
+/* ══ v87 · ANG 29-12-2026 16:25 — fixes from the v86 check list (SportsDay_v86_Audit_20261229.xlsx) ══ */
+
+/* #1 Rehearsal → Actual Day plan → Cars / Transport back / PM duty: ⬇ PDF made the Actual Day agenda.
+      It now makes the same pages as 🖼 Picture and 🖨 Print of that tab. */
+document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('button.c31-pdf'); if(!b||X.sub!=='reh') return;
+  const row=b.parentElement; if(!row) return; const src=[...row.querySelectorAll('button')].find(x=>/X\.rhPic\(/.test(x.getAttribute('onclick')||''));
+  if(!src) return; ev.preventDefault(); ev.stopImmediatePropagation(); X.trioRun(b,'pdf'); },true);
+
+/* #2 Equipment checklists: PDF and Picture have the same table lines as Print; the title has no "[PRE]" */
+try{ Object.keys(X.EQ_NAME||{}).forEach(k=>{ const a=X.EQ_NAME[k]; if(a&&a[2]) a[2]=String(a[2]).replace(/^\[PRE\]\s*/,''); }); }catch(e){}
+{ const st=document.createElement('style'); st.textContent=`.eq83t{border-collapse:collapse!important}.eq83t th,.eq83t td{border:1px solid #333!important;padding:3px 8px!important}.eq83t th{background:#eee!important}`; document.head.appendChild(st); }
+
+/* #3 Phone: on ON → Attendance the 🏫 Classes / 🎮 buttons and the note go under the search box (nothing off the screen) */
+{ const st=document.createElement('style'); st.textContent=`@media (max-width:700px){#x27-ptsearch{flex-wrap:wrap!important;row-gap:8px}#x27-ptsearch>input{flex:1 1 100%!important;min-width:0}#x27-ptsearch>.x27-atthint,#x27-ptsearch>.n{flex:1 1 100%!important;white-space:normal}
+ #x27-ptsearch .cls83-btns{flex:1 1 100%!important;display:flex!important;flex-wrap:wrap;gap:6px;margin:0!important}#x27-ptsearch .cls83-btns button{white-space:normal}}
+/* #8 Phone: OFF → Medals, the Not given / Given buttons sit one above the other so nothing is cut */
+@media (max-width:700px){.c9-trseg{display:flex!important;flex-direction:column;gap:4px;align-items:stretch}.c9-trseg button{border-radius:8px!important;white-space:nowrap}}`; document.head.appendChild(st); }
+
+/* #4 PRE → Students → Teams also has the 🏫 Classes button (choose the classes before the day) */
+X.cls87=function(){ if(!X.clsPick) return; const pg=document.querySelector('.page.active'); if(!pg) return;
+  const ag=[...pg.querySelectorAll('button')].find(b=>b.offsetParent&&/Age group|年龄/.test(b.textContent)); if(!ag) return; const row=ag.parentElement;
+  const L=X.clsList?X.clsList():[], on=L.filter(c=>X.clsOn(c)).length; const t='🏫 '+X.T('Classes','班级')+' · '+on+'/'+L.length;
+  let b=row.querySelector('.cls87'); if(b){ if(b.textContent!==t) b.textContent=t; return; }
+  b=document.createElement('button'); b.type='button'; b.className='xbtn sm cls87 notr'; b.textContent=t; b.title=X.T('Which classes join this Sports Day (ATC is left out by default)','这次运动会有哪些班级（默认不含 ATC）');
+  b.addEventListener('click',()=>X.clsPick()); row.insertBefore(b,ag); };
+{ const f=X.after; X.after=function(){ const r=f.apply(this,arguments); try{ X.cls87(); }catch(e){} return r; }; }
+{ const f=X.uxDecor; if(f) X.uxDecor=function(){ const r=f.apply(this,arguments); try{ X.cls87(); }catch(e){} return r; }; }
+
+/* #5 #6 A page that is only a little too long (agenda, Rehearsal planner) is made a bit smaller to fit one page,
+      the same as Print, instead of leaving a few lines on a second page. Long tables still go on to the next page. */
+{ const f=X.pdfSplit; X.pdfSplit=function(cv){ let o=cv&&cv._ori; if(o!=='L'&&o!=='P') o=X.ctxPort()?'P':'L';
+    const w=cv.width, h=cv.height, ph=Math.round(o==='L'?w/1.414:w*1.414);
+    if(h>ph*1.03&&h<=ph*1.4){ const p=document.createElement('canvas'); p.width=w; p.height=ph; const g=p.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,ph);
+      const s=ph/h, nw=Math.round(w*s); g.drawImage(cv,Math.round((w-nw)/2),0,nw,ph); p._ori=o; return [p]; }
+    return f.apply(this,arguments); }; }
+
+/* #7 File names: every PDF / picture / Excel is "what it is_Sports_Day_year" (the glance views were "Page", the checklists "checklist") */
+{ const f=X.fileName; X.fileName=function(content,ext){ let c=String(content||'');
+    c=c.replace(/^\d{4}_/,'').replace(/SPORTS_DAY_AGENDA_(\w+)/i,'Agenda_$1').replace(/^SPORTS_DAY_/i,'');
+    const side=X.sub==='reh'?({srk:'Rehearsal',chhs:'Rehearsal_Venue',bs:'Little_Emcee',ad:'Actual_Day'}[X.rhSide]||'Rehearsal'):X.sub==='prac'?'Practice':'';
+    c=c.replace(/_Rehearsal_checklist$/i,'_Rehearsal').replace(/^(BB|JR|IN|SR|All)_Award$/i,'Award_List_$1');
+    if(X.sub==='reh'){ const tb=(X.rhTab||{})[X.rhSide]; const m={cars:'Cars_Venue',tr:'Transport_Back_Venue',duty:'PM_Duty_Venue'}[tb]; if(m&&/^(Cars|Transport|All_teachers|PM|Venue)/i.test(c)) c=m; }
+    if(/^page$/i.test(c)||/glance/i.test(c)) c='Glance_View_'+(side||'Event');
+    else if(/^checklist$/i.test(c)) c='Equipment_Checklist_'+(side||'Event');
+    else if(/^Rehearsal_checklist$/i.test(c)) c='Equipment_Checklist_Rehearsal';
+    else if(X.sub==='prac'&&X.prTab==='fp'&&!/floor/i.test(c)) c='Floor_Plan_Practice_'+c;
+    else if(X.sub==='reh'&&X.rhTab&&/fp/.test(X.rhTab[X.rhSide]||'')&&!/floor_plan/i.test(c)) c='Floor_Plan_'+side+'_'+c;
+    c=c.split('_').map(w=>/^[A-Z]{3,}$/.test(w)&&!/^(SRK|SOP|ATC|MGMT|TIC|VVIP|PDF)$/.test(w)?w[0]+w.slice(1).toLowerCase():w).join('_');
+    return f.call(this,c,ext); }; }
+
+/* file names keep "Day" in "Actual Day" (only "Sports Day" and the year are taken out, they are added back at the end) */
+X.fileClean=s=>String(s||'').replace(/[^\w\u3400-\u9fff]+/g,'_').replace(/(^|_)(Sports_Day|SportsDay|Sports)(?=_|$)/gi,'$1').replace(/(^|_)20\d\d(?=_|$)/g,'$1').replace(/(^|_)Page_\d+(?=_|$)/gi,'$1').replace(/_+/g,'_').replace(/^_+|_+$/g,'');
+
+/* #9 ATC Crew: the Job box no longer says "backstage" (a Concert word) */
+{ const f=X.after; X.after=function(){ const r=f.apply(this,arguments); try{ document.querySelectorAll('input[placeholder*="backstage"],input[placeholder*="后台"]').forEach(i=>{ i.placeholder=X.T('Job, e.g. games set-up','岗位（例如 游戏布置、带队）'); }); }catch(e){} return r; }; }
+
+/* #10 Agenda points no longer show two marks ("• - Bottle" → "• Bottle") */
+X.agClean87=function(a){ try{ (a&&a.rows||[]).forEach(r=>{ if(Array.isArray(r[2])) r[2]=r[2].map(s=>typeof s==='string'?s.replace(/^\s*[-–]\s+/,''):s); }); }catch(e){} return a; };
+{ const f=X.agL; if(typeof f==='function') X.agL=function(){ const L=f.apply(this,arguments); (L||[]).forEach(X.agClean87); return L; }; }
+
+/* #11 T-shirt sizes: the page keeps the Excel look (long names are cut); tap a name to see the whole name */
+document.addEventListener('focusin',ev=>{ const i=ev.target; if(!i||!i.classList||!i.classList.contains('ts-in')) return; const v=String(i.value||'').trim(); if(v&&i.scrollWidth>i.clientWidth+2) toast('👤 '+v); });
+
+/* ══ v88 (ANG 29-12-2026 17:07): a new event starts from the last event's pages, not the built-in ones.
+   1. Glance view, Floor plan, Planner (Practice + Rehearsal): a new event with nothing saved on that page shows the
+      page of the latest earlier event that has one (years in titles changed to this year). Saved at the first change.
+   2. Transport back: class columns, their names, their order and the extra columns come from the last event;
+      the teacher row and the children / names typed by hand are empty.
+   3. PM duty: when this event's PM duty is still empty and an earlier event has one, MGMT is asked once:
+      "Bring last year's PM duty?" Yes = time slots, groups, teachers and duties copied. No = stays as it is (asked no more). ══ */
+X.prev88=function(has){ const e=X.evt&&X.evt(); if(!e||e.status==='completed') return null; const d0=String(evtDate(e)||'');
+  return (D.events||[]).filter(x=>x.id!==e.id&&(!d0||String(evtDate(x)||'')<d0)&&has(x)).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))))[0]||null; };
+X.yr88=s=>{ const y=X.trYear?X.trYear():String(new Date().getFullYear()); return String(s||'').replace(/\b20\d\d\b/g,y); };
+/* 1a Glance view */
+{ const f=X.gvL; X.gvL=function(k){ const e=X.evt&&X.evt(); const own=e&&X.gvDB[e.id]&&X.gvDB[e.id][k];
+    if(e&&!(Array.isArray(own)&&own.length)){ const s=X.prev88(x=>{ const v=X.gvDB[x.id]&&X.gvDB[x.id][k]; return Array.isArray(v)&&v.length; });
+      if(s){ const keep=X.GV_DEF; const L=JSON.parse(JSON.stringify(X.gvDB[s.id][k])); L.forEach(T=>{ if(T&&T.title) T.title=X.yr88(T.title); });
+        X.GV_DEF=Object.assign({},keep,{[k]:L}); try{ return f.apply(this,arguments); } finally{ X.GV_DEF=keep; } } }
+    return f.apply(this,arguments); }; }
+/* 1b Floor plan */
+{ const f=X.fpL; X.fpL=function(k){ const e=X.evt&&X.evt(); const own=e&&X.fpDB[e.id]&&X.fpDB[e.id][k];
+    if(e&&!(Array.isArray(own)&&own.length)){ const s=X.prev88(x=>{ const v=X.fpDB[x.id]&&X.fpDB[x.id][k]; return Array.isArray(v)&&v.length; });
+      if(s){ const keep=X.FP_XLS; X.FP_XLS=Object.assign({},keep,{[k]:JSON.parse(JSON.stringify(X.fpDB[s.id][k]))}); try{ return f.apply(this,arguments); } finally{ X.FP_XLS=keep; } } }
+    return f.apply(this,arguments); }; }
+/* 1c Planner (Practice std / bb, Rehearsal reh) */
+{ const f=X.splD; X.splD=function(){ const e=X.evt&&X.evt();
+    if(e&&!X.splDB[e.id]){ const s=X.prev88(x=>X.splDB[x.id]&&Object.keys(X.splDB[x.id]).length);
+      if(s){ const keep=X.splDB; const c=JSON.parse(JSON.stringify(keep[s.id])); ['std','bb','reh'].forEach(k=>{ if(c[k]&&c[k].label) c[k].label=X.yr88(c[k].label); }); if(c.reh){ if(c.reh.title) c.reh.title=X.yr88(c.reh.title); c.reh.pick={}; }
+        X.splDB=Object.assign({},keep,{[e.id]:c}); try{ return f.apply(this,arguments); } finally{ X.splDB=keep; } } }
+    return f.apply(this,arguments); }; }
+/* 2 Transport back */
+X.trHas88=d=>!!(d&&((d.trOrd&&d.trOrd.length)||(d.trc&&d.trc.length)||Object.values(d.q||{}).some(q=>q&&q.lbl)));
+{ const f=X.rhD; X.rhD=function(){ const d=f.apply(this,arguments); try{ const e=X.evt&&X.evt();
+    if(e&&!X.trHas88(X.rhDB[e.id])){ const s=X.prev88(x=>X.trHas88(X.rhDB[x.id]));
+      if(s){ const S=X.rhDB[s.id]; d.q=d.q||{}; Object.keys(S.q||{}).forEach(c=>{ const l=S.q[c]&&S.q[c].lbl; if(l) (d.q[c]=d.q[c]||{}).lbl=l; });
+        if(S.trOrd&&S.trOrd.length) d.trOrd=S.trOrd.slice(); if(S.trc&&S.trc.length) d.trc=S.trc.slice(); } } }catch(err){} return d; }; }
+/* 3 PM duty: ask MGMT */
+X.dutyHas88=u=>!!(u&&(u.rows||[]).some(r=>(r.t&&String(r.t).trim())||Object.values(r.v||{}).some(v=>v&&String(v).trim())));
+X.dutySrc88=function(){ const e=X.evt&&X.evt(); if(!e) return null; const raw=X.rhDB[e.id]||{}; if(X.dutyHas88(raw.duty)||raw.dutyAsk) return null;
+  return X.prev88(x=>X.dutyHas88((X.rhDB[x.id]||{}).duty)); };
+X.dutyBring88=function(yes){ if(!X.rhCan()) return X.denied(); const s=X.dutySrc88(); if(!s) return;
+  X.rhPut(d=>{ if(yes){ d.duty=JSON.parse(JSON.stringify(X.rhDB[s.id].duty)); } d.dutyAsk=(yes?'yes:':'no:')+s.id; });
+  toast(yes?X.T('📋 PM duty brought from '+s.name+'. Change what is different.','📋 已带入「'+s.name+'」的 PM duty，不一样的地方再改。'):X.T('OK, PM duty stays as it is','好，PM duty 保持原样')); };
+{ const f=X.rhDuty; X.rhDuty=function(){ const h=f.apply(this,arguments); try{ const s=X.rhCan()&&X.dutySrc88(); if(!s) return h;
+    return `<div class="c60-bar c88-bar notr"><span>📋 ${X.T(`Bring last year's PM duty from “${X.esc(s.name)}”? Time slots, groups, teachers and duties are filled in; you can still change them.`,`要把去年「${X.esc(s.name)}」的 PM duty 带过来吗？时段、组别、老师和工作都会填进来，之后还可以改。`)}</span><span><button class="xbtn sm" onclick="X.dutyBring88(false)">${X.T('No, keep as it is','不用，保持原样')}</button> <button class="xbtn sm p" onclick="X.dutyBring88(true)">${X.T('Bring','带过来')}</button></span></div>`+h; }catch(e){ return h; } }; }
+
+/* 4 (ANG 29-12-2026 17:10) Rehearsal → SRK → Planner: BATON STUDENTS boxes are typed by the teacher.
+   Each box is a text box; the children of that team (from Students) are offered while typing, any other name can be typed.
+   A typed name that is not a student is stored as "~name". */
+{ const f=X.rplName; X.rplName=sid=>(typeof sid==='string'&&sid.charAt(0)==='~')?sid.slice(1):f(sid); }
+X.rplType88=function(key,i,v){ v=String(v||'').trim(); let val='';
+  if(v){ const S=X.stu(); const [lv,c]=key.split('|'); const kids=(X.splKids?X.splKids(lv,c):[]); const k=kids.find(x=>x.name===v); val=k?k.sid:(Object.keys(S).find(id=>(S[id]||{}).name===v)||'~'+v); }
+  return X.rplSetPick(key,i,val); };
+{ const f=X.rplEditor; X.rplEditor=function(){ const h=f.apply(this,arguments); if(h.indexOf('sdp-pk')<0) return h;
+    const t=document.createElement('template'); t.innerHTML=h; let n=0;
+    t.content.querySelectorAll('select.sdp-pk').forEach(sel=>{ const m=/X\.rplSetPick\('([^']*)',(\d+),/.exec(sel.getAttribute('onchange')||''); if(!m) return;
+      const so=sel.querySelector('option[selected]'); const cur=so?so.getAttribute('value'):''; const id='rpl88_'+(n++); const inp=document.createElement('input'); inp.type='text'; inp.className='sdp-i sdp-pk rpl88'; inp.maxLength=40;
+      inp.setAttribute('value',X.rplName(cur)==='?'?'':X.rplName(cur)); inp.placeholder=X.T('Type a name','打名字'); inp.setAttribute('list',id);
+      inp.setAttribute('onchange',`X.rplType88('${m[1]}',${m[2]},this.value)`); const dl=document.createElement('datalist'); dl.id=id;
+      [...sel.options].filter(o=>o.value&&o.value.charAt(0)!=='~').forEach(o=>{ const op=document.createElement('option'); op.value=o.textContent.replace(/ \(\?\)$/,''); dl.appendChild(op); });
+      sel.replaceWith(inp,dl); });
+    t.content.querySelectorAll('.sdp-team .sdp-warn').forEach(w=>{ w.textContent=X.T('Type the names; children given this team in Students are also offered.','直接打名字；在「学生」分到这队的孩子也会出现给你选。'); w.classList.add('rpl88-hint'); });
+    return t.innerHTML; }; }
+{ const st=document.createElement('style'); st.textContent=`.sdp-team .rpl88-hint{background:#f3f7f5;color:#4b5f58;border-color:#d6e4de}input.rpl88{text-align:left}`; document.head.appendChild(st); }
+{ const f=X.rplBlock; X.rplBlock=function(){ return f.apply(this,arguments).replace('Baton children are picked from Students.','Type the baton children\'s names (children of the team are offered).').replace('接力棒的孩子从「学生」选。','接力棒的孩子直接打名字（这队的孩子会出现给你选）。'); }; }
+
 /* ③ words left over on screen (keys built from lowercase codes, saved sample text) */
 X.SD_WORDS=[[/\bCHHS\b/g,'Venue'],[/\bConcert\b/g,'Sports Day'],[/\bGraduate flower\b/gi,'Parent & Child game'],[/毕业献花/g,'亲子游戏'],[/音乐会/g,'运动会'],[/舞曲/g,'队伍'],
   [/Students → Dance\b/g,'Students → Teams'],[/学生 → 舞蹈/g,'学生 → 队伍'],[/\bTap a song to see who dances it\./g,'Tap a team to see who is in it.'],[/“Change who dances”/g,'“Change who is in it”'],
@@ -14775,7 +15111,7 @@ if(typeof triggerPrint==='function'){ const tp=triggerPrint; triggerPrint=functi
 { const ts=toast; toast=function(m){ let v=String(m==null?'':m); X.SD_WORDS.forEach(([a,b])=>{ v=v.replace(a,b); }); return ts.call(this,v); }; }
 { const d=X.dlg; if(d) X.dlg=function(html){ let v=String(html||''); /* text only, attributes are left alone */ v=v.replace(/>([^<]*)</g,(m,t)=>{ let u=t; X.SD_WORDS.forEach(([a,b])=>{ u=u.replace(a,b); }); return '>'+u+'<'; }); arguments[0]=v; return d.apply(this,arguments); }; }
 { const st=document.createElement('style'); st.textContent='#c6-grad,.c6-gcnote,.c9-gone,.c9-crslot,.c3-slt{display:none!important}'; document.head.appendChild(st); }
-X.cfg.ver='v82'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
+X.cfg.ver='v88'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
 try{ if(X.top==='on'&&(X.sub==='tslots'||X.sub==='arrange')) X.go('on','roll'); else X.refresh(); }catch(err){}
 })();
 </script>
