@@ -1796,7 +1796,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
     teachers: { t: 'teachers', cols: 'id,name,role,status,can_sub,can_leave,centers,schedule,resigned,join_date,subjects,subj_by_dept', order: ['id'], core: true },
     calendar: { t: 'calendar_days', cols: 'id,year,day,kind,name,depts,no_class,detail', order: ['id'], core: true },
     classes: { t: 'hub_classes', cols: 'id,code,dept,status,class_name,sort_order', order: ['id'], master: true },
-    rooms: { t: 'rooms', cols: 'id,floor,status,kind', order: ['id'], master: true },
+    rooms: { t: 'rooms', cols: 'id,floor,status,kind,plan_x,plan_y,plan_w,plan_h', order: ['id'], master: true },
     subjects: { t: 'subjects', cols: 'id,code,dept,name,status', order: ['id'], master: true },
     leaves: { t: 'cg_leave', order: ['id'] }, covers: { t: 'cg_cover', order: ['id'] },
     coverRevs: { t: 'cg_cover_rev', order: ['work_id', 'absent_teacher'] }, tasks: { t: 'cg_task', order: ['id'] },
@@ -1837,7 +1837,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       calendar: { years, rows: (rows.calendar || []).map(r => ({ day: String(r.day).slice(0, 10), kind: r.kind, name: r.name, depts: r.depts || [], no_class: !!r.no_class, detail: r.detail || {} })) },
       tt: (tt && tt.config) || { srkClasses: [], gakClasses: [], atcClasses: [] }, ttDraft: null,
       duty: roster.duty || { zones: CG.DOOR_ZONES, door: {}, satDoor: {}, locks: {}, lunch: {}, makan: {}, lunchLabels: {} },
-      rooms: roster.rooms || { list: [], assign: {} }, activities: roster.activities || {}, noticePrefs: roster.noticePrefs || {},
+      // v14 (31-12-2026): the room list + floor-plan boxes come from MasterHub rooms; the roster keeps only who sits where
+      rooms: Object.assign({ assign: {} }, roster.rooms || {}, { list: (rows.rooms || []).filter(r => r.status !== 'archived' && r.status !== 'inactive').map(r => ({ id: r.id, floor: r.floor, kind: r.kind === 'room' ? 'room' : 'structure', x: +r.plan_x || 0, y: +r.plan_y || 0, w: +r.plan_w || 10, h: +r.plan_h || 10 })) }), activities: roster.activities || {}, noticePrefs: roster.noticePrefs || {},
       taskTypes: Array.isArray(roster.taskTypes) && roster.taskTypes.length ? roster.taskTypes : (meta && Array.isArray(meta.task_types) && meta.task_types.length ? meta.task_types : CG.DEFAULT_TASK_TYPES.slice()),
       conflictAccept: (rows.accepts || []).map(a => ({ sig: a.sig, reason: a.reason, label: a.label, by: a.accepted_by, at: a.accepted_at, voided_at: a.voided_at || null, void_reason: a.void_reason || '', rev: +a.rev || 1 })),
       leaves: (rows.leaves || []).map(r => Object.assign({ id: r.id, teacher_code: r.teacher_code, kind: r.kind, leave_type: r.leave_type || '', start_date: String(r.start_date).slice(0, 10), end_date: String(r.end_date).slice(0, 10),
@@ -1878,7 +1879,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
   const LEAVE_KEYS = ['arrange_mode', 'leave_type', 'start_date', 'end_date', 'half_day', 'start_time', 'end_time', 'arrive_time', 'reason', 'private_note'];
   const leaveP = l => ({ id: l.id, client_uid: l.client_uid || l.id, teacher_code: l.teacher_code, kind: l.kind, leave_type: l.leave_type || null, start_date: l.start_date, end_date: l.end_date || l.start_date,
     half_day: l.half_day || null, start_time: l.start_time || null, end_time: l.end_time || null, arrive_time: l.arrive_time || null, reason: l.reason || '', private_note: l.private_note || '', source: l.source || 'normal', arrange_mode: l.arrange_mode || 'admin' });
-  const roster = s => ({ duty: s.duty && s.duty.safety !== undefined ? (({ safety, ...rest }) => rest)(s.duty) : s.duty, rooms: s.rooms, activities: s.activities, noticePrefs: s.noticePrefs, taskTypes: s.taskTypes || CG.DEFAULT_TASK_TYPES });
+  const roster = s => ({ duty: s.duty && s.duty.safety !== undefined ? (({ safety, ...rest }) => rest)(s.duty) : s.duty, rooms: s.rooms ? (({ list, ...rest }) => rest)(s.rooms) : s.rooms, activities: s.activities, noticePrefs: s.noticePrefs, taskTypes: s.taskTypes || CG.DEFAULT_TASK_TYPES });
   const refuse = (ops, msg) => ops.unshift({ fn: null, refuse: msg });
   C.diff = (before, after) => {
     const ops = []; const B = k => new Map((before[k] || []).map(x => [x.id, x]));
@@ -2071,7 +2072,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 13;   // v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 14;   // v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
