@@ -1140,14 +1140,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       if (!t || t.status !== 'active') return { ok: false, errors: [tid + ' is not an active teacher'] };
     }
     const before = new Set(days.flatMap(x => E.conflictList(state, x).map(c => c.sig)));
-    const acc = E.acceptedSet(state); const errors = [];
-    days.forEach(x => E.conflictList(st2, x).forEach(c => { if ((c.a.key === cellKey || c.b.key === cellKey) && !before.has(c.sig) && !acc.has(c.sig)) errors.push(x + ': ' + c.tid + ' also ' + (c.a.key === cellKey ? c.b.label : c.a.label) + ' ' + c.time); }));
+    const acc = E.acceptedSet(state); const errors = []; const clashes = [];   // v17: clashes are returned apart so the page can offer "allow"
+    days.forEach(x => E.conflictList(st2, x).forEach(c => { if ((c.a.key === cellKey || c.b.key === cellKey) && !before.has(c.sig) && !acc.has(c.sig)) { errors.push(x + ': ' + c.tid + ' also ' + (c.a.key === cellKey ? c.b.label : c.a.label) + ' ' + c.time); if (!clashes.some(k => k.sig === c.sig)) clashes.push({ sig: c.sig, label: x + ' ' + c.time + ' ' + c.tid + ': ' + c.a.label + ' / ' + c.b.label }); } }));
+    const nClash = errors.length;
     // working hours on every affected day
     if (ch.teacher) {
       const t = E.teacher(state, ch.teacher);
       days.forEach(x => { const it = E.planItems(st2, x, null).find(i => jobKey(i) === cellKey); if (!it) return; const w = E.atWork(t, x, it.start, it.end, it.section); if (!w.ok) errors.push(x + ': ' + ch.teacher + ' — ' + w.reason); });
     }
-    return errors.length ? { ok: false, errors } : { ok: true };
+    return errors.length ? { ok: false, errors, clashes, onlyClashes: errors.length === nClash && clashes.length > 0 } : { ok: true };
   };
 
   /* ───────── 16. Publish (v485 _publishTimetables contract) ───────── */
@@ -1288,7 +1289,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       if (u.length >= 2 && !(u.length === 2 && combinedPair(state, u[0], u[1], sk))) out.push({ type: 'same-room', room, slot: sk, tokens: u, gaps: u.length === 2 ? E.roomShareGaps(state, u[0], u[1], sk) : [] });
       u.forEach(t => { (where[sk + '|' + t] = where[sk + '|' + t] || []).push(room); });
     }));
-    Object.entries(where).forEach(([k, rooms]) => { if (rooms.length > 1) { const [sk, ...t] = k.split('|'); out.push({ type: 'two-rooms', slot: sk, token: t.join('|'), rooms }); } });
+    // v17 (Owner 31-12): a class split into two groups may sit in two rooms when someone allowed exactly that pair of rooms
+    const split = ((state.rooms || {}).allowSplit) || {}; const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+    Object.entries(where).forEach(([k, rooms]) => { if (rooms.length > 1) { const [sk, ...t] = k.split('|'); if (split[k] && Array.isArray(split[k].rooms) && same(split[k].rooms, rooms)) return; out.push({ type: 'two-rooms', slot: sk, token: t.join('|'), rooms }); } });
     return out;
   };
   E.validateRoomPlace = (state, room, slotKey, token) => {
@@ -2072,7 +2075,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 16;   // v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 17;   // v17 (31-12-2026): allow on-purpose duty/lunch clashes; allow a split class in two rooms. v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -3070,6 +3073,7 @@ function openPublish() {
   $('m-body').innerHTML = `<div class="kv">This sends <b>${chk.rows.timetable.length}</b> rows (SRK ${by('SRK')} · GAK ${by('GAK')} · ATC ${by('ATC')}) and <b>${chk.rows.srt.length}</b> SRT rows. ${S.meta.mode === 'cloud' ? 'ClassGo saves them first; the other systems (AttendanceGo, TrainGo, LessonGo, HR) are updated only when the cut-over switch is on — the result tells you which happened.' : 'Practice version: they are saved in this browser only — AttendanceGo and TrainGo are NOT updated.'} ${chk.diff.cells.length} box(es) differ from what they see now.</div>
     ${chk.ok ? '<div class="alert alert-ok">Ready to publish.</div>' : '<div class="alert alert-danger"><span class="grow"><b>Cannot publish yet:</b></span></div>' + plainErr.map(e => `<div class="err">${esc(e)}</div>`).join('') +
       chk.conflicts.map(c => `<div class="row"><span class="what"><b>${esc(c.day)} ${esc(c.time)}</b> · ${esc(c.tid)} — ${esc(c.a.label)} and ${esc(c.b.label)}</span>${canEdit() ? `<button class="btn btn-sm" onclick="acceptConflict('${esc(c.sig)}')">Allowed…</button>` : ''}</div>`).join('') +
+      CG.roomConflicts(draftState).filter(x => x.type === 'two-rooms').map(x => canEdit() ? `<div class="row"><span class="what">${esc(x.token)} · ${esc(x.rooms.join(' + '))}</span><button class="btn btn-sm" onclick="allowSplitRooms('${esc(x.slot)}','${esc(x.token)}',true)">Allow — split class…</button></div>` : '').join('') +
       (chk.conflicts.length ? '<div class="tip">Fix the box, or — only if it really works this way (e.g. one teacher hands over to another) — press "Allowed…" and write why. Each allowed clash is recorded with your name.</div>' : '')}`;
   $('m-foot').innerHTML = `<button class="btn" onclick="closeModal()">Close</button>${stale ? '<button class="btn" onclick="rebaseDraft()">Review against current</button>' : ''}<button class="btn btn-pri" id="pub-go" ${chk.ok ? '' : 'disabled'} onclick="doPublish()">Publish ${chk.rows.timetable.length} rows</button>`;
   openModal();
@@ -3317,13 +3321,22 @@ function renderRooms() {
   const placed = new Set(Object.values(assign).flatMap(s => toks((s || {})[slot])));
   const unplaced = CG.roomTokens(S.db, slot).filter(t => !placed.has(t));
   let h = `<div class="toolbar"><select onchange="S.ui.roomSlot=this.value;renderTT()">${CG.ROOM_SLOTS.map(s => `<option ${slot === s.key ? 'selected' : ''} value="${s.key}">${esc(s.label)}</option>`).join('')}</select><div class="pills"><button class="pill ${fl === '1F' ? 'on' : ''}" onclick="S.ui.roomFloor='1F';renderTT()">1st Floor</button><button class="pill ${fl === '2F' ? 'on' : ''}" onclick="S.ui.roomFloor='2F';renderTT()">2nd Floor</button></div></div>`;
-  h += conf.length ? `<div class="alert alert-warn">${conf.map(c => c.type === 'same-room' ? esc(c.room + ': ' + c.tokens.join(' + ') + ' at the same time') : esc(c.token + ' is in two rooms: ' + c.rooms.join(', '))).join('<br>')}</div>` : '';
+  h += conf.length ? `<div class="alert alert-warn"><span class="grow">${conf.map(c => c.type === 'same-room' ? esc(c.room + ': ' + c.tokens.join(' + ') + ' at the same time') : esc(c.token + ' is in two rooms: ' + c.rooms.join(', ')) + (canEdit() ? ` <button class="link" onclick="allowSplitRooms('${esc(c.slot)}','${esc(c.token)}')">Allow — class is split into two groups</button>` : '')).join('<br>')}</span></div>` : '';
   h += unplaced.length ? `<div class="alert alert-info"><span class="grow">Not placed yet: ${unplaced.map(t => esc(shortTok(t))).join(', ')}</span></div>` : '';
   h += `<div class="card"><div class="plan">${list.filter(r => r.floor === fl).map(r => { const t = toks((assign[r.id] || {})[slot]); const st = r.kind !== 'room';
     return `<div class="rm ${st ? 'st' : ''} ${t.length ? 'on' : ''} ${badRooms.has(r.id) ? 'bad' : ''}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" ${st ? '' : `onclick="editRoom('${esc(r.id)}')"`}><b>${esc(r.id)}</b>${t.map(x => `<span>${esc(shortTok(x))}</span>`).join(' ')}</div>`; }).join('')}</div></div>`;
   h += `<div class="card" style="padding:0;overflow:hidden"><div class="tw"><table class="data stack"><thead><tr><th>Room</th><th>${esc(CG.ROOM_SLOTS.find(s => s.key === slot).label)}</th></tr></thead><tbody>${list.filter(r => r.kind === 'room').map(r => `<tr class="click" onclick="editRoom('${esc(r.id)}')"><td>${esc(r.id)} <span class="cell-s">${r.floor}</span></td><td>${toks((assign[r.id] || {})[slot]).map(esc).join(' + ') || '<span class="cell-s">empty</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
   h += '<div class="tip">One class per room per time. Two classes may share a room only when they are a combined class. Tap a room to place or remove a class.</div>';
   $('room-box').innerHTML = h;
+}
+// v17 (Owner 31-12): one class split into two groups may sit in two rooms. Allowed for exactly these rooms; moving a group asks again.
+async function allowSplitRooms(slot, token, fromPublish) {
+  const rooms = CG.roomConflicts(S.db).filter(x => x.type === 'two-rooms' && x.slot === slot && x.token === token).map(x => x.rooms)[0];
+  if (!rooms) { toast('Already allowed'); return; }
+  const why = prompt(token + ' in ' + rooms.join(' + ') + ' at the same time.\nWhy is this allowed? (recorded with your name)', 'Class is split into two groups');
+  if (!why || !why.trim()) return;
+  const r = await commit(token + ' split allowed', db => { db.rooms = db.rooms || {}; db.rooms.allowSplit = db.rooms.allowSplit || {}; db.rooms.allowSplit[slot + '|' + token] = { rooms: rooms.slice().sort(), reason: why.trim(), by: S.meta.user, at: nowIso() }; log(db, 'room split allowed', token, slot + ' ' + rooms.join(' + ') + ' · ' + why.trim()); return { ok: true }; }, { undo: true });
+  if (r.ok) { toast('✓ Allowed'); if (fromPublish) { closeModal(); openPublish(); } else render(); } else if (r.error) toast('✕ ' + r.error, true);
 }
 function editRoom(room) {
   const slot = S.ui.roomSlot; const curT = toks((((S.db.rooms || {}).assign || {})[room] || {})[slot]);
@@ -3400,13 +3413,21 @@ function editDuty(w, key) {
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" onclick="closeDrawer();dayChangeForm('DUTY|${esc(z)}|${esc(k)}','${date}','${esc(CG.zoneLabel(S.db, z))}','')">One date only…</button><span><button class="btn" onclick="closeDrawer()">Cancel</button> <button class="btn btn-pri" onclick="saveDuty('${w}','${esc(key)}')">Save</button></span></div>`;
   openDrawer();
 }
-async function saveDuty(w, key) {
+// v17 (Owner 31-12): a duty/lunch clash that happens on purpose (e.g. JR 1 + BB 1 bath together) can be allowed with a reason, like timetable overlaps
+function rosterAllowUI(errId, v, call) {
+  $(errId).innerHTML = v.errors.map(esc).join('<br>') + (v.onlyClashes && canEdit() ? `<div class="form-row" style="margin-top:10px"><label class="form-label">If this is on purpose (e.g. both happen together), write why — recorded with your name</label><textarea id="ra-why" rows="2" style="width:100%" placeholder="e.g. JR 1 and BB 1 bathe together"></textarea><div class="err" id="ra-err"></div><button class="btn btn-pri" style="margin-top:6px" onclick="${call}">Allow and save</button></div>` : '');
+}
+function rosterAllowReason() { const el = $('ra-why'); const why = el ? el.value.trim() : ''; if (!why && $('ra-err')) $('ra-err').textContent = 'Write a reason first'; return why; }
+function pushAccepts(db, clashes, why) { (db.conflictAccept = db.conflictAccept || []); clashes.forEach(k => { if (!db.conflictAccept.some(a => a.sig === k.sig && !a.voided_at)) { db.conflictAccept.push({ sig: k.sig, reason: why, by: S.meta.user, at: nowIso(), label: k.label }); log(db, 'clash allowed', k.sig, why); } }); }
+async function saveDuty(w, key, allow) {
   const src = w === 'sat' ? 'satDoor' : 'door'; const duty = S.db.duty; const wasLocked = !!(duty.locks || {})[key];
   const cur = CG.parseAssign((duty[src] || {})[key] || '').t1;
   const t = $('du-t').disabled ? cur : $('du-t').value; const lock = $('du-l').checked;
   if (wasLocked && t !== cur) { $('du-err').textContent = 'Fixed post — unlock first'; return; }
-  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: src, key, teacher: t }); if (!v.ok) { $('du-err').innerHTML = v.errors.map(esc).join('<br>'); return; } }
+  let okClash = null, why = '';
+  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: src, key, teacher: t }); if (!v.ok) { if (allow && v.onlyClashes) { why = rosterAllowReason(); if (!why) return; okClash = v.clashes; } else { rosterAllowUI('du-err', v, `saveDuty('${w}','${esc(key)}',true)`); return; } } }
   const r = await commit('Duty ' + CG.zoneLabel(S.db, key.split('__')[0]), db => { db.duty.locks = db.duty.locks || {}; db.duty[src] = db.duty[src] || {}; const was = CG.parseAssign(db.duty[src][key] || '').t1;
+    if (okClash) pushAccepts(db, okClash, why);
     if (t !== was) { if (db.duty.locks[key]) return { ok: false, error: 'Fixed post — unlock first' }; const v2 = CG.validateRosterChange(db, { kind: src, key, teacher: t }); if (!v2.ok) return { ok: false, error: v2.errors[0] }; if (t) db.duty[src][key] = t; else delete db.duty[src][key]; }
     if (lock) db.duty.locks[key] = true; else delete db.duty.locks[key]; log(db, 'duty', key, (was || '—') + ' → ' + (t || '—') + (lock ? ' 🔒' : '')); return { ok: true }; }, { undo: true });
   if (r.ok) { closeDrawer(); toast('✓ Saved'); render(); } else if (r.error) $('du-err').textContent = r.error;
@@ -3417,10 +3438,12 @@ function editLunch(set, key) {
   $('d-body').innerHTML = `<div class="form-row"><label class="form-label">Activity</label><select id="lu-a">${['', ...LUNCH_LABELS[set], ...(lab && !LUNCH_LABELS[set].includes(lab) ? [lab] : [])].map(x => `<option ${lab === x ? 'selected' : ''} value="${esc(x)}">${esc(x || '— none —')}</option>`).join('')}</select></div><div class="form-row"><label class="form-label">Teacher every week</label><select id="lu-t">${teacherOptions(CG.parseAssign(cur).t1)}</select></div><div class="err" id="lu-err"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="saveLunch('${set}','${esc(key)}')">Save</button></div>`;
   openDrawer();
 }
-async function saveLunch(set, key) {
+async function saveLunch(set, key, allow) {
   const t = $('lu-t').value, lab = $('lu-a').value; const cur = CG.parseAssign(((S.db.duty.lunch || {})[set] || {})[key] || '').t1;
-  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: 'lunch', set, key, teacher: t }); if (!v.ok) { $('lu-err').innerHTML = v.errors.map(esc).join('<br>'); return; } }
+  let okClash = null, why = '';
+  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: 'lunch', set, key, teacher: t }); if (!v.ok) { if (allow && v.onlyClashes) { why = rosterAllowReason(); if (!why) return; okClash = v.clashes; } else { rosterAllowUI('lu-err', v, `saveLunch('${set}','${esc(key)}',true)`); return; } } }
   const r = await commit('Lunch ' + key.replace('__s', ' noon '), db => { db.duty.lunch = db.duty.lunch || {}; db.duty.lunch[set] = db.duty.lunch[set] || {};
+    if (okClash) pushAccepts(db, okClash, why);
     if (t !== CG.parseAssign(db.duty.lunch[set][key] || '').t1) { const v2 = CG.validateRosterChange(db, { kind: 'lunch', set, key, teacher: t }); if (!v2.ok) return { ok: false, error: v2.errors[0] }; }
     if (t) db.duty.lunch[set][key] = t; else delete db.duty.lunch[set][key];
     db.duty.lunchLabels = db.duty.lunchLabels || {}; db.duty.lunchLabels[set] = db.duty.lunchLabels[set] || {}; if (lab) db.duty.lunchLabels[set][key] = lab; else delete db.duty.lunchLabels[set][key];
