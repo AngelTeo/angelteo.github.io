@@ -2071,7 +2071,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 12;   // storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 13;   // v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -2921,7 +2921,28 @@ function renderClasses() {
     return `<td class="${confMark(bad)} ${changed.has(k) ? 'c-chg' : ''}" title="${bad ? esc(bad.map(b => b.tid + ' also ' + b.with + ' ' + b.time + (b.accepted ? ' (allowed)' : '')).join('; ')) : ''}" onclick="editCell('${dp}','${esc(c)}','${w}','${s}')"><div class="cell-s">${esc(subjName(cell.subj || ''))}${cell.combinedWith ? ' ⧉' : ''}${cell.override ? ' ✱' : ''}${dict && s === 's1' ? ' · D:' + esc(dict) : ''}</div><div class="cell-t">${esc(cell.token || '—')}</div></td>`; }).join('')).join('')}</tr>`; }).join('') + '</tbody>';
 }
 function ensureDraft(db) { if (!db.ttDraft) db.ttDraft = deep(db.tt); db.ttDraftRev = (db.ttDraftRev || 0) + 1; return db.ttDraft; }
-async function ttEdit(label, fn) { const r = await commit(label, db => { const pre = Object.assign({}, db, { tt: db.ttDraft || db.tt }); const before = { tt: deep(pre.tt), duty: pre.duty, teachers: pre.teachers, conflictAccept: pre.conflictAccept, calendar: pre.calendar }; const d = ensureDraft(db); const x = fn(d, db); if (x && x.ok === false) return x; const nc = CG.newClashes(before, Object.assign({}, db, { tt: d })); if (nc.length) { const c = nc[0]; return { ok: false, error: c.tid + ' is already at ' + (c.a.label) + ' / ' + c.b.label + ' (' + c.day + ' ' + c.time + '). Change the other box first.' + (nc.length > 1 ? ' (+' + (nc.length - 1) + ' more)' : '') }; } log(db, 'timetable draft', 'TT', label); return { ok: true }; }, { undo: true }); if (r.ok) { closeDrawer(); toast('✓ Saved — not published yet'); } else if (r.error) toast('✕ ' + r.error, true); render(); return r; }
+// v13 (31-12-2026, Owner): a change that puts a teacher in two places at once is no longer only refused —
+// the person can allow it on purpose, with a reason; it is recorded exactly like "Allowed…" on the publish screen.
+async function ttEdit(label, fn, opt) { const allow = opt && opt.allowReason; let clashes = null;
+  const r = await commit(label, db => { const pre = Object.assign({}, db, { tt: db.ttDraft || db.tt }); const before = { tt: deep(pre.tt), duty: pre.duty, teachers: pre.teachers, conflictAccept: pre.conflictAccept, calendar: pre.calendar }; const d = ensureDraft(db); const x = fn(d, db); if (x && x.ok === false) return x; const nc = CG.newClashes(before, Object.assign({}, db, { tt: d }));
+    if (nc.length && allow) { nc.forEach(c => { (db.conflictAccept = db.conflictAccept || []).push({ sig: c.sig, reason: allow, by: S.meta.user, at: nowIso(), label: c.day + ' ' + c.time + ' ' + c.tid + ': ' + c.a.label + ' / ' + c.b.label }); log(db, 'clash allowed', c.sig, allow); }); }
+    else if (nc.length) { clashes = nc; const c = nc[0]; return { ok: false, error: c.tid + ' is already at ' + (c.a.label) + ' / ' + c.b.label + ' (' + c.day + ' ' + c.time + '). Change the other box first.' + (nc.length > 1 ? ' (+' + (nc.length - 1) + ' more)' : '') }; }
+    log(db, 'timetable draft', 'TT', label); return { ok: true }; }, { undo: true });
+  if (r.ok) { closeDrawer(); toast(allow ? '✓ Saved — overlap allowed, not published yet' : '✓ Saved — not published yet'); }
+  else if (clashes && canEdit()) { askAllowClash(label, fn, clashes); }
+  else if (r.error) toast('✕ ' + r.error, true);
+  render(); return r; }
+function askAllowClash(label, fn, clashes) {
+  $('m-title').textContent = 'Same teacher in two places at once';
+  $('m-body').innerHTML = '<div class="alert alert-warn"><span class="grow">This change puts a teacher in two places at the same time:</span></div>' +
+    clashes.map(c => `<div class="row"><span class="what"><b>${esc(c.day)} ${esc(c.time)}</b> · ${esc(c.tid)} — ${esc(c.a.label)} and ${esc(c.b.label)}</span></div>`).join('') +
+    '<div class="form-row" style="margin-top:12px"><label class="form-label">If this is on purpose (e.g. the teacher hands over, or watches both), write why — recorded with your name</label><textarea id="ac-why" rows="2" style="width:100%" placeholder="e.g. AL takes A3 homework and watches makan time from the same room"></textarea><div class="err" id="ac-err" aria-live="polite"></div></div>' +
+    '<div class="tip">Otherwise press Cancel and change the other box first.</div>';
+  $('m-foot').innerHTML = '<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-pri" id="ac-go">Allow and save</button>';
+  openModal();
+  $('ac-go').onclick = async () => { const why = ($('ac-why').value || '').trim(); if (!why) { $('ac-err').textContent = 'Write a reason first'; return; } closeModal(); await ttEdit(label, fn, { allowReason: why }); };
+  $('ac-why').oninput = () => { $('ac-err').textContent = ''; };
+}
 function busyTag(view, tid, day, slotKey, selfKey) {
   const sl = CG.slot(slotKey, day); if (!sl || !tid) return '';
   const hit = CG.planItems(view, day, null).find(c => { if (c.kind === 'class' && c.dept + '|' + c.cls + '|' + c.sess === selfKey) return false; return CG.overlap(c.start, c.end, sl.start, sl.end) && CG.roleIn(c.token, tid); });
