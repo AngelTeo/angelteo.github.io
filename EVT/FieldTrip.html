@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Field Trip v23</title>
+<title>Event System — Field Trip v25</title>
 <meta property="og:title" content="Event System — Field Trip">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -583,7 +583,7 @@ nav button.active{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
     </div>
     <div id="tasks-overall-prog" style="display:flex;align-items:center;gap:10px"></div>
     <div style="display:flex;gap:6px">
-      <button class="btn btn-primary btn-sm" onclick="openAddTask()">+ Add Task</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddTask()">＋ Add task</button>
       <button class="btn btn-secondary btn-sm" onclick="toggleTaskSearch()" id="task-search-btn" title="Search tasks">🔍 Search</button>
       <button class="btn btn-secondary btn-sm" onclick="toggleRoleProgPanel()" id="role-prog-toggle-btn" title="Show/hide progress by role" style="display:none">📊 By Role</button>
     </div>
@@ -1535,7 +1535,7 @@ const DESTINATIONS=[
   {id:'uk',      name:'UK Farm',       ageBand:'6',   dayLength:'full'},
 ];
 const STORAGE_KEY='academee_ft_v1';
-const APP_VERSION='v23';
+const APP_VERSION='v25';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -3515,7 +3515,7 @@ function buildSOPPage(rc,evt){
   html+=`<div class="p-footer"><span>Event System — Field Trip</span><span>Printed: ${new Date().toLocaleDateString('en-MY')}</span></div></div>`;
   return html;
 }
-function triggerPrint(html){closePrintModal();document.getElementById('print-area').innerHTML=html;setTimeout(()=>window.print(),150);}
+function triggerPrint(html){closePrintModal();if(typeof X!=='undefined'&&X.paperOut)return X.paperOut(html);document.getElementById('print-area').innerHTML=html;setTimeout(()=>window.print(),150);}
 
 /* ─── INIT ─── */
 /* ─── AUTH FUNCTIONS ─── */
@@ -4159,7 +4159,7 @@ X.reasons = function(){
   if(!(D.roleCards||[]).length) out.push({k:'norc',n:0,c:'y',l:'No role cards',who:'MGMT · ⚙ Settings → Edit role cards',body:()=>`<button class="xbtn p" onclick="X.go('cfg','roles')">Open role cards →</button>`});
   return out;
 };
-X.kidList = function(arr,S){ if(!(_studentsCache||[]).length){ loadStudents().then(X.refresh); return '<p class="xm">Reading names…</p>'; }
+X.kidList = function(arr,S){ if(!(_studentsCache||[]).length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); return '<p class="xm">Reading names…</p>'; }
   return `<div class="xkids">${arr.map(p=>{ const s=S[p.studentId]; return `<div class="xkid">${X.esc(s?s.name:'?')}<small>${X.esc(X.cls(s))}</small></div>`; }).join('')}</div>`; };
 
 /* ══ ON · Run sheet ══ */
@@ -4173,7 +4173,7 @@ X.pRun = function(){
 
 /* ══ ON · Roll call ══ */
 X.pRoll = function(){
-  const pts=X.pts(); if(!(_studentsCache||[]).length){ loadStudents().then(X.refresh); }
+  const pts=X.pts(); if(!(_studentsCache||[]).length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); }
   const S=X.stu(); const here=pts.filter(p=>p.attended).length;
   const teams={}; pts.forEach(p=>{ const g=p.groupName||'No team'; (teams[g]=teams[g]||[]).push(p); });
   const names=Object.keys(teams).sort((a,b)=>a==='No team'?1:b==='No team'?-1:a.localeCompare(b,'en',{numeric:true}));
@@ -4221,7 +4221,7 @@ X.pPrint = function(){
   const items=X.cfg.prints.filter(p=>p.tabs.includes(X.top));
   const ready=items.filter(p=>!p.later && !p.check().miss).length;
   const lbl={pre:['01','PRE'],on:['02','ON'],off:['03','OFF']}[X.top];
-  if(!(_studentsCache||[]).length && X.pts().length){ loadStudents().then(X.refresh); }
+  if(!(_studentsCache||[]).length && X.pts().length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); }
   return X.head(lbl[0],lbl[1],'What can I print?', X.evtLine()+' · '+ready+' of '+items.length+' ready')
     + `<section class="xpanel">${items.map(p=>{ const c=p.later?{miss:'Waiting for Teo: needs new data'}:p.check();
         return `<div class="xprint"><div class="t"><h3>${X.esc(p.name)}</h3><small>${X.esc(p.desc)}</small>${c.miss?`<small style="color:var(--xr)">${X.esc(c.miss)}</small>`:c.note?`<small>${X.esc(c.note)}</small>`:''}</div>
@@ -5183,7 +5183,7 @@ X.isDayDoc=p=>p.tabs.includes('on')&&p.id!=='checklist';
 X.dayTag=()=>`<span class="x27-daytag notr">🏁 ${X.T('For the day','当天用')}</span>`;
 X.pPrint=function(){
   const items=X.cfg.prints.filter(p=>p.tabs.includes(X.top)||(X.top==='pre'&&X.isDayDoc(p))); const lbl={pre:['01','PRE'],on:['02','ON'],off:['03','OFF']}[X.top];
-  if(!(_studentsCache||[]).length && X.pts().length){ loadStudents().then(X.refresh); }
+  if(!(_studentsCache||[]).length && X.pts().length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); }
   const st=p=>p.later?{k:'later',miss:'Waiting for Teo: needs new data'}:Object.assign({k:p.check().miss?'miss':'ok'},p.check());
   const cats=X.PCAT.filter(([k])=>items.some(p=>X.docCat(p.id)===k));
   const hasDay=X.top==='pre'&&items.some(X.isDayDoc); const inCat=(p,k)=>k==='day'?X.isDayDoc(p):X.docCat(p.id)===k;
@@ -5701,7 +5701,7 @@ X.after();
    ON → Attendance = the Field Trip v27 Event Day (from EventTracker v34), with Parent Game replaced by Parent & Child game (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Field Trip'; X.cfg.ver='v23'; X.cfg.shirts=true; document.title='Event System — Field Trip v23';
+X.cfg.name='Field Trip'; X.cfg.ver='v25'; X.cfg.shirts=true; document.title='Event System — Field Trip v25';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Field Trip "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -5780,7 +5780,7 @@ X.SUBS.on.splice(Math.max(0,X.SUBS.on.findIndex(s=>s[0]==='roll')),0,['slots','T
 Object.assign(X.ZH,{'Time slots':'时段'});
 X.PAGENAME['on/slots']=['Time slots','时段']; X.EDITS['on/slots']=[]; X.GKEY['on/slots']='time slot slots drag arrange 时段 拖 排';
 X.slQ='';
-X.pSlots=function(){ const e=X.evt(); const S=X.sl(e); const pts=X.pts(); if(!(_studentsCache||[]).length&&pts.length){ loadStudents().then(()=>X.slDraw()); }
+X.pSlots=function(){ const e=X.evt(); const S=X.sl(e); const pts=X.pts(); if(!(_studentsCache||[]).length&&pts.length){ (X.stuLoad||(f=>loadStudents().then(f)))(()=>X.slDraw()); }
   if(X.live&&!X._slFirst){ X._slFirst=true; X.slLoad().then(ch=>{ if(ch) X.slDraw(); }); }
   const ST=X.stu(); const cnt=id=>pts.filter(p=>S.of[p.id]===id).length;
   const rows=S.list.map(s=>`<div class="c3-slotrow"><input type="time" value="${s.start}" onchange="X.slSave('${s.id}',this.value,null)"> – <input type="time" value="${s.end}" onchange="X.slSave('${s.id}',null,this.value)"><span class="xfine">${cnt(s.id)} ${X.T('children','个孩子')}</span><button class="xbtn sm" onclick="X.slRemove('${s.id}')">${X.T('Remove','删除')}</button></div>`).join('');
@@ -9103,7 +9103,7 @@ X.plAll=function(){ const st=p=>p.later?{k:'later',miss:X.T('Waiting for Teo: ne
   return L.concat(X.plExtra()); };
 X._plAct={};
 X.plGo=(k,i)=>{ const f=(X._plAct[k]||[])[i]; if(f) return f(); };
-X.pPrintLib=function(){ if(!(_studentsCache||[]).length&&X.pts().length){ loadStudents().then(X.refresh); }
+X.pPrintLib=function(){ if(!(_studentsCache||[]).length&&X.pts().length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); }
   const L=X.plAll(); X._plAct={}; L.forEach(r=>{ X._plAct[r.key]=r.btns.map(b=>b[1]); });
   const ok=L.filter(r=>!r.miss).length; const by={}; L.forEach(r=>{ (by[r.ph]=by[r.ph]||[]).push(r); });
   const zh=t=>{ if(X.lang!=='zh') return t; try{ const r=X.trText(t); return r==null?t:r; }catch(e){ return t; } };
@@ -9335,7 +9335,7 @@ X.pdfFromCanvases=function(cvs){ const enc=new TextEncoder(); const parts=[]; le
   put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'); const obj=(id,body)=>{ offs[id]=len; put(id+' 0 obj\n'); if(Array.isArray(body)) body.forEach(put); else put(body); put('\nendobj\n'); };
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>'); obj(2,`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`);
   cvs.forEach((c,i)=>{ const pid=3+i*3, iid=pid+1, cid=pid+2; const b=atob(c.toDataURL('image/jpeg',0.92).split(',')[1]); const u=new Uint8Array(b.length); for(let k=0;k<b.length;k++) u[k]=b.charCodeAt(k);
-    const land=c.width>=c.height, W=land?842:595, H=land?595:842, M=18; const sc=Math.min((W-2*M)/c.width,(H-2*M)/c.height), w=+(c.width*sc).toFixed(2), h=+(c.height*sc).toFixed(2), x=+((W-w)/2).toFixed(2), y=+((H-h)/2).toFixed(2); const cs=`q ${w} 0 0 ${h} ${x} ${y} cm /Im0 Do Q`;
+    const land=c.width>=c.height, W=land?842:595, H=land?595:842, M=c._full?0:18; const sc=Math.min((W-2*M)/c.width,(H-2*M)/c.height), w=+(c.width*sc).toFixed(2), h=+(c.height*sc).toFixed(2), x=+((W-w)/2).toFixed(2), y=+((H-h)/2).toFixed(2); const cs=`q ${w} 0 0 ${h} ${x} ${y} cm /Im0 Do Q`;
     obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
     obj(iid,[`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${u.length} >>\nstream\n`,u,'\nendstream']);
     obj(cid,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`); });
@@ -9745,7 +9745,7 @@ X.plAllOff=function(){ const st=p=>p.later?{k:'later',miss:X.T('Waiting for Teo:
     return {key:'p_'+p.id,id:p.id,name:p.name,desc:p.desc,day:false,miss:c.k==='ok'?'':c.miss,notes:c.k==='ok'?X.notes(c,'span'):'',btns:btn,src:p.isFile?(p.mine?X.T('Added on this page','这页加的'):X.T('Library','档案库')):''}; }); };
 X.plGrpInfo=k=>{ const g=X.plG().find(x=>x[0]===k); return g?{e:g[1],l:X.T(g[2],g[3]),c:g[4],ph:g[5]}:{e:'',l:k,c:'#333',ph:'PRE1'}; };
 X.plMainBtn=r=>{ if(r.miss) return -1; const i=r.btns.findIndex(b=>b[0]===X.T('Print','打印')||b[0]==='Print'||b[0]==='打印'); if(i>=0) return i; const j=r.btns.findIndex(b=>!/↗|^✎|^＋|^🖼|^⬇/.test(b[0])); return j; };
-X.pPrintLib=function(){ if(!(_studentsCache||[]).length&&X.pts().length){ loadStudents().then(X.refresh); }
+X.pPrintLib=function(){ if(!(_studentsCache||[]).length&&X.pts().length){ (X.stuLoad||(f=>loadStudents().then(f)))(X.refresh); }
   const off=X.plIsOff(); let L=off?X.plAllOff().map(r=>Object.assign(r,{ph:X.plOffGrp(r)})):X.plAll().map(r=>Object.assign(r,{ph:X.plGrp(r)})); const ia=L.findIndex(r=>r.key==='p_agon'); if(ia>=0) L.push(L.splice(ia,1)[0]);
   L.forEach(r=>{ if(r.key==='rh_chrono') r.name='Glance view'; });
   const O=X.plG().map(g=>g[0]); L=O.flatMap(g=>L.filter(r=>r.ph===g)); X._plRows=L;
@@ -14239,7 +14239,7 @@ if(X.P.teamList){ X.P.teamList.desc='Each team: the children in it, with boxes f
 { const f=X.sdAgeEdit; if(f) X.sdAgeEdit=function(){ const r=f.apply(this,arguments); setTimeout(()=>document.querySelectorAll('select.sd-agsel option').forEach(o=>{ o.textContent=o.textContent.replace(/^\s*(Own class|自己的班)\s*·\s*/,''); }),0); return r; }; }
 /* #32 Students (Teams), Attendance and Calendar get the same top as the other pages: "01 / PRE", big title, event · date line */
 X.TOPN={pre:['01','PRE'],on:['02','ON'],off:['03','OFF']};
-X.headFix=function(){ try{ const pg=document.querySelector('.page.active'); if(!pg) return; const top=X.top==='cfg'?'pre':X.top; const N=X.TOPN[top]; if(!N) return;
+X.headFix=function(){ try{ const pg=document.querySelector('.page.active'); if(!pg) return; const xn=((document.querySelector('.xnav .on')||{}).textContent||''); const top=X.top==='cfg'?(/OFF/.test(xn)?'off':/ON/.test(xn)?'on':'pre'):X.top; const N=X.TOPN[top]; if(!N) return;
   let ttl=null; if(pg.id==='page-participants') ttl=X.sub==='roll'?X.T('Attendance','出席'):X.T('Students','学生'); else if(pg.id==='page-calendar') ttl=X.T('Calendar','行事历'); if(!ttl) return;
   pg.querySelectorAll(':scope > .x78-head').forEach(x=>x.remove()); const old=pg.querySelector(':scope > .page-title'); if(old) old.style.display='none';
   const d=document.createElement('div'); d.className='x78-head notr'; d.innerHTML=X.head(N[0],N[1],X.esc(ttl),X.evtLine?X.evtLine():'').replace(/<div class="x27-editln[\s\S]*$/,''); pg.prepend(d); }catch(e){ console.warn('headFix',e); } };
@@ -15049,7 +15049,7 @@ if(typeof triggerPrint==='function'){ const tp=triggerPrint; triggerPrint=functi
 { const ts=toast; toast=function(m){ let v=String(m==null?'':m); X.SD_WORDS.forEach(([a,b])=>{ v=v.replace(a,b); }); return ts.call(this,v); }; }
 { const d=X.dlg; if(d) X.dlg=function(html){ let v=String(html||''); /* text only, attributes are left alone */ v=v.replace(/>([^<]*)</g,(m,t)=>{ let u=t; X.SD_WORDS.forEach(([a,b])=>{ u=u.replace(a,b); }); return '>'+u+'<'; }); arguments[0]=v; return d.apply(this,arguments); }; }
 { const st=document.createElement('style'); st.textContent='#c6-grad,.c6-gcnote,.c9-gone,.c9-crslot,.c3-slt{display:none!important}'; document.head.appendChild(st); }
-X.cfg.ver='v23'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
+X.cfg.ver='v25'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
 try{ if(X.top==='on'&&(X.sub==='tslots'||X.sub==='arrange')) X.go('on','roll'); else X.refresh(); }catch(err){}
 })();
 </script>
@@ -15303,7 +15303,7 @@ X.ftFix=function(){ const R=['page-participants','x-sub'].map(i=>document.getEle
 { const f=renderParticipants; renderParticipants=async function(){ const r=await f.apply(this,arguments); try{ X.ftFix(); }catch(e){} return r; }; window.renderParticipants=renderParticipants; }
 { const f=X.printFix; if(f) X.printFix=function(h){ return X.ftW(f.apply(this,arguments)); }; }
 
-X.cfg.ver='v23'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=E(X.cfg.name)+'<span class="xver">v23</span>'; document.title='Event System — Field Trip v23'; }catch(e){}
+X.cfg.ver='v25'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=E(X.cfg.name)+'<span class="xver">v25</span>'; document.title='Event System — Field Trip v25'; }catch(e){}
 try{ X.syncPrints&&X.syncPrints(); if(X.top==='pre'&&!X.SUBS.pre.some(s=>s[0]===X.sub)) X.go('pre','today'); else X.refresh(); }catch(e){ console.error('ft4',e); }
 })();
 /* ANG 30-12-2026 16:23 · Late follow-up WhatsApp: the school (SRK), not the event name */
@@ -15770,7 +15770,7 @@ const mark=f=>`<button type="button" class="up-ic" data-upf="${Q(f.id)}" title="
 
 /* ── upload ── */
 let busy=null; const bar=t=>{ let b=document.getElementById('up-bar'); if(!t){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='up-bar'; b.className='notr'; b.setAttribute('role','status'); document.body.appendChild(b); } b.textContent='⏳ '+t; };
-window.addEventListener('beforeunload',e=>{ if(busy){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(busy||document.getElementById('up-bar')){ e.preventDefault(); e.returnValue=''; } });
 const why=m=>/bucket not found/i.test(m)?T('Uploading is not switched on yet. Teo has to create the file space first (see the handover).','上传还没开通，要请 Teo 先开好放档案的地方（交接单有写）。'):/row-level security|unauthorized|403/i.test(m)?T('This account may not upload. Ask Teo.','这个帐号没有上传权限，请问 Teo。'):/exceeded the maximum|too large|413/i.test(m)?T('The file is too big.','档案太大。'):/mime/i.test(m)?T('This kind of file is not allowed.','不能放这种档案。'):m;
 X.upPut=async function(file){ const x=ext(file.name); if(!MIME[x]) throw new Error(T('This kind of file is not allowed. Use PDF, picture, Word, Excel or PowerPoint.','不能放这种档案。可以放 PDF、图片、Word、Excel、PowerPoint。')); if(!file.size) throw new Error(T('The file is empty.','这个档案是空的。'));
   if(file.size>X.UP_MAX*1048576) throw new Error(T('The file is too big (most: ','档案太大（最多 ')+X.UP_MAX+T(' MB).',' MB）。'));
@@ -15804,7 +15804,7 @@ X.upSend=async function(L,o){ if(busy) return; const ev=X.evt().id; busy=1; if(!
   for(let n=0;n<L.length;n++){ bar(T('Uploading ','正在上传 ')+(L.length>1?(n+1)+'/'+L.length+' · ':'')+L[n].f.name); try{ ok.push(Object.assign(await X.upPut(L[n].f),{_n:L[n]})); }catch(e){ bad.push(L[n].f.name+' · '+(e.message||e)); } }
   let out=null; if(ok.length){ if(!X.evt()||X.evt().id!==ev) bad.push(T('The event was changed while uploading. Upload again.','上传的时候换了活动，请再上传一次。'));
     else out=await X.ufPut(A=>{ const now=Date.now(); if(o.id){ const f=A.find(x=>x.id===o.id); if(f){ Object.assign(f,ok[0],{by:X.me||f.by,at:now}); delete f._n; } return; }
-      ok.forEach(u=>{ const {_n,...r}=u, b=_n.name; let nm=b, k=2; while(A.some(x=>x.name===nm)) nm=b+' ('+(k++)+')'; A.push(Object.assign({id:uid('uf'),name:nm,cat:'print',grp:_n.grp,pr:_n.pr,phase:X.top==='off'?'OFF':'PRE1',by:X.me||'',at:now},r)); }); }); }
+      ok.forEach(u=>{ const {_n,...r}=u, b=_n.name; let nm=b, k=2; while(A.some(x=>x.name===nm)) nm=b+' ('+(k++)+')'; A.push(Object.assign({id:uid('uf'),name:nm,cat:(o&&o.cat)||'print',grp:_n.grp,pr:_n.pr,phase:X.top==='off'?'OFF':'PRE1',by:X.me||'',at:now},r)); }); }); }
   busy=null; bar(''); if(out) toast(o.id?T('✅ File changed','✅ 已换档案'):T('✅ Uploaded','✅ 已上传')+' · '+[...new Set(ok.map(u=>grpNm(u._n.grp)))].join(' · '));
   if(bad.length) X.dlg(`<h3>⚠ ${T('Not uploaded','没有上传到')}</h3><ul class="up-bad">${bad.map(b=>`<li>${E(b)}</li>`).join('')}</ul><div class="btns"><button class="xbtn p" data-v="null">${T('Close','关闭')}</button></div>`); return out; };
 
@@ -15869,9 +15869,10 @@ const upBtn=(on)=>`<button type="button" class="xbtn sm p up-go" onclick="${on}"
       if(!/data-plk=/.test(r)) r=r.replace(/<td class="c28-ck"><\/td>/,()=>`<td class="c28-ck"><input type="checkbox" disabled title="${Q(T('Open this one and print it by itself','这份要打开来自己印'))}" aria-label="${Q(T('Cannot be printed together','不能一起印'))}"></td>`).replace(/<button class="xbtn sm " (onclick="[^"]*">(?:Open to print|打开来印) ↗)/,'<button class="xbtn sm p" $1').replace(/<button class="xbtn sm "  (onclick="[^"]*">(?:Open to print|打开来印) ↗)/,'<button class="xbtn sm p" $1');
       return r; }); }; }
 /* ── v16 · ANG 30-12-2026 14:43: "format要和其他的print统一" ── */
-const CAN=/^(pdf|jpe?g|png|webp)$/, PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/', MAXP=60;
+const CAN=/^(pdf|jpe?g|png|webp|docx|xlsx)$/, PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/', MAXP=60;
 const pdfJs=()=>window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=PJ+'build/pdf.min.js'; s.integrity='sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'; s.crossOrigin='anonymous'; s.onload=()=>{ if(!window.pdfjsLib) return no(new Error('pdf')); window.pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'build/pdf.worker.min.js'; ok(window.pdfjsLib); }; s.onerror=()=>{ s.remove(); no(new Error('pdf')); }; document.head.appendChild(s); });
 const sheet=(c,k)=>`<div class="up-pp up-p${k}${c.width>c.height?'l':'p'}"><img src="${c.toDataURL('image/jpeg',.92)}"></div>`;
+X.upSheet=sheet; X.upWhy=why; X.upMark=mark; X.upBar=t=>bar(t);
 /* the file as A4 pages, so it prints the same way as the other documents (alone or together with them) */
 X.upPages=async function(f){ const r=await sb.storage.from(X.UP_BUCKET).download(f.path); if(r.error) throw new Error(why(r.error.message||String(r.error))); const u=URL.createObjectURL(r.data), c=document.createElement('canvas'), g=c.getContext('2d'); const page=(w,h)=>{ c.width=Math.round(w); c.height=Math.round(h); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); };
   try{ if(f.ext!=='pdf'){ const i=new Image(); i.src=u; await i.decode(); const z=Math.min(1,2600/Math.max(i.naturalWidth,i.naturalHeight)); page(i.naturalWidth*z,i.naturalHeight*z); g.drawImage(i,0,0,c.width,c.height); return sheet(c,'i'); }
@@ -16206,5 +16207,510 @@ css(`.page .eq83t th{background:#24665a!important;color:#fff!important}.page .p-
 //@@NEXT
 })();
 </script>
+<script>
+/* ══ v24 · 31-12-2026: "?" instead of the children's names, and PRE → Print hanging (same cure as Concert v14U names.js).
+   Why: only children with a class that is active today were read. On the last day of a class (end date = today), or once it ended,
+   the child was dropped and every page showed "?"; with nobody left, some pages read and redrew without end. Read only: nothing is written.
+   1. a class still counts on its last day, unless the child already has another active class;
+   2. a child who is in the event keeps the name and the last class known, also after the class ended or the child left
+      (only for the open event; never added to an event by itself);
+   3. a page starts the reading by itself only once; if it fails, a bar with 🔄. ══ */
+(function(){
+const T=(a,b)=>X.T?X.T(a,b):b; let all={}, base=[], busy=null, key='';
+const inEvt=()=>{ const e=X.evt&&X.evt(); return e?(D.participants||[]).filter(p=>p.eventId===e.id):[]; };
+X.stuBar=function(){ let b=document.getElementById('nm-bar'); const on=!!X._stuErr&&inEvt().length; if(!on){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='nm-bar'; b.className='notr'; document.body.appendChild(b); }
+  b.innerHTML=`<span>⚠ ${T('The children\'s names could not be read, so they show as "?". Nothing is lost.','孩子的名字暂时读不到，所以显示「?」。资料没有不见。')}</span><button type="button" class="xbtn sm" id="nm-retry" onclick="X.stuAgain()">🔄 ${T('Read again','再读一次')}</button>`; };
+X.stuAgain=async function(){ await loadStudents(); X.stuBar(); X.refresh(); };
+X.stuLoad=function(cb){ if(X._stuTried) return; X._stuTried=true; loadStudents().then(cb); };
+const old=id=>{ const s=all[id]; if(!s) return null; if(!s._o){ const L=s._m.slice().sort((a,b)=>String(b.end_date||'9999').localeCompare(String(a.end_date||'9999'))||String(b.start_date||'').localeCompare(String(a.start_date||'')));
+    s._o={id:s.id,name:s.name,nameCn:s.name_cn??'',old:true,memberships:L.slice(0,1).map(m=>({dept:m.dept,classCode:m.class_code,num:m.num??0}))}; } return s._o; };
+/* the list = children of today + children of the open event whose class ended */
+const fill=()=>{ if(!base.length&&!Object.keys(all).length) return; const e=X.evt&&X.evt(), P=inEvt(), k=(e?e.id:'')+'|'+P.length+'|'+P.map(p=>p.studentId).join(); if(k===key) return; key=k;
+  const has=new Set(base.map(s=>s.id)), L=base.slice(); P.forEach(p=>{ if(!has.has(p.studentId)){ const o=old(p.studentId); if(o){ has.add(p.studentId); L.push(o); } } });
+  L.sort((x,y)=>String(x.name).localeCompare(String(y.name),'en',{numeric:true})); _studentsCache=L; };
+loadStudents=function(){ if(_studentsCache.length){ fill(); return Promise.resolve(); } if(busy) return busy;
+  busy=(async()=>{ try{ const today=localISO();
+      const [a,b]=await Promise.all([__all88(()=>sb.from('hub_students').select('id,name,name_cn,status')),
+        __all88(()=>sb.from('hub_student_memberships').select('student_id,dept,class_code,num,start_date,end_date'),['student_id','dept','class_code','start_date','end_date','num'])]);
+      if(!a||!b||a.error||b.error||!(a.data||[]).length||!(b.data||[]).length){ console.error('loadStudents error:',a&&a.error,b&&b.error); X._stuErr=true; return; }
+      X._stuErr=false; all={}; a.data.forEach(s=>{ all[s.id]={...s,_m:[]}; });
+      b.data.forEach(m=>{ if(all[m.student_id]&&['SRK','ATC'].includes(m.dept)) all[m.student_id]._m.push(m); });
+      base=[]; Object.values(all).forEach(s=>{ if((s.status||'').toLowerCase()!=='active') return; const on=s._m.filter(m=>m.start_date<=today);
+        let k=on.filter(m=>m.end_date==null||m.end_date>today); const last=!k.length; if(last) k=on.filter(m=>m.end_date===today); if(!k.length) return;
+        base.push({id:s.id,last,name:s.name,nameCn:s.name_cn??'',memberships:k.map(m=>({dept:m.dept,classCode:m.class_code,num:m.num??0}))}); });
+      key=''; fill(); console.log('Students loaded:',_studentsCache.length);
+    }catch(err){ console.error('loadStudents:',err); X._stuErr=true; } finally{ busy=null; X.stuBar(); } })(); return busy; };
+window.loadStudents=loadStudents;
+{ const f=X.stu; X.stu=function(){ fill(); return f.apply(this,arguments); }; }
+{ const f=X.pts; X.pts=function(){ fill(); return f.apply(this,arguments); }; }
+/* the automatic adding stays as it was: a class that ends today or has ended adds nobody */
+{ const f=X.stuMissing; X.stuMissing=function(){ fill(); const no=new Set((_studentsCache||[]).filter(s=>s.old||s.last).map(s=>s.id)); return f.apply(this,arguments).filter(id=>!no.has(id)); }; }
+{ const st=document.createElement('style'); st.textContent='#nm-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;background:#fff6dd;border:1px solid #e3c56a;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;max-width:calc(100vw - 24px);box-sizing:border-box;box-shadow:0 4px 16px rgba(0,0,0,.15)}@media print{#nm-bar{display:none!important}}'; document.head.appendChild(st); }
+if(_studentsCache.length){ _studentsCache=[]; loadStudents().then(()=>{ try{ X.refresh(); }catch(e){} }); }
+})();
+</script>
+<script>
+/* ══ Unified pages · ANG 31-12-2026: the paper rules of Concert v14U, now the same in Sports Day, Field Trip and Concert.
+   Print, ⬇ PDF and 🖼 Picture all start from the same A4 pages (X.paper): the document says portrait or landscape, 10 mm margin,
+   a page ends between two rows, the table head comes again, page numbers. No data is changed. ══ */
+(function(){
+const MM=96/25.4, PG={p:{W:210,H:297},l:{W:297,H:210}}, MX=10, MT=10, MB=14, SL=5; /* mm; SL = px kept free, so a small font difference never makes a new page */
+const box=o=>({w:Math.round((PG[o].W-2*MX)*MM),h:Math.floor((PG[o].H-MT-MB)*MM)-SL});
+/* ── the print rules of this file, usable off the page: @media print = on, phone rules = off ── */
+let CS=null; const css=()=>{ if(CS&&CS.n===document.querySelectorAll('style').length) return CS; const t=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n'); let o='', i=0;
+  const re=/@media([^{]*)\{/g; let m; while((m=re.exec(t))){ o+=t.slice(i,m.index); let d=1, k=re.lastIndex; while(k<t.length&&d){ const c=t[k++]; if(c==='{') d++; else if(c==='}') d--; } const q=m[1], b=t.slice(re.lastIndex,k-1); if(/print/.test(q)) o+=b; else { const x=/max-width:\s*(\d+)/.exec(q), y=/min-width:\s*(\d+)/.exec(q); if(!/hover|dark|reduce|screen|max-height/.test(q)&&!(x&&+x[1]<718)&&!(y&&+y[1]>718)) o+=b; } i=re.lastIndex=k; } o+=t.slice(i);
+  const nm={}; for(const z of t.matchAll(/@page\s+([\w-]+)\s*\{([^}]*)\}/g)) nm[z[1]]=/landscape/.test(z[2])?'l':'p'; const S=[]; for(const z of o.matchAll(/([^{}]+)\{(?:[^{}]*[;\s])?page:\s*([\w-]+)/g)) if(nm[z[2]]) S.push([z[1].replace(/\/\*[\s\S]*?\*\//g,'').trim(),nm[z[2]]]);
+  o=o.replace(/@page[^{]*\{[^}]*\}/g,'').replace(/body>\*:not\(#print-area\)\{[^}]*\}/g,''); return CS={n:document.querySelectorAll('style').length,t:o,S}; };
+const said=el=>{ let r=''; css().S.forEach(([s,o])=>{ try{ if(el.matches(s)||el.querySelector(s)) r=o; }catch(e){} }); return r; };
+/* rules of the pages themselves: once for paper, once for the PDF and the preview */
+const BD=getComputedStyle(document.body), RULE=`.pz{font-family:${BD.fontFamily.replace(/"/g,"'")};font-size:${BD.fontSize};line-height:${BD.lineHeight};letter-spacing:normal;position:relative;box-sizing:border-box;background:#fff;color:#000;overflow:hidden;text-align:left}.pz-p{width:210mm;height:296.6mm}.pz-l{width:297mm;height:209.6mm}.pz-b{position:absolute;left:${MX}mm;top:${MT}mm;right:${MX}mm;bottom:${MB}mm}.pz-0>.pz-b{inset:0}.pz-f{position:absolute;left:${MX}mm;right:${MX}mm;bottom:6mm;display:flex;justify-content:space-between;gap:12px;font:400 8px/1.2 Arial,sans-serif;color:#777}
+:is(#print-area.pz,#print-area .pz) .p-page.p-page,:is(#print-area.pz,#print-area .pz) .up-pp.up-pp{padding:0!important;margin:0!important;break-after:auto!important;break-before:auto!important;page-break-after:auto!important;page:auto!important}:is(#print-area.pz,#print-area .pz) .pz-b>.sdt-pp,:is(#print-area.pz) >.sdt-pp{padding:0!important;margin:0!important;break-after:auto!important;page:auto!important}:is(#print-area.pz,#print-area .pz) .p-page>:first-child{margin-top:0}:is(#print-area.pz,#print-area .pz) .p-footer{display:none!important}:is(#print-area.pz,#print-area .pz) img{max-width:100%}:is(#print-area.pz,#print-area .pz) .pz-i{display:block!important;height:auto!important;margin:0 auto!important;object-fit:contain}
+:is(#print-area.pz,#print-area .pz).pz-0 .up-pp img{width:100%!important;max-height:none!important}:is(#print-area.pz,#print-area .pz).pz-0.pz-p .up-pp img{height:296.6mm!important}:is(#print-area.pz,#print-area .pz).pz-0.pz-l .up-pp img{height:209.6mm!important}:is(#print-area.pz,#print-area .pz) thead{display:table-header-group}`;
+{ const st=document.createElement('style'); st.textContent=`@page pzp{size:A4 portrait;margin:0}@page pzl{size:A4 landscape;margin:0}@media print{.pz.pz-p{page:pzp}.pz.pz-l{page:pzl}.pz{break-after:page;break-inside:avoid}.pz:last-child{break-after:auto}${RULE}}`; document.head.appendChild(st); }
+const host=w=>{ const d=document.createElement('div'); d.style.cssText=`position:absolute;left:-99999px;top:0;width:${w}px;visibility:hidden`; const r=d.attachShadow({mode:'open'}); r.innerHTML=`<style>:host{all:initial}${css().t}\n${RULE}</style><div id="print-area" class="pz" style="display:block!important;width:${w}px;height:auto;overflow:visible"></div>`; document.body.appendChild(d); return {d,a:r.getElementById('print-area')}; };
+
+/* ── cut one laid-out element at y; what is left comes back as a new element ('ALL' = nothing of it fits) ── */
+const HEAD=/^H[1-6]$/, isHd=e=>e&&(HEAD.test(e.tagName)||/\b(kp83h|p-header|p-title|c18-ph|c19-ph3|sec)\b/.test(e.className||'')||/avoid/.test(getComputedStyle(e).breakAfter));
+const cutter=(y0,H)=>{ const top=e=>e.getBoundingClientRect().top-y0, bot=e=>e.getBoundingClientRect().bottom-y0, hh=e=>e.getBoundingClientRect().height;
+  const shell=e=>{ const c=e.cloneNode(false); c.removeAttribute('id'); return c; };
+  const noFrag=e=>/^(IMG|SVG|CANVAS|FIGURE|H[1-6])$/i.test(e.tagName)||/avoid/.test(getComputedStyle(e).breakInside);
+  const freeze=t=>{ if(t._fz) return; t._fz=1; let r=null; for(const x of t.rows) if([...x.cells].every(c=>c.colSpan===1)&&(!r||x.cells.length>r.cells.length)) r=x; const n=Math.max(...[...t.rows].map(x=>[...x.cells].reduce((s,c)=>s+c.colSpan,0))); const w=t.getBoundingClientRect().width; if(!r||r.cells.length!==n) return; const W=[...r.cells].map(c=>c.getBoundingClientRect().width); t.querySelectorAll(':scope>colgroup').forEach(c=>c.remove()); const g=document.createElement('colgroup'); W.forEach(v=>{ const c=document.createElement('col'); c.style.width=v+'px'; g.appendChild(c); }); t.insertBefore(g,t.firstChild); t.style.tableLayout='fixed'; t.style.width=w+'px'; };
+  const row=(tr,lim)=>{ const n=shell(tr); let left=0, some=0; [...tr.cells].forEach(td=>{ const c=shell(td), k=kids(td,lim,1); if(k==='ALL'){ while(td.firstChild) c.appendChild(td.firstChild); some=1; } else { left=left||td.textContent.trim()?1:0; if(k){ k.forEach(x=>c.appendChild(x)); some=1; } } n.appendChild(c); }); return some?(left?n:'ALL'):null; };
+  const table=(t,lim,force)=>{ const all=[...t.rows], hd=t.tHead?t.tHead.rows.length:(()=>{ let k=0; while(k<all.length-1&&[...all[k].cells].every(c=>c.tagName==='TH')) k++; return k; })(); let i=all.findIndex(r=>bot(r)>lim+.5); if(i<0) return null; freeze(t); i=all.findIndex(r=>bot(r)>lim+.5); if(i<0) return null; if(i<hd) return 'ALL';
+    const grp=k=>{ let g=k, ch=1; while(ch){ ch=0; for(let r=0;r<g;r++) for(const c of all[r].cells) if(r+c.rowSpan>g&&r<g){ g=r; ch=1; break; } } return g; }; let b=grp(i), rowIn=null;
+    const tb=all[i].parentElement; if(tb.tagName==='TBODY'&&/avoid/.test(getComputedStyle(tb).breakInside)&&hh(tb)<H*.9) b=Math.min(b,all.indexOf(tb.rows[0]));
+    if(b>hd&&all[b-1].cells.length===1&&all[b-1].cells[0].colSpan>1&&all[b-1].cells[0].textContent.trim()) b=grp(b-1); /* a title row stays with its rows */
+    let span=[]; const R=all[i], room=lim-top(R), big=hh(R)>H*.35&&room>H*.12; const lone=b===i;
+    if(lone&&(big||(i<=hd&&(force||hh(R)>H*.9)))){ rowIn=row(R,lim); if(rowIn==='ALL'||!rowIn) rowIn=null; else b=i+1; }
+    if(!rowIn&&b<=hd&&b<i){ /* one group of merged cells longer than the page: open the merged cells */ b=i; for(let r=hd;r<i;r++) for(const c of all[r].cells) if(r+c.rowSpan>i){ const n=shell(c); n.rowSpan=r+c.rowSpan-i; n.innerHTML=c.innerHTML; c.rowSpan=i-r; span.push([c.getBoundingClientRect().left,n]); } }
+    if(!rowIn&&b<=hd){ if(!force) return 'ALL'; b=Math.max(hd+1,i); if(b>=all.length) return null; }
+    const n=shell(t); t.querySelectorAll(':scope>colgroup').forEach(g=>n.appendChild(g.cloneNode(true))); const T=t.tHead?null:document.createElement('tbody'); if(t.tHead) n.appendChild(t.tHead.cloneNode(true)); else if(hd){ all.slice(0,hd).forEach(r=>T.appendChild(r.cloneNode(true))); n.appendChild(T); }
+    let cur=null, src=null; const add=(r,par)=>{ if(par!==src){ src=par; cur=par.tagName==='TABLE'?n:shell(par); if(cur!==n) n.appendChild(cur); } cur.appendChild(r); }; if(rowIn) add(rowIn,R.parentElement);
+    if(span.length){ const L=[...all[b].cells].map(c=>[c.getBoundingClientRect().left,c]); span.forEach(([x,c])=>{ const q=L.find(z=>z[0]>x+1); all[b].insertBefore(c,q?q[1]:null); }); }
+    all.slice(b).forEach(r=>add(r,r.parentElement)); [...t.tBodies].forEach(x=>{ if(!x.rows.length) x.remove(); }); return n; };
+  /* the children of a box → list of what is left */
+  const kids=(el,lim,inRow)=>{ const cs=getComputedStyle(el), side=/flex|grid/.test(cs.display)&&!/column/.test(cs.flexDirection&&cs.display.includes('flex')?cs.flexDirection:''); const C=[...el.childNodes].filter(n=>n.nodeType===1||n.nodeType===3&&n.nodeValue.trim());
+    const rg=document.createRange(), B=n=>{ if(n.nodeType===1) return bot(n); rg.selectNode(n); return rg.getBoundingClientRect().bottom-y0; }, Tp=n=>{ if(n.nodeType===1) return top(n); rg.selectNode(n); return rg.getBoundingClientRect().top-y0; };
+    if(side){ const L=C.filter(n=>n.nodeType===1); const i=L.findIndex(n=>bot(n)>lim+.5); if(i<0) return null; const t=Math.min(...L.slice(i).map(top)), a=L.findIndex(n=>top(n)>=t-2||bot(n)>lim+.5), G=[], r=[]; let e=a; const lineTop=top(L[a]); while(e<L.length&&Math.abs(top(L[e])-lineTop)<3) G.push(L[e++]); const gh=Math.max(...G.map(hh));
+      if(a>0&&lineTop>1&&gh<H*.6||lim-lineTop<H*.12) return a?L.slice(a):'ALL'; let any=0; G.forEach(g=>{ const k=split(g,lim,1), c=k==='ALL'||!k?shell(g):k; if(k==='ALL') while(g.firstChild) c.appendChild(g.firstChild); else { any=1; const h=g.firstElementChild; if(k&&h&&/colh|rch/.test(h.className||'')&&!(k.firstElementChild&&/colh|rch/.test(k.firstElementChild.className||''))) k.insertBefore(h.cloneNode(true),k.firstChild); if(!k) c.style.visibility='hidden'; } r.push(c); }); return any?r.concat(L.slice(e)):'ALL'; }
+    let i=C.findIndex(n=>B(n)>lim+.5); if(i<0) return null; const n=C[i]; let r='ALL';
+    if(n.nodeType===3){ const s=n.nodeValue; let a=0, b=s.length; while(a<b){ const m=(a+b+1)>>1; rg.setStart(n,0); rg.setEnd(n,m); if(rg.getBoundingClientRect().bottom-y0<=lim) a=m; else b=m-1; } if(a>0&&a<s.length){ while(a>0&&/[A-Za-z0-9]/.test(s[a])&&/[A-Za-z0-9]/.test(s[a-1])) a--; if(a>0) r=n.splitText(a); } }
+    else if(!(inRow===0&&noFrag(n)&&hh(n)<=H*.95)) r=split(n,lim,0);
+    if(r!=='ALL'){ const L=(r?[r]:[]).concat(C.slice(i+1)); return L.length?L:null; } while(i>0&&C[i-1].nodeType===1&&isHd(C[i-1])) i--; return i?C.slice(i):'ALL'; };
+  const split=(el,lim,force)=>{ if(bot(el)<=lim+.5) return null; if(top(el)>=lim) return 'ALL'; if(!force&&noFrag(el)&&hh(el)<=H*.95) return 'ALL'; if(/^(IMG|SVG|CANVAS)$/i.test(el.tagName)) return 'ALL'; if(el.tagName==='TABLE') return table(el,lim,force); if(!el.childNodes.length) return 'ALL';
+    const cnt=el.tagName==='OL'?el.children.length:0, k=kids(el,lim,force?1:0); if(!k||k==='ALL') return k; const n=shell(el); k.forEach(x=>n.appendChild(x)); if(cnt) n.start=(el.start||1)+cnt-n.children.length+(k[0].tagName==='LI'&&el.children.length+n.children.length>cnt?1:0); el.style.minHeight='0'; return n; };
+  return {split,bot}; };
+
+/* ── a long list that is one picture: cut between rows, and put its black head line on every page ── */
+const load=s=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('picture')); i.src=s; });
+const slices=async(img,W,H)=>{ const w=img.naturalWidth, h=img.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); const d=g.getImageData(0,0,w,h).data, ph=Math.floor(H*w/W), L=y=>{ let n=0, s=0; const o=y*w*4; for(let x=0;x<w;x+=3){ const p=o+x*4, v=d[p]+d[p+1]+d[p+2]; if(v<240) n++; s++; } return n/s; };
+  const eq=y=>{ if(y<1) return true; const o=y*w*4, q=o-w*4; for(let x=0;x<w*4;x+=8) if(Math.abs(d[o+x]-d[q+x])>40) return false; return true; }, calm=y=>{ for(let k=0;k<6;k++) if(!eq(y-k)) return false; return true; }, line=y=>L(y)>.55;
+  let hb=null; for(let y=0;y<Math.min(h,ph*.4);y++) if(L(y)>.5){ let e=y; while(e<h&&L(e)>.3) e++; if(e-y>w*.008){ if(e-y<ph*.2) hb=[y,e]; break; } y=e; }
+  const out=[]; let y=0; while(y<h-4){ const add=out.length&&hb?hb[1]-hb[0]:0; let e=Math.min(h,y+ph-add); if(e<h){ let k=e; while(k>y+ph*.6&&!line(k)) k--; if(k<=y+ph*.6){ k=e; while(k>y+ph*.6&&!calm(k)) k--; } else { while(k>y&&line(k)) k--; k+=1; } if(k>y+ph*.6) e=k; } e=Math.max(e,y+20); let blank=1; for(let q=y;q<e&&blank;q+=3) for(let x=0;x<w*4;x+=16) if(d[q*w*4+x]<235){ blank=0; break; } if(!blank){ const p=document.createElement('canvas'); p.width=w; p.height=e-y+add; const z=p.getContext('2d'); z.fillStyle='#fff'; z.fillRect(0,0,w,p.height); if(add) z.drawImage(c,0,hb[0],w,add,0,0,w,add); z.drawImage(c,0,y,w,e-y,0,add,w,e-y); out.push(p.toDataURL('image/png')); } y=e; } return out; };
+
+/* a table wider than the paper (long names): let the words go to the next line; only what is still too wide is made smaller */
+const narrow=(p,W)=>[...p.querySelectorAll('table')].filter(t=>!t.parentElement.closest('table')).forEach(t=>{ const q=t.parentElement, room=()=>Math.min(W,q.clientWidth||W), wide=()=>t.getBoundingClientRect().width>room()+1; if(!wide()) return; t.style.minWidth='0'; if(!wide()) return; t.querySelectorAll('td,th').forEach(c=>{ if(getComputedStyle(c).whiteSpace==='nowrap') c.style.setProperty('white-space','normal','important'); c.style.overflowWrap='break-word'; }); if(!wide()) return; t.style.zoom=Math.max(.4,room()/t.getBoundingClientRect().width*.995); });
+
+/* an SOP, role card or glance view that is only a little too long is made a little smaller and stays on one page (as Sports Day #20) */
+const fit1=(p,a,H)=>{ if(!(p.matches('.sdt-pp')||p.querySelector('.p-section,.p-scene-card,.sdt-pp'))) return; const h=()=>p.getBoundingClientRect().bottom-a.getBoundingClientRect().top; if(h()<=H||h()>H*1.45) return; const z0=p.style.zoom; for(let z=.97;z>=.7;z-=.03){ p.style.zoom=z.toFixed(2); if(h()<=H) return; } p.style.zoom=z0; };
+
+/* ── html as given to triggerPrint → [{o:'p'|'l', bare, h}] : one entry = one sheet of A4 ── */
+X.paper=async html=>{ const tpl=document.createElement('template'); tpl.innerHTML=X.uxPrintHtml(X.keepHead(String(html||''))); const root=document.createElement('div'); root.appendChild(tpl.content); if(document.fonts&&document.fonts.load) await Promise.race([Promise.all(['400','700'].map(w=>document.fonts.load(w+' 12px "DM Sans"'))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
+  const sty=[...root.querySelectorAll('style')].filter(s=>!s.closest('.p-page')).map(s=>s.textContent).join('\n'), SEL='.p-page,.up-pp,.sdt-pp', D=[[]]; const W=n=>{ for(const e of [...n.children]){ if(e.matches('.c28-pb')){ if(D[D.length-1].length) D.push([]); } else if(e.matches(SEL)) D[D.length-1].push(e); else if(e.querySelector(SEL)) W(e); else if(e.tagName!=='STYLE'&&(e.textContent.trim()||e.querySelector('img,svg,canvas'))){ const L=D[D.length-1], q=L[L.length-1]; if(q&&q._mk) q.appendChild(e); else { const m=document.createElement('div'); m.className='p-page'; m._mk=1; m.appendChild(e); L.push(m); } } } }; W(root); if(!root.children.length&&root.textContent.trim()){ const m=document.createElement('div'); m.className='p-page'; m.textContent=root.textContent; D[0].push(m); }
+  const out=[]; for(const P of D){ const doc=[]; for(const p of P){ const im=[...p.querySelectorAll('img')], I=await Promise.all(im.map(i=>load(i.src).catch(()=>null))); const only=im.length===1&&I[0]&&!p.querySelector('table')?I[0]:null, bare=p.matches('.up-pdp,.up-pdl,.c16-img,.c16-land'); let o=said(p); if(!o) o=only&&only.naturalWidth>only.naturalHeight*1.6?'l':'p'; if(p.matches('.up-pdp')) o='p';
+      if(p.matches('.sda-pp')){ /* medal plates: the exact place and size of the plate paper, no margin of ours */ const M=X.SDA_MM||{mt:2,ml:20}; doc.push({o:'l',bare:1,h:`<div style="padding:${M.mt}mm 0 0 ${M.ml}mm">${p.outerHTML}</div>`}); continue; } if(bare){ doc.push({o,bare:1,h:p.outerHTML}); continue; } const ft=[...p.querySelectorAll('.p-footer')].pop(), foot=ft?[...ft.children].map(x=>x.textContent):null, B=box(o);
+      if(only){ /* the page is one picture (with or without a title) */ const {d,a}=host(B.w); try{ a.appendChild(p); const i=im[0], mm=+(i.dataset.mm||0); i.classList.add('pz-i'); i.style.setProperty('display','none','important'); const rest=Math.min(B.h*.5,p.getBoundingClientRect().height+(p.children.length>1?16:0)), free=B.h-rest, w0=mm?Math.min(B.w,mm*MM):B.w, full=w0*only.naturalHeight/only.naturalWidth, own=only.naturalWidth/2, fw=w0*free/full, /* own = its size as drawn (the pictures are drawn at 2×) */ set=(e,w)=>{ e.style.cssText=`width:${(w/B.w*100).toFixed(2)}%!important;max-height:none!important`; };
+          if(full<=free||fw>=B.w*(p.matches('.c20-pp')?.72:.45)||fw>=own*.9||i.dataset.mm||p.matches('.up-pp,.one98')){ set(i,Math.min(w0,w0*free/full)); doc.push({o,foot,h:p.outerHTML}); } else { let w1=Math.min(w0,own*1.25), fr=free;  const S=await slices(only,w1,fr); S.forEach(s=>{ const q=p.cloneNode(true), e=q.querySelector('img'); e.src=s; set(e,w1*B.w/box(o).w); doc.push({o,foot,h:q.outerHTML}); }); } } finally{ d.remove(); } continue; }
+      const {d,a}=host(B.w); try{ if(sty){ const s=document.createElement('style'); s.textContent=sty; a.parentNode.insertBefore(s,a); } a.appendChild(p); narrow(p,B.w); await Promise.all([...p.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)); fit1(p,a,B.h); let cur=p, n=0; while(cur&&n++<200){ if(cur.parentNode!==a) a.replaceChildren(cur); const y0=a.getBoundingClientRect().top, C=cutter(y0,B.h); cur.querySelectorAll('img').forEach(i=>{ if(i.getBoundingClientRect().height>B.h*.98) i.style.cssText+=`;max-height:${Math.floor(B.h*.9)}px!important;width:auto!important;object-fit:contain`; });
+          let r=C.split(cur,B.h,0); if(r==='ALL') r=C.split(cur,B.h,1); if(r==='ALL'||(r&&C.bot(cur)>B.h+SL)){ /* one thing taller than a page that cannot be cut */ if(r==='ALL') r=null; const z=B.h/C.bot(cur); if(z<1) cur.style.zoom=z; } if(cur.textContent.trim()||cur.querySelector('img,svg,canvas')) doc.push({o,foot,h:cur.outerHTML}); cur=r; } } finally{ d.remove(); } }
+    const N=doc.length; doc.forEach((q,i)=>{ q.n=N>1&&!q.bare?`${i+1} / ${N}`:''; q.sty=sty; out.push(q); }); } return out; };
+const sheet=q=>`<div class="pz pz-${q.o}${q.bare?' pz-0':''}"><div class="pz-b">${q.h}</div>${q.bare||!(q.foot||q.n)?'':`<div class="pz-f"><span>${X.esc((q.foot||[])[0]||'')}</span><span>${X.esc(q.n)}</span><span>${X.esc((q.foot||[])[1]||'')}</span></div>`}</div>`;
+X.paperHtml=async h=>{ const L=await X.paper(h); return (L[0]&&L[0].sty?`<style>${L[0].sty}</style>`:'')+L.map(sheet).join(''); };
+
+/* ── Print: the last step of triggerPrint (all the older clean-up steps have run on the page before) ── */
+X.paperOut=async function(h){ if(X._grab){ const g=X._grab; X._grab=null; return g(h); } let o=h; try{ X.upBar&&String(h||'').length>3e5&&X.upBar(X.T('Getting ready to print','正在准备打印')); if(X.sdFix){ const t=document.createElement('div'); t.innerHTML=h; X.sdFix(t); h=t.innerHTML; } const g=await X.paperHtml(h); if(g) o=g; }catch(e){ console.error('paper',e); } finally{ X.upBar&&X.upBar(''); }
+  document.getElementById('print-area').innerHTML=o; await new Promise(r=>setTimeout(r,150)); window.print(); };
+/* the page after all clean-up steps, not printed */
+X.paperReady=h=>new Promise(ok=>{ let d=0; X._grab=g=>{ d=1; if(X.sdFix){ const t=document.createElement('div'); t.innerHTML=g; X.sdFix(t); g=t.innerHTML; } ok(g); }; try{ triggerPrint(h); }catch(e){ console.error(e); } setTimeout(()=>{ if(!d){ X._grab=null; ok(''); } },6000); });
+
+/* ── the same sheets as pictures, for ⬇ PDF ── */
+let FT=null; const fonts=()=>FT||(FT=(async()=>{ try{ if(!document.fonts.check('12px "DM Sans"')||![...document.fonts].some(f=>/DM Sans/.test(f.family))) return ''; const g=async u=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),4000); try{ return await fetch(u,{signal:c.signal}); } finally{ clearTimeout(t); } }, l=document.querySelector('link[href*="DM+Sans"]'), t=await (await g(l.href)).text(), M=[...t.matchAll(/\/\* latin \*\/\s*(@font-face\s*\{[^}]*\})/g)].map(m=>m[1]), U={}; let o=''; for(const f of M){ const u=/url\(([^)]+)\)/.exec(f)[1]; if(!U[u]){ const b=await (await g(u)).blob(); U[u]=await new Promise(r=>{ const q=new FileReader(); q.onload=()=>r(q.result); q.readAsDataURL(b); }); } o+=f.replace(u,U[u]); } return o; }catch(e){ return ''; } })());
+X.paperCanvases=async html=>{ const L=await X.paper(await X.paperReady(html)), ff=await fonts(), out=[], E=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); for(const q of L){ const W=q.o==='l'?1123:794, H=q.o==='l'?794:1123, sc=2.2; const b=document.createElement('div'); b.innerHTML=sheet(q); await Promise.all([...b.querySelectorAll('img')].map(async i=>{ if(!/^data:/.test(i.src)) try{ const r=await (await fetch(i.src)).blob(); i.src=await new Promise(k=>{ const f=new FileReader(); f.onload=()=>k(f.result); f.readAsDataURL(r); }); }catch(e){} }));
+    const xml=new XMLSerializer().serializeToString(b.firstChild), svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" id="print-area" style="display:block!important;background:#fff"><style>${E(ff+css().t+'\n'+RULE+(q.sty||''))}</style>${xml}</div></foreignObject></svg>`, i=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)); try{ await i.decode(); }catch(e){}
+    const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(i,0,0,c.width,c.height); c._full=1; c._bk=1; out.push(c); } return out; };
+/* the sheets as they will come out of the printer (used by the preview of the walkthrough) */
+X.paperView=async(el,html)=>{ const r=el.shadowRoot||el.attachShadow({mode:'open'}); r.innerHTML=`<style>:host{display:block}${css().t}\n${RULE}\n#print-area{display:block!important}.pz{margin:0 auto 18px;box-shadow:0 4px 18px rgba(0,0,0,.35)}</style><div id="print-area">${html}</div>`; };
+})();
+</script>
+<script>
+/* ══ Unified ⬇ PDF · 🖼 Picture · 🖨 Print of a row · ANG 31-12-2026: all three are made from what 🖨 Print prints (X.paper), so they are always the same pages. ══ */
+(function(){
+const T=(a,b)=>X.T(a,b); X.pkFit=function(){};
+/* after "what would 🖨 print" the real Print is always put back (Transport back left it switched off until the page was opened again) */
+{ const f=X.trioPrintOf; X.trioPrintOf=async function(){ const tp=triggerPrint; try{ return await f.apply(this,arguments); } finally{ await 0; triggerPrint=window.triggerPrint=tp; } }; } /* X.paper measures the real page */
+{ const f=X.pdfSplit; X.pdfSplit=function(c){ return c&&c._full?[c]:f.apply(this,arguments); }; }
+{ const f=X.pdfFromCanvases; X.pdfFromCanvases=function(L){ return f.call(this,L); }; }
+const imgs=L=>L.map(c=>{ const o=c._ori||(X.ctxPort&&X.ctxPort()?'P':'L'); return `<div class="p-page v83-img${o==='P'?' v83-p':''}"><img src="${c.toDataURL('image/png')}" alt=""></div>`; }).join('');
+const oldCap=X.trioCap, plHtml=async key=>{ const it=(X.plAll?X.plAll():[]).find(x=>x.key===key), b=it&&(it.btns||[]).find(x=>!X.plIsPrintBtn||X.plIsPrintBtn(x[0])); return b?await X.trioPrintOf(()=>b[1]()):''; };
+/* what the row prints, as a page */
+X.rowHtml=async function(row){ if(row._trioHtml) return await row._trioHtml(); if(X.sub==='roll'&&row.querySelector('button[data-uxk="txt"]')) return await plHtml('p_rollsheet');
+  const pr=[...row.children].find(b=>b.tagName==='BUTTON'&&b.dataset.uxk==='pr'&&!b.classList.contains('c68-add')&&!b.disabled); if(pr){ const h=await X.trioPrintOf(()=>pr.click()); if(h) return h; }
+  /* no print of its own: the page is what its picture / PDF shows */
+  const th=X.trioHtmlCanvases; let html=''; X.trioHtmlCanvases=async h=>{ html+=h; const c=document.createElement('canvas'); c.width=c.height=2; c._h=1; return [c]; }; let L; try{ L=await oldCap.call(X,row); } finally{ X.trioHtmlCanvases=th; } if(html) return html; return L&&L.length?imgs(L):''; };
+X.trioHtmlCanvases=h=>X.paperCanvases(h);
+X.trioCap=async row=>{ const h=await X.rowHtml(row); return h?await X.paperCanvases(h):null; };
+const same=b=>{ if(b.isConnected) return b; const L=[...document.querySelectorAll('.page.active button[data-uxk="'+b.dataset.uxk+'"]')].filter(x=>x.offsetParent); return L[b._ix]||L[0]||null; };
+X.trioBusy=0;
+X.trioRun=async function(btn,k){ if(X.trioBusy) return; X.trioBusy=1; const t0=btn.textContent; let b=btn; try{ btn._ix=[...document.querySelectorAll('.page.active button[data-uxk="'+btn.dataset.uxk+'"]')].filter(x=>x.offsetParent).indexOf(btn); if(X.settle) await X.settle(); b=same(btn); if(!b) return; X._trioRow=b.parentElement; const name=X.trioTitle();
+    const html=await X.rowHtml(b.parentElement); b.disabled=true; b.textContent='⏳ '+t0.replace(/^\S+\s/,''); if(!html) return toast(T('Nothing to make yet (or choose in the Print window first)','还没有内容可以做（或先在打印视窗里选好）'));
+    if(k==='pr') return triggerPrint(html); X.upBar(T('Making the pages','正在做页面')); const L=await X.paperCanvases(html); if(!L.length) return toast(T('Nothing to make yet','还没有内容可以做')); if(k==='pdf') X.pdfSave(L,name); else X.picsOut(L,name);
+  }catch(e){ console.error('trio',e); toast(T('Could not make it on this browser','这个浏览器做不出来')); } finally{ X.trioBusy=0; X._trioRow=null; X.upBar(''); b=b||btn; b.disabled=false; if(/^⏳/.test(b.textContent)) b.textContent=t0; } };
+/* every ⬇ PDF and 🖼 Picture of a row, also the older ones with a maker of their own */
+window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.page.active button[data-uxk="pdf"],.page.active button[data-uxk="pic"]'); if(!b||b.disabled||!b.parentElement||![...b.parentElement.children].some(x=>x.tagName==='BUTTON'&&x.dataset.uxk==='pr')) return; e.stopImmediatePropagation(); e.preventDefault(); X.trioRun(b,b.dataset.uxk); },true);
+})();
+</script>
+<script>
+/* ══ Unified 🖼 Picture · ANG 31-12-2026: one page is copied at once; more pages: choose one picture for each page, or all pages in one long picture (from Field Trip v23) ══ */
+(function(){
+const T=(a,b)=>X.T(a,b), png=c=>new Promise(r=>c.toBlob(r,'image/png'));
+const copy=async(blob,name)=>{ let ok=false; try{ if(navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); ok=true; } }catch(e){} if(ok) toast(T('🖼 Picture copied. Paste it in WhatsApp.','🖼 图片已复制，可以直接贴到 WhatsApp')); else { X.saveBlob(blob,name+'.png'); toast(T('🖼 This browser cannot copy pictures, so it was downloaded','🖼 这个浏览器不能复制图片，所以下载了')); } return ok; };
+if(!X.picCopy) X.picCopy=copy;
+X.picLong=P=>{ const G=24, W=Math.max(...P.map(c=>c.width)), H=P.reduce((s,c)=>s+c.height*W/c.width+G,-G), z=Math.min(1,14000/H,Math.sqrt(3e7/(W*H))), o=document.createElement('canvas'); o.width=Math.round(W*z); o.height=Math.round(H*z); const g=o.getContext('2d'); g.fillStyle='#c8c8c8'; g.fillRect(0,0,o.width,o.height); let y=0; P.forEach(c=>{ const h=c.height*W/c.width*z; g.drawImage(c,0,y,o.width,h); y+=h+G*z; }); return o; };
+X.picsOut=async function(P,name){ X._pics=P; if(P.length===1) return X.picCopy(await png(P[0]),name); const U=P.map(c=>c.toDataURL('image/jpeg',.8));
+  return X.dlg(`<h3>${T('This has '+P.length+' pages','一共 '+P.length+' 页')}</h3><p class="sub">${T('One picture for each page, or all pages in one long picture.','一页一张图片，或者全部接成一张长图。')}</p><div class="up3-pics">${U.map((u,i)=>`<figure><img src="${u}" alt="${i+1}"><button type="button" class="xbtn sm" data-i="${i}">🖼 ${T('Copy page ','复制第 ')}${i+1}${T('',' 页')}</button></figure>`).join('')}</div><div class="btns"><button class="xbtn" data-v="null">${T('Close','关闭')}</button><button type="button" class="xbtn" data-all="1">⬇ ${T('Download each page','每页各下载一张')}</button><button type="button" class="xbtn p" data-one="1">🖼 ${T('One long picture','接成一张')}</button></div>`,
+   m=>{ m.addEventListener('click',async ev=>{ const b=ev.target.closest('button'); if(!b) return; if(b.dataset.i){ await X.picCopy(await png(P[+b.dataset.i]),name+'_page_'+(+b.dataset.i+1)); b.classList.add('p'); } else if(b.dataset.one) await X.picCopy(await png(X.picLong(P)),name); else if(b.dataset.all) for(let i=0;i<P.length;i++){ X.saveBlob(await png(P[i]),name+'_page_'+(i+1)+'.png'); await new Promise(r=>setTimeout(r,250)); } }); }); };
+{ const st=document.createElement('style'); st.textContent='.up3-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-height:56vh;overflow:auto;margin:10px 0}.up3-pics figure{margin:0;text-align:center}.up3-pics img{display:block;width:100%;border:1px solid #cfdcd6;border-radius:6px;margin-bottom:6px}'; document.head.appendChild(st); }
+})();
+</script>
+<script>
+/* ══ Concert · ANG 31-12-2026 10:21: Excel (.xlsx) shown on the page like a PDF. The file is read in the browser and drawn on a canvas:
+   cells, colours, borders, merged cells, red words inside a cell, photos, arrows, boxes, circles, groups. The file is not sent to any other website.
+   X.xlPages(arrayBuffer) → [canvas, …] (one or more A4 pages for each sheet). Charts are drawn as an empty box with a note. ══ */
+(function(){
+const EMU=9525, rel=n=>n.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||n.getAttribute('r:id'), kids=(n,t)=>n?[...n.children].filter(c=>!t||c.localName===t):[], kid=(n,...p)=>p.reduce((x,t)=>x&&kids(x,t)[0],n)||null, num=(n,a,d)=>{ const v=n&&n.getAttribute(a); return v==null||v===''?(d===undefined?0:d):+v; };
+const on=(n)=>!!n&&!['0','false','none'].includes(n.getAttribute('val')||'1');
+const IDX=['000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF','000000','FFFFFF','FF0000','00FF00','0000FF','FFFF00','FF00FF','00FFFF','800000','008000','000080','808000','800080','008080','C0C0C0','808080','9999FF','993366','FFFFCC','CCFFFF','660066','FF8080','0066CC','CCCCFF','000080','FF00FF','FFFF00','00FFFF','800080','800000','008080','0000FF','00CCFF','CCFFFF','CCFFCC','FFFF99','99CCFF','FF99CC','CC99FF','FFCC99','3366FF','33CCCC','99CC00','FFCC00','FF9900','FF6600','666699','969696','003366','339966','003300','333300','993300','993366','333399','333333'];
+const PRST={red:'FF0000',black:'000000',white:'FFFFFF',yellow:'FFFF00',green:'008000',blue:'0000FF',orange:'FFA500',gray:'808080',grey:'808080',lime:'00FF00',pink:'FFC0CB',purple:'800080'};
+const hsl=(h,f)=>{ let [r,g,b]=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255); const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let H=0,S=0,L=(mx+mn)/2; const d=mx-mn; if(d){ S=L>.5?d/(2-mx-mn):d/(mx+mn); H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; H/=6; } L=Math.max(0,Math.min(1,f(L)));
+  const q=L<.5?L*(1+S):L+S-L*S, p=2*L-q, c=t=>{ t=(t+1)%1; return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }; return [c(H+1/3),c(H),c(H-1/3)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''); };
+const THN=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'];
+async function book(buf){ const Z=Array.isArray(buf)?{file:p=>{ const f=buf.find(x=>x[0]===p); return f?{async:async k=>k==='string'?(typeof f[1]==='string'?f[1]:new TextDecoder().decode(f[1])):f[1]}:null; }}:await window.JSZip.loadAsync(buf), P=new DOMParser(), xml=async p=>{ const f=Z.file(p); return f?P.parseFromString(await f.async('string'),'application/xml').documentElement:null; };
+  const norm=(base,t)=>{ if(t[0]==='/') return t.slice(1); const L=base.split('/').slice(0,-1); t.split('/').forEach(s=>{ if(s==='..') L.pop(); else if(s!=='.') L.push(s); }); return L.join('/'); };
+  const rels=async p=>{ const r=await xml(p.replace(/([^/]+)$/,'_rels/$1.rels')); const o={}; kids(r).forEach(x=>{ if(x.getAttribute('TargetMode')!=='External') o[x.getAttribute('Id')]={t:norm(p,x.getAttribute('Target')),y:x.getAttribute('Type')}; }); return o; };
+  const wbp='xl/workbook.xml', wb=await xml(wbp); if(!wb) throw new Error('xlsx'); const wr=await rels(wbp), th={}; const thx=await xml(((Object.values(wr).find(r=>/\/theme$/.test(r.y))||{}).t)||'xl/theme/theme1.xml');
+  if(thx) kids(kid(thx,'themeElements','clrScheme')).forEach(c=>{ const k=c.children[0]; th[c.localName]=(k.getAttribute('lastClr')||k.getAttribute('val')||'000000').toUpperCase(); });
+  Object.assign(th,{tx1:th.dk1,tx2:th.dk2,bg1:th.lt1,bg2:th.lt2});
+  const B={Z,xml,rels,th}; B.col=c=>{ if(!c) return null; let h=c.getAttribute('rgb'); if(h) h=h.slice(-6); else if(c.hasAttribute('theme')) h=th[THN[+c.getAttribute('theme')]]; else if(c.hasAttribute('indexed')){ const i=+c.getAttribute('indexed'); h=i===65?'FFFFFF':IDX[i]||'000000'; } else return null; const t=num(c,'tint'); return '#'+(t&&h?hsl(h,L=>t<0?L*(1+t):L*(1-t)+t):h||'000000'); };
+  B.dc=n=>{ /* drawing colour: the element that holds srgbClr / schemeClr … */ const c=n&&[...n.children].find(x=>/Clr$/.test(x.localName)); if(!c) return null; const v=c.getAttribute('val'); let h=c.localName==='srgbClr'?v:c.localName==='schemeClr'?(v==='phClr'?null:th[v]):c.localName==='sysClr'?c.getAttribute('lastClr'):PRST[v]||'000000'; if(!h) return null; let a=1; kids(c).forEach(m=>{ const k=num(m,'val')/1e5; if(m.localName==='lumMod') h=hsl(h,L=>L*k); else if(m.localName==='lumOff') h=hsl(h,L=>L+k); else if(m.localName==='tint') h=hsl(h,L=>L*k+1-k); else if(m.localName==='shade') h=hsl(h,L=>L*k); else if(m.localName==='alpha') a=k; }); const p=i=>parseInt(h.substr(i,2),16); return `rgba(${p(0)},${p(2)},${p(4)},${a})`; };
+  const st=await xml((Object.values(wr).find(r=>/\/styles$/.test(r.y))||{}).t||'xl/styles.xml'); const font=f=>({b:on(kid(f,'b')),i:on(kid(f,'i')),u:!!kid(f,'u')&&kid(f,'u').getAttribute('val')!=='none',s:on(kid(f,'strike')),z:num(kid(f,'sz'),'val',11),c:B.col(kid(f,'color'))||'#000',n:(kid(f,'name')||kid(f,'rFont')||{getAttribute:()=>'Calibri'}).getAttribute('val')}); B.font=font;
+  B.fonts=kids(kid(st,'fonts')).map(font); B.fills=kids(kid(st,'fills')).map(f=>{ const p=kid(f,'patternFill'), g=kid(f,'gradientFill'); if(g) return B.col(kid(g,'stop','color')); return p&&p.getAttribute('patternType')&&p.getAttribute('patternType')!=='none'?B.col(kid(p,'fgColor'))||(p.getAttribute('patternType')==='gray125'?null:'#000'):null; });
+  B.bord=kids(kid(st,'borders')).map(b=>{ const o={}; [['left','l'],['right','r'],['top','t'],['bottom','b']].forEach(([k,q])=>{ const e=kid(b,k); if(e&&e.getAttribute('style')&&e.getAttribute('style')!=='none') o[q]=[e.getAttribute('style'),B.col(kid(e,'color'))||'#000']; }); return o; });
+  B.nf={}; kids(kid(st,'numFmts')).forEach(n=>B.nf[n.getAttribute('numFmtId')]=n.getAttribute('formatCode')); B.xf=kids(kid(st,'cellXfs')).map(x=>{ const a=kid(x,'alignment'); return {f:B.fonts[num(x,'fontId')]||B.fonts[0]||font(null),bg:B.fills[num(x,'fillId')],bd:B.bord[num(x,'borderId')]||{},n:num(x,'numFmtId'),h:a&&a.getAttribute('horizontal')||'',v:a&&a.getAttribute('vertical')||'bottom',w:!!a&&/^(1|true)$/.test(a.getAttribute('wrapText')||''),ro:num(a,'textRotation'),ind:num(a,'indent'),sh:!!a&&/^(1|true)$/.test(a.getAttribute('shrinkToFit')||'')}; });
+  const ss=await xml((Object.values(wr).find(r=>/\/sharedStrings$/.test(r.y))||{}).t||'xl/sharedStrings.xml'); B.runs=si=>{ const R=kids(si,'r'); return R.length?R.map(r=>({t:(kid(r,'t')||{}).textContent||'',f:kid(r,'rPr')?font(kid(r,'rPr')):null})):[{t:(kid(si,'t')||{}).textContent||'',f:null}]; }; B.ss=kids(ss,'si').map(B.runs);
+  B.d1904=/^(1|true)$/.test((kid(wb,'workbookPr')||{getAttribute:()=>''}).getAttribute('date1904')||''); const dn=kids(kid(wb,'definedNames')); B.sheets=kids(kid(wb,'sheets')).map((s,i)=>({name:s.getAttribute('name'),p:(wr[rel(s)]||{}).t,hid:/hidden/i.test(s.getAttribute('state')||''),pa:(dn.find(d=>d.getAttribute('name')==='_xlnm.Print_Area'&&num(d,'localSheetId',-1)===i)||{}).textContent||''})).filter(s=>s.p&&!s.hid); return B; }
+const BUILTIN={1:'0',2:'0.00',3:'#,##0',4:'#,##0.00',9:'0%',10:'0.00%',14:'d/m/yyyy',15:'d-mmm-yy',16:'d-mmm',17:'mmm-yy',18:'h:mm AM/PM',19:'h:mm:ss AM/PM',20:'h:mm',21:'h:mm:ss',22:'d/m/yyyy h:mm',37:'#,##0',38:'#,##0',39:'#,##0.00',40:'#,##0.00',45:'mm:ss'};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'], DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const fmt=(B,v,id)=>{ let c=B.nf[id]||BUILTIN[id]||''; if(!c||/^general$/i.test(c)) return String(+(+v).toPrecision(11)); c=c.split(';')[v<0&&c.split(';')[1]?1:0]; const neg=v<0&&!/;/.test(B.nf[id]||''); const bare=c.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g,'');
+  if(/[dmyhs]/i.test(bare)&&!/[#0]/.test(bare)){ const d=new Date(Math.round(((B.d1904?+v+1462:+v)-25569)*864e5)), U=x=>d['getUTC'+x](), p=n=>String(n).padStart(2,'0'), ap=/am\/pm|a\/p/i.test(c); c=c.replace(/\[\$[^\]]*\]|\[[^\]]*\]/g,'').replace(/;.*$/,''); let ph=0;
+    return c.replace(/"([^"]*)"|\\(.)|am\/pm|a\/p|y+|m+|d+|h+|s+|@/gi,(m,q,e)=>{ if(q!=null) return q; if(e!=null) return e; const k=m[0].toLowerCase(), n=m.length; if(/am\/pm|a\/p/i.test(m)) return U('Hours')<12?'AM':'PM'; if(k==='y') return n>2?U('FullYear'):p(U('FullYear')%100); if(k==='d') return n===1?U('Date'):n===2?p(U('Date')):n===3?DAY[U('Day')].slice(0,3):DAY[U('Day')]; if(k==='h'){ ph=1; const h=ap?(U('Hours')%12||12):U('Hours'); return n>1?p(h):h; } if(k==='s') return p(U('Seconds')); if(k==='m'){ if(ph&&n<3){ ph=0; return n>1?p(U('Minutes')):U('Minutes'); } const M=U('Month'); return n===1?M+1:n===2?p(M+1):n===3?MON[M].slice(0,3):MON[M]; } return ''; }); }
+  if(!/[#0?]/.test(bare)) return c.replace(/"([^"]*)"|\\(.)|\[[^\]]*\]|_.|\*./g,(m,q,e)=>q!=null?q:e||'').replace(/@/,v); let x=Math.abs(+v); if(/%/.test(bare)) x*=100; const dp=((/[.]([0#?]+)/.exec(bare)||[,''])[1]).length; let s=x.toFixed(dp); if(/[.][0]*#/.test(bare)) s=s.replace(/\.?0+$/,''); if(/#,|0,/.test(bare)) s=s.replace(/\B(?=(\d{3})+(?!\d))/,',').replace(/^(\d+)/,m=>m.replace(/\B(?=(\d{3})+(?!\d))/g,',')); else { const z=(/(0+)(?:[.]|$|%)/.exec(bare.replace(/[^0.%#]/g,''))||[,''])[1].length; if(z>1) s=s.replace(/^\d+/,m=>m.padStart(z,'0')); }
+  const pre=c.slice(0,c.search(/[#0?]/)), post=c.slice(c.length-[...c].reverse().join('').search(/[#0?]/)), cl=t=>t.replace(/"([^"]*)"|\\(.)|\[\$([^\]-]*)[^\]]*\]|\[[^\]]*\]|_.|\*./g,(m,q,e,k)=>q!=null?q:e!=null?e:k!=null?k:''); return (neg?'-':'')+cl(pre)+s+cl(post); };
+const A1=r=>{ const m=/^\$?([A-Z]+)\$?(\d+)$/.exec(r); if(!m) return null; let c=0; for(const x of m[1]) c=c*26+x.charCodeAt(0)-64; return [c-1,m[2]-1]; }, RG=r=>{ const [a,b]=String(r).split(':'), p=A1(a), q=A1(b||a); return p&&q?{c0:p[0],r0:p[1],c1:q[0],r1:q[1]}:null; };
+const FN=f=>`${f.i?'italic ':''}${f.b?'700 ':'400 '}${(f.z*4/3).toFixed(2)}px ${/^tw cen/i.test(f.n)?X.INV_FONT:`"${String(f.n).replace(/["\\]/g,'')}",Calibri,Carlito,Arial,"PingFang SC","Microsoft YaHei",sans-serif`}`;
+/* words → lines that fit; every piece keeps its own font */
+const lines=(g,R,F,w)=>{ const L=[[]]; let x=0; const push=()=>{ L.push([]); x=0; }; R.forEach(r=>{ const f=r.f||F; g.font=FN(f); String(r.t).replace(/\r/g,'').split('\n').forEach((s,i)=>{ if(i) push(); if(!s) return; if(w==null){ const m=g.measureText(s).width; L[L.length-1].push({t:s,f,w:m}); x+=m; return; }
+    (s.match(/[\u2e80-\u9fff\uff00-\uffef]|\s+|[^\s\u2e80-\u9fff\uff00-\uffef]+/g)||[]).forEach(k=>{ let m=g.measureText(k).width; if(x&&x+m>w&&k.trim()) push(); if(!x&&L.length>1&&!k.trim()) return; if(m>w&&k.length>1){ let t=''; for(const ch of k){ if(t&&x+g.measureText(t+ch).width>w){ L[L.length-1].push({t,f,w:g.measureText(t).width}); push(); t=''; } t+=ch; } k=t; m=g.measureText(k).width; } L[L.length-1].push({t:k,f,w:m}); x+=m; }); }); });
+  return L.map(p=>({p,w:p.reduce((a,b)=>a+b.w,0)-(p.length&&!p[p.length-1].t.trim()?p[p.length-1].w:0),h:Math.max(...(p.length?p.map(q=>q.f.z):[F.z]))*4/3*1.22})); };
+const putLines=(g,L,x,y,w,al)=>L.forEach(l=>{ let q=al==='center'?x+(w-l.w)/2:al==='right'?x+w-l.w:x; const b=y+l.h*.78; l.p.forEach(p=>{ g.font=FN(p.f); g.fillStyle=p.f.c; g.fillText(p.t,q,b); if(p.f.u||p.f.s){ const t=Math.max(1,p.f.z/12), yy=p.f.s?b-p.f.z*.36:b+p.f.z*.14; g.fillRect(q,yy,p.w,t); } q+=p.w; }); y+=l.h; });
+/* ── shapes ── */
+const pathOf=(g,k,w,h,av)=>{ const m=Math.min(w,h), a=(n,d)=>(av[n]==null?d:av[n])/1e5, poly=P=>{ P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath(); }; g.beginPath();
+  switch(k){ case 'ellipse': case 'flowChartConnector': g.ellipse(w/2,h/2,w/2,h/2,0,0,7); break; case 'roundRect': case 'flowChartAlternateProcess': { const r=m*Math.min(.5,a('adj',16667)); g.moveTo(r,0); g.arcTo(w,0,w,h,r); g.arcTo(w,h,0,h,r); g.arcTo(0,h,0,0,r); g.arcTo(0,0,w,0,r); g.closePath(); break; }
+    case 'triangle': poly([[w*a('adj',50000),0],[w,h],[0,h]]); break; case 'rtTriangle': poly([[0,0],[w,h],[0,h]]); break; case 'diamond': case 'flowChartDecision': poly([[w/2,0],[w,h/2],[w/2,h],[0,h/2]]); break; case 'trapezoid': { const d=m*a('adj',25000); poly([[d,0],[w-d,0],[w,h],[0,h]]); break; } case 'parallelogram': { const d=m*a('adj',25000); poly([[d,0],[w,0],[w-d,h],[0,h]]); break; }
+    case 'flowChartDelay': g.moveTo(0,0); g.lineTo(w/2,0); g.ellipse(w/2,h/2,w/2,h/2,0,-Math.PI/2,Math.PI/2); g.lineTo(0,h); g.closePath(); break;
+    case 'chord': case 'arc': case 'pie': { const s=(av.adj1==null?(k==='chord'?2700000:k==='arc'?16200000:0):av.adj1)/6e4*Math.PI/180, e=(av.adj2==null?(k==='chord'?16200000:k==='arc'?0:16200000):av.adj2)/6e4*Math.PI/180; const t=q=>Math.atan2(w*Math.sin(q),h*Math.cos(q)); if(k==='pie') g.moveTo(w/2,h/2); g.ellipse(w/2,h/2,w/2,h/2,0,t(s),t(e)); if(k!=='arc') g.closePath(); break; }
+    case 'leftBrace': case 'rightBrace': { const r=Math.min(m*a('adj1',8333),h/4), y=h*a('adj2',50000), X=x=>k==='leftBrace'?x:w-x; g.moveTo(X(w),0); g.quadraticCurveTo(X(w/2),0,X(w/2),r); g.lineTo(X(w/2),y-r); g.quadraticCurveTo(X(w/2),y,X(0),y); g.quadraticCurveTo(X(w/2),y,X(w/2),y+r); g.lineTo(X(w/2),h-r); g.quadraticCurveTo(X(w/2),h,X(w),h); break; }
+    case 'leftBracket': g.moveTo(w,0); g.lineTo(0,0); g.lineTo(0,h); g.lineTo(w,h); break; case 'rightBracket': g.moveTo(0,0); g.lineTo(w,0); g.lineTo(w,h); g.lineTo(0,h); break;
+    case 'rightArrow': case 'leftArrow': case 'leftRightArrow': { const t=h*(1-a('adj1',50000))/2, d=m*a('adj2',50000), F=P=>P.map(([x,y])=>[k==='leftArrow'?w-x:x,y]); poly(k==='leftRightArrow'?[[0,h/2],[d,0],[d,t],[w-d,t],[w-d,0],[w,h/2],[w-d,h],[w-d,h-t],[d,h-t],[d,h]]:F([[0,t],[w-d,t],[w-d,0],[w,h/2],[w-d,h],[w-d,h-t],[0,h-t]])); break; }
+    case 'downArrow': case 'upArrow': case 'upDownArrow': { const t=w*(1-a('adj1',50000))/2, d=m*a('adj2',50000), F=P=>P.map(([x,y])=>[x,k==='upArrow'?h-y:y]); poly(k==='upDownArrow'?[[w/2,0],[w,d],[w-t,d],[w-t,h-d],[w,h-d],[w/2,h],[0,h-d],[t,h-d],[t,d],[0,d]]:F([[t,0],[w-t,0],[w-t,h-d],[w,h-d],[w/2,h],[0,h-d],[t,h-d]])); break; }
+    case 'bentArrow': { const th=m*a('adj1',25000), aw=m*a('adj2',25000), ah=m*a('adj3',25000), r=Math.min(m*a('adj4',43750),w-ah), y=aw-th/2; g.moveTo(0,h); g.lineTo(0,y+r); g.quadraticCurveTo(0,y,r,y); g.lineTo(w-ah,y); g.lineTo(w-ah,0); g.lineTo(w,aw); g.lineTo(w-ah,aw*2); g.lineTo(w-ah,y+th); g.lineTo(Math.max(th,r),y+th); g.quadraticCurveTo(th,y+th,th,y+Math.max(th,r)); g.lineTo(th,h); g.closePath(); break; }
+    case 'hexagon': { const d=m*a('adj',25000); poly([[d,0],[w-d,0],[w,h/2],[w-d,h],[d,h],[0,h/2]]); break; } case 'pentagon': poly([[w/2,0],[w,h*.38],[w*.81,h],[w*.19,h],[0,h*.38]]); break; case 'homePlate': { const d=m*a('adj',50000); poly([[0,0],[w-d,0],[w,h/2],[w-d,h],[0,h]]); break; } case 'chevron': { const d=m*a('adj',50000); poly([[0,0],[w-d,0],[w,h/2],[w-d,h],[0,h],[d,h/2]]); break; }
+    case 'star5': poly([...Array(10)].map((_,i)=>{ const q=-Math.PI/2+i*Math.PI/5, r=i%2?.19:.5; return [w/2+w*r*Math.cos(q),h/2+h*r*Math.sin(q)]; })); break; case 'mathMultiply': g.moveTo(w*.2,h*.2); g.lineTo(w*.8,h*.8); g.moveTo(w*.8,h*.2); g.lineTo(w*.2,h*.8); break;
+    case 'line': case 'straightConnector1': g.moveTo(0,0); g.lineTo(w,h); break; case 'bentConnector2': g.moveTo(0,0); g.lineTo(w,0); g.lineTo(w,h); break; case 'bentConnector3': { const x=w*a('adj1',50000); g.moveTo(0,0); g.lineTo(x,0); g.lineTo(x,h); g.lineTo(w,h); break; } case 'curvedConnector2': g.moveTo(0,0); g.quadraticCurveTo(w,0,w,h); break; case 'curvedConnector3': { const x=w*a('adj1',50000); g.moveTo(0,0); g.quadraticCurveTo(x,0,x,h/2); g.quadraticCurveTo(x,h,w,h); break; }
+    default: g.rect(0,0,w,h); } };
+const LINEY=/^(line|straightConnector1|bentConnector\d|curvedConnector\d|arc|leftBrace|rightBrace|leftBracket|rightBracket|mathMultiply)$/;
+const ends=(k,w,h,av)=>{ if(/^curvedConnector3|^bentConnector3/.test(k)) return [[0,0,1,0],[w,h,(av.adj1==null?.5:av.adj1/1e5)*w>w?-1:1,0]]; if(/Connector2/.test(k)) return [[0,0,1,0],[w,h,0,1]]; const d=Math.hypot(w,h)||1; return [[0,0,w/d,h/d],[w,h,w/d,h/d]]; };
+const paint=B=>(sp,o)=>{ const pr=kid(sp,'spPr'), sty=kid(sp,'style'), fl=n=>{ for(const c of kids(n)){ if(c.localName==='noFill') return [null]; if(c.localName==='solidFill') return [B.dc(c)]; if(c.localName==='gradFill') return [B.dc(kid(c,'gsLst','gs'))]; if(c.localName==='pattFill') return [B.dc(kid(c,'fgClr'))]; } return null; }; const F=fl(pr)||(o&&kid(pr,'grpFill')?o.gf:null)||(sty&&num(kid(sty,'fillRef'),'idx')?[B.dc(kid(sty,'fillRef'))]:[null]);
+  const ln=kid(pr,'ln'), lr=sty&&num(kid(sty,'lnRef'),'idx')?B.dc(kid(sty,'lnRef')):null, lc=ln&&fl(ln); return {fill:F[0],line:lc?lc[0]:lr,lw:Math.max(.75,num(ln,'w',lr?6350*Math.max(1,num(kid(sty,'lnRef'),'idx')):9525)/EMU),dash:(kid(ln,'prstDash')||{getAttribute:()=>''}).getAttribute('val')||'',he:(kid(ln,'headEnd')||{getAttribute:()=>'none'}).getAttribute('type')||'none',te:(kid(ln,'tailEnd')||{getAttribute:()=>'none'}).getAttribute('type')||'none',fc:sty?B.dc(kid(sty,'fontRef')):null}; };
+async function drawObj(B,g,n,box,ctx){ /* box = {x,y,w,h} of the unrotated frame */ const t=n.localName, nv=kids(n).find(c=>/^nv/.test(c.localName)), cn=kid(nv,'cNvPr'); if(cn&&/^(1|true)$/.test(cn.getAttribute('hidden')||'')) return;
+  if(t==='AlternateContent'){ const c=kid(n,'Choice')||kid(n,'Fallback'); for(const k of kids(c)) await drawObj(B,g,k,box,ctx); return; }
+  const pr=kid(n,t==='grpSp'?'grpSpPr':'spPr'), xf=kid(pr,'xfrm')||kid(n,'xfrm'), rot=num(xf,'rot')/6e4*Math.PI/180, fh=xf&&xf.getAttribute('flipH')==='1', fv=xf&&xf.getAttribute('flipV')==='1', {x,y,w,h}=box; g.save(); g.translate(x+w/2,y+h/2); if(rot) g.rotate(rot); g.save(); if(fh||fv) g.scale(fh?-1:1,fv?-1:1); g.translate(-w/2,-h/2);
+  if(t==='grpSp'){ const o=kid(xf,'chOff'), e=kid(xf,'chExt'), ox=num(o,'x'), oy=num(o,'y'), sx=w/(num(e,'cx')||1), sy=h/(num(e,'cy')||1), gf=[...kids(pr,'solidFill')].map(c=>[B.dc(c)])[0]||ctx.gf;
+    for(const c of kids(n)){ if(!/^(sp|pic|cxnSp|grpSp|graphicFrame|AlternateContent)$/.test(c.localName)) continue; const q=c.localName==='AlternateContent'?(kid(c,'Choice')||c).children[0]:c, X2=kid(kid(q,q.localName==='grpSp'?'grpSpPr':'spPr'),'xfrm')||kid(q,'xfrm'); if(!X2) continue; const p=kid(X2,'off'), z=kid(X2,'ext'); const r=((num(X2,'rot')/6e4)%180+180)%180, sw=r>45&&r<135; let W=num(z,'cx')*(sw?sy:sx), H=num(z,'cy')*(sw?sx:sy); const mx=(num(p,'x')+num(z,'cx')/2-ox)*sx, my=(num(p,'y')+num(z,'cy')/2-oy)*sy; await drawObj(B,g,q,{x:mx-W/2,y:my-H/2,w:W,h:H},{rels:ctx.rels,gf}); }
+    g.restore(); g.restore(); return; }
+  if(t==='graphicFrame'){ g.strokeStyle='#999'; g.strokeRect(0,0,w,h); g.fillStyle='#666'; g.font='13px Arial'; g.textAlign='center'; g.fillText(X.T('Chart: download the Excel to see it','图表：请下载 Excel 来看'),w/2,h/2,w-8); g.textAlign='left'; g.restore(); g.restore(); return; }
+  const S=paint(B)(n,ctx), geo=kid(pr,'prstGeom'), k=geo?geo.getAttribute('prst'):'rect', av={}; kids(kid(geo,'avLst'),'gd').forEach(d=>av[d.getAttribute('name')]=+String(d.getAttribute('fmla')).replace('val ','')); const cg=kid(pr,'custGeom');
+  const trace=()=>{ if(!cg) return pathOf(g,k,w,h,av); g.beginPath(); const gd={}; kids(kid(cg,'pathLst'),'path').forEach(p=>{ const pw=num(p,'w')||w*EMU, ph=num(p,'h')||h*EMU, PT=q=>[(+q.getAttribute('x')||0)*w/pw,(+q.getAttribute('y')||0)*h/ph]; kids(p).forEach(c=>{ const L=kids(c,'pt').map(PT); if(c.localName==='moveTo') g.moveTo(...L[0]); else if(c.localName==='lnTo') g.lineTo(...L[0]); else if(c.localName==='cubicBezTo') g.bezierCurveTo(...L.flat()); else if(c.localName==='quadBezTo') g.quadraticCurveTo(...L.flat()); else if(c.localName==='close') g.closePath(); }); }); };
+  if(t==='pic'){ const bf=kid(n,'blipFill'), bl=kid(bf,'blip'), id=bl&&(bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:embed')), r=ctx.rels[id], im=r&&await pic(B,r.t); if(im){ const s=kid(bf,'srcRect'), l=num(s,'l')/1e5, tt=num(s,'t')/1e5, rr=num(s,'r')/1e5, b=num(s,'b')/1e5, iw=im.width, ih=im.height; const sx=Math.max(0,l)*iw, sy=Math.max(0,tt)*ih, sw=iw*(1-Math.max(0,l)-Math.max(0,rr)), sh=ih*(1-Math.max(0,tt)-Math.max(0,b)); const vw=1-l-rr, vh=1-tt-b, dx=l<0?-l/vw*w:0, dy=tt<0?-tt/vh*h:0, dw=w-dx-(rr<0?-rr/vw*w:0), dh=h-dy-(b<0?-b/vh*h:0); if(geo&&k!=='rect'){ trace(); g.save(); g.clip(); g.drawImage(im,sx,sy,sw,sh,dx,dy,dw,dh); g.restore(); } else g.drawImage(im,sx,sy,sw,sh,dx,dy,dw,dh); } else { g.fillStyle='#eee'; g.fillRect(0,0,w,h); } if(kid(pr,'ln')&&S.line){ trace(); g.strokeStyle=S.line; g.lineWidth=S.lw; g.stroke(); } g.restore(); g.restore(); return; }
+  { const bf=kid(pr,'blipFill'), bl=kid(bf,'blip'), r=bl&&ctx.rels[bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')||bl.getAttribute('r:embed')], im=r&&await pic(B,r.t); if(im){ /* a shape filled with a picture */ const s=kid(bf,'srcRect'), l=num(s,'l')/1e5, t2=num(s,'t')/1e5, al=kid(bl,'alphaModFix'); g.save(); trace(); g.clip(); if(al) g.globalAlpha=num(al,'amt',1e5)/1e5; g.drawImage(im,l*im.width,t2*im.height,im.width*(1-l-num(s,'r')/1e5),im.height*(1-t2-num(s,'b')/1e5),0,0,w,h); g.restore(); } }
+  trace(); if(S.fill&&!LINEY.test(k)){ g.fillStyle=S.fill; g.fill('evenodd'); } if(S.line){ g.strokeStyle=S.line; g.lineWidth=S.lw; const u=S.lw; g.setLineDash(/dot/i.test(S.dash)&&!/dash/i.test(S.dash)?[u,u*2]:/dash/i.test(S.dash)?[u*4,u*3]:[]); g.stroke(); g.setLineDash([]);
+    if(LINEY.test(k)&&!/Brace|Bracket|arc|math/.test(k)){ const E2=ends(k,w,h,av), z=Math.max(7,S.lw*3.2), tip=([x0,y0,dx,dy],s)=>{ dx*=s; dy*=s; g.beginPath(); g.moveTo(x0+dx*S.lw,y0+dy*S.lw); g.lineTo(x0-dx*z-dy*z*.5,y0-dy*z+dx*z*.5); g.lineTo(x0-dx*z+dy*z*.5,y0-dy*z-dx*z*.5); g.closePath(); g.fillStyle=S.line; g.fill(); }; if(S.te!=='none') tip(E2[1],1); if(S.he!=='none') tip(E2[0],-1); } }
+  g.restore(); /* text: rotated with the shape, never mirrored */ const tb=kid(n,'txBody'); if(tb){ const bp=kid(tb,'bodyPr'), I=(a,d)=>num(bp,a,d)/EMU, il=I('lIns',91440), ir=I('rIns',91440), it=I('tIns',45720), ib=I('bIns',45720), ve=(bp&&bp.getAttribute('vert'))||'horz', V=/vert/.test(ve)&&ve!=='horz', tw=V?h:w, thh=V?w:h; if(fv) g.rotate(Math.PI); if(V) g.rotate(ve==='vert270'?-Math.PI/2:Math.PI/2); g.translate(-tw/2,-thh/2);
+    const FS=kid(bp,'normAutofit')?num(kid(bp,'normAutofit'),'fontScale',1e5)/1e5:1, wrap=!(bp&&bp.getAttribute('wrap')==='none'), P=kids(tb,'p').map(p=>{ const pp=kid(p,'pPr'), R=[]; kids(p).forEach(r=>{ if(r.localName==='br') return R.push({t:'\n'}); if(r.localName!=='r'&&r.localName!=='fld') return; const q=kid(r,'rPr'); R.push({t:(kid(r,'t')||{}).textContent||'',f:{b:q&&q.getAttribute('b')==='1',i:q&&q.getAttribute('i')==='1',u:q&&(q.getAttribute('u')||'none')!=='none',z:num(q,'sz',1100)/100*FS,c:B.dc(kid(q,'solidFill'))||S.fc||'#000',n:(kid(q,'latin')||{getAttribute:()=>'Calibri'}).getAttribute('typeface').replace(/^\+m[nj]-lt$/,'Calibri')}}); }); const e=kid(p,'endParaRPr'), F={b:0,i:0,z:num(e,'sz',1100)/100*FS,c:'#000',n:'Calibri'}; return {al:{ctr:'center',r:'right'}[pp&&pp.getAttribute('algn')]||'left',L:lines(g,R,F,wrap?Math.max(4,tw-il-ir):null)}; });
+    const H=P.reduce((a,p)=>a+p.L.reduce((b,l)=>b+l.h,0),0), an=bp&&bp.getAttribute('anchor'); let yy=an==='ctr'?(thh-H-it-ib)/2+it:an==='b'?thh-H-ib:it; P.forEach(p=>{ putLines(g,p.L,il,yy,tw-il-ir,p.al); yy+=p.L.reduce((b,l)=>b+l.h,0); }); }
+  g.restore(); }
+const pic=async(B,p)=>{ B.im=B.im||{}; if(p in B.im) return B.im[p]; const f=B.Z.file(p); let im=null; if(f){ const x=(p.split('.').pop()||'').toLowerCase(), b=new Blob([await f.async('arraybuffer')],{type:{png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',bmp:'image/bmp',webp:'image/webp',svg:'image/svg+xml'}[x]||'image/png'}); const u=URL.createObjectURL(b); try{ const i=new Image(); i.src=u; await i.decode(); const z=Math.min(1,1800/Math.max(i.naturalWidth,i.naturalHeight)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(i.naturalWidth*z)); c.height=Math.max(1,Math.round(i.naturalHeight*z)); c.getContext('2d').drawImage(i,0,0,c.width,c.height); im=c; }catch(e){ im=null; } URL.revokeObjectURL(u); } return B.im[p]=im; };
+async function sheet(B,s){ const ws=await B.xml(s.p); if(!ws) return []; const rl=await B.rels(s.p), fp=kid(ws,'sheetFormatPr'), px=w=>Math.trunc((256*w+18)/256*7), dw=fp&&fp.hasAttribute('defaultColWidth')?px(num(fp,'defaultColWidth')):64, dh=num(fp,'defaultRowHeight',15)*4/3, CW={}, RH={};
+  kids(kid(ws,'cols')).forEach(c=>{ const a=num(c,'min')-1, b=Math.min(num(c,'max')-1,a+400,1000), w=/^(1|true)$/.test(c.getAttribute('hidden')||'')?0:c.hasAttribute('width')?px(num(c,'width')):dw; for(let i=a;i<=b;i++) CW[i]=w; }); const cw=i=>i in CW?CW[i]:dw;
+  const C={}; let mc=0,mr=0; const M=kids(kid(ws,'mergeCells')).map(m=>RG(m.getAttribute('ref'))).filter(Boolean), mm={}, cov={}; M.forEach(m=>{ mm[m.r0+','+m.c0]=m; for(let r=m.r0;r<=Math.min(m.r1,m.r0+500);r++) for(let c=m.c0;c<=Math.min(m.c1,m.c0+200);c++) if(r!==m.r0||c!==m.c0) cov[r+','+c]=m; });
+  const pg=document.createElement('canvas').getContext('2d'); const see=(x)=>x&&(x.bg||Object.keys(x.bd).length); let ri=-1; const auto=[];
+  kids(kid(ws,'sheetData'),'row').forEach(r=>{ ri=r.hasAttribute('r')?num(r,'r')-1:ri+1; if(/^(1|true)$/.test(r.getAttribute('hidden')||'')) RH[ri]=0; else if(r.hasAttribute('ht')) RH[ri]=num(r,'ht')*4/3; else auto.push(ri); let ci=-1; kids(r,'c').forEach(c=>{ const p=c.hasAttribute('r')?A1(c.getAttribute('r')):null; ci=p?p[0]:ci+1; const x=B.xf[num(c,'s')]||B.xf[0], t=c.getAttribute('t')||'n', v=(kid(c,'v')||{}).textContent; let R=null, nu=false; if(t==='s') R=B.ss[+v]; else if(t==='inlineStr') R=B.runs(kid(c,'is')); else if(v!=null&&v!==''){ if(t==='n'){ nu=true; R=[{t:fmt(B,+v,x.n)}]; } else R=[{t:t==='b'?(v==='1'?'TRUE':'FALSE'):v}]; } if(R&&!R.some(q=>q.t)) R=null; if(R) R=R.map(q=>/wingdings/i.test((q.f||x.f).n||'')?Object.assign({},q,{t:q.t.replace(/\u00fc/g,'✓').replace(/\u00fb/g,'✗')}):q); if(!R&&!see(x)) return; C[ri+','+ci]={r:ri,c:ci,x,R,nu,mid:t==='b'||t==='e'}; if(R||x.bg||ci<60){ mc=Math.max(mc,ci); mr=Math.max(mr,ri); } }); });
+  auto.forEach(r=>{ let h=0; for(const k in C){ const o=C[k]; if(o.r!==r||!o.R||!o.x.w||mm[k]) continue; const L=lines(pg,o.R,o.x.f,Math.max(8,cw(o.c)-6)); h=Math.max(h,L.reduce((a,l)=>a+l.h,0)+3); } if(h>dh) RH[r]=h; }); const rh=i=>i in RH?RH[i]:dh;
+  /* drawings */ const D=[], di=kid(ws,'drawing'), dp=di&&rl[rel(di)]; let dr=null, drl={}; if(dp){ dr=await B.xml(dp.t); drl=await B.rels(dp.t); }
+  const XA=[0], YA=[0], xa=i=>{ while(XA.length<=i) XA.push(XA[XA.length-1]+cw(XA.length-1)); return XA[i]; }, ya=i=>{ while(YA.length<=i) YA.push(YA[YA.length-1]+rh(YA.length-1)); return YA[i]; }; let ex=0, ey=0;
+  kids(dr).forEach(a=>{ const f=kid(a,'from'), t=kid(a,'to'), n=[...a.children].find(c=>/^(sp|pic|cxnSp|grpSp|graphicFrame|AlternateContent)$/.test(c.localName)); if(!n) return; const pt=q=>{ const c=+kid(q,'col').textContent, r=+kid(q,'row').textContent; return [xa(c)+Math.min(+kid(q,'colOff').textContent/EMU,cw(c)),ya(r)+Math.min(+kid(q,'rowOff').textContent/EMU,rh(r)),c,r]; }; let x0,y0,x1,y1; if(f){ [x0,y0]=pt(f); } else { const p=kid(a,'pos'); x0=num(p,'x')/EMU; y0=num(p,'y')/EMU; } if(t){ [x1,y1]=pt(t); } else { const e=kid(a,'ext'); x1=x0+num(e,'cx')/EMU; y1=y0+num(e,'cy')/EMU; } const q=n.localName==='AlternateContent'?(kid(n,'Choice')||n).children[0]:n, xf=kid(kid(q,q.localName==='grpSp'?'grpSpPr':'spPr'),'xfrm'), ro=((num(xf,'rot')/6e4)%180+180)%180; let w=x1-x0, h=y1-y0; const X0=x0+w/2, Y0=y0+h/2; if(ro>=45&&ro<135) [w,h]=[h,w]; D.push({n,b:{x:X0-w/2,y:Y0-h/2,w,h},x0,y0,x1,y1}); ex=Math.max(ex,x1); ey=Math.max(ey,y1); });
+  if(!Object.keys(C).length&&!D.length) return []; M.forEach(m=>{ if(C[m.r0+','+m.c0]){ mc=Math.max(mc,Math.min(m.c1,m.c0+200)); mr=Math.max(mr,Math.min(m.r1,m.r0+500)); } });
+  const pa=s.pa&&!/,/.test(s.pa.replace(/'[^']*'/g,''))?RG(s.pa.split('!').pop().replace(/\$/g,'')):null; let c0=0,r0=0; if(pa){ c0=pa.c0; r0=pa.r0; mc=pa.c1; mr=pa.r1; } else { while(xa(mc+1)<ex-1&&mc<400) mc++; while(ya(mr+1)<ey-1&&mr<5000) mr++; }
+  const x0=xa(c0), y0=ya(r0), W=Math.max(20,xa(mc+1)-x0), H=Math.max(20,ya(mr+1)-y0), K=Math.min(3,2000/W);
+  /* pages: portrait or landscape like the sheet; cut between rows, not through a photo or merged cell */
+  const ps=kid(ws,'pageSetup'), land=(ps&&ps.getAttribute('orientation')==='landscape')||(!ps&&W>H), fit=kid(ws,'sheetPr','pageSetUpPr'), one=fit&&/^(1|true)$/.test(fit.getAttribute('fitToPage')||'')&&ps&&(ps.getAttribute('fitToHeight')||'1')==='1', sc=ps?num(ps,'scale',0)/100:0, pw=(land?1115:786)/sc, /* the size set in the Excel, when the width fits */ PX=land?[1047,698]:[718,1027], ph=Math.max(PX[1]/Math.min(1,PX[0]/W),sc>0&&!one&&W<=pw?(land?786:1115)/sc:0); const cuts=[r0]; const MB=one?[]:kids(kid(ws,'rowBreaks')).filter(b=>/^(1|true)$/.test(b.getAttribute('man')||'')).map(b=>num(b,'id')).filter(b=>b>r0&&b<=mr).sort((a,b)=>a-b); /* the page breaks set in the Excel */ if(!one) [...MB,mr+1].forEach((e0,bi,BL)=>{ const a0=bi?BL[bi-1]:r0, z0=e0-1; if(bi) cuts.push(a0); if(ya(z0+1)-ya(a0)<=ph*1.12) return;  const bad=new Set(); M.forEach(m=>{ for(let r=m.r0+1;r<=Math.min(m.r1,m.r0+500);r++) bad.add(r); }); const cross=y=>D.some(d=>d.y0<y-3&&d.y1>y+3&&d.y1-d.y0<ph*.9); let s0=a0; while(ya(z0+1)-ya(s0)>ph){ let e=s0+1; while(e<=z0&&ya(e+1)-ya(s0)<=ph) e++; let b=e; while(b>s0+1&&(bad.has(b)||cross(ya(b)))) b--; if(b<=s0+1||ya(b)-ya(s0)<ph*.35) b=e; else if(b>s0+3&&rh(b-1)<48&&!bad.has(b-1)&&M.some(m=>m.r0===b-1&&m.r1===b-1&&xa(m.c1+1)-xa(m.c0)>W*.8)) b--; /* a heading stays with its row */ cuts.push(b); s0=b; if(cuts.length>60) break; } }); cuts.push(mr+1);
+  const out=[]; for(let i=0;i<cuts.length-1;i++){ const a=cuts[i], b=cuts[i+1], Y=ya(a), hh=ya(b)-Y; if(hh<=0) continue; const k=Math.min(K,9000/hh,Math.sqrt(16e6/(W*hh))), cv=document.createElement('canvas'); cv.width=Math.ceil((W+4)*k); cv.height=Math.ceil((hh+4)*k); const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.scale(k,k); g.translate(2-x0,2-Y); g.beginPath(); g.rect(x0-2,Y-2,W+4,hh+4); g.clip(); g.textBaseline='alphabetic';
+    const L=Object.values(C).filter(o=>{ if(cov[o.r+','+o.c]) return false; const m=mm[o.r+','+o.c]; return o.c<=mc&&(m?m.c1:o.c)>=c0&&o.r<b&&(m?m.r1:o.r)>=a; }), bx=o=>{ const m=mm[o.r+','+o.c]; return m?[xa(m.c0),ya(m.r0),xa(m.c1+1)-xa(m.c0),ya(m.r1+1)-ya(m.r0)]:[xa(o.c),ya(o.r),cw(o.c),rh(o.r)]; };
+    L.forEach(o=>{ if(o.x.bg){ const [x,y,w,h]=bx(o); g.fillStyle=o.x.bg; g.fillRect(x,y,w+.4,h+.4); } });
+    const LW={thin:1,hair:.5,medium:2,thick:3,double:1,dashed:1,dotted:1,mediumDashed:2,dashDot:1}; Object.values(C).forEach(o=>{ if(o.r<a||o.r>=b||o.c<c0||o.c>mc) return; const m=mm[o.r+','+o.c]||cov[o.r+','+o.c], x=xa(o.c), y=ya(o.r), w=cw(o.c), h=rh(o.r), q=(e,x1,y1,x2,y2)=>{ if(!e) return; g.strokeStyle=e[1]; g.lineWidth=LW[e[0]]||1; g.setLineDash(/dash/i.test(e[0])?[4,3]:/dot|hair/.test(e[0])?[1,2]:[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); if(e[0]==='double'){ const t=x1===x2; g.beginPath(); g.moveTo(x1+(t?2:0),y1+(t?0:2)); g.lineTo(x2+(t?2:0),y2+(t?0:2)); g.stroke(); } }, B2=o.x.bd; if(!w||!h) return; if(!m||o.c===m.c0) q(B2.l,x,y,x,y+h); if(!m||o.c===m.c1) q(B2.r,x+w,y,x+w,y+h); if(!m||o.r===m.r0) q(B2.t,x,y,x+w,y); if(!m||o.r===m.r1) q(B2.b,x,y+h,x+w,y+h); }); g.setLineDash([]);
+    L.forEach(o=>{ if(!o.R) return; let [x,y,w,h]=bx(o); if(w<=0||h<=0) return; const X1=o.x, al={center:'center',centerContinuous:'center',right:'right',left:'left',distributed:'center'}[X1.h]||(o.nu?'right':o.mid?'center':'left'), nl=o.R.some(r=>/\n/.test(r.t)); g.save();
+      if(X1.ro&&X1.ro!==255){ const an=X1.ro<=90?-X1.ro:X1.ro-90, S=lines(g,o.R,X1.f,null), hh2=S.reduce((p,l)=>p+l.h,0), ww=Math.max(...S.map(l=>l.w)); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x+w/2,y+h/2); g.rotate(an*Math.PI/180); putLines(g,S,-ww/2,-hh2/2,ww,'center'); g.restore(); return; }
+      const wr=X1.w||X1.ro===255, pad=2, ind=X1.ind*9, T=X1.ro===255?lines(g,o.R.map(r=>({t:[...r.t].join('\n'),f:r.f})),X1.f,null):lines(g,o.R,X1.f,wr?Math.max(6,w-pad*2-ind):null); let tw=Math.max(...T.map(l=>l.w)), z=1; if(!wr&&(X1.sh||o.nu)&&tw>w-4) z=Math.max(.4,(w-4)/tw);
+      let cx=x, cwid=w; if(!wr&&z===1&&tw>w-pad*2&&!mm[o.r+','+o.c]){ let c=o.c; if(al!=='right') while(c<mc&&!((C[o.r+','+(c+1)]||{}).R)&&cx+cwid<x+tw+8){ c++; cwid+=cw(c); } c=o.c; if(al!=='left') while(c>c0&&!((C[o.r+','+(c-1)]||{}).R)&&cwid<tw*2){ c--; cx-=cw(c); cwid+=cw(c); } }
+      const th=T.reduce((p,l)=>p+l.h,0)*z; g.beginPath(); g.rect(cx,y,cwid,h); g.clip(); const yy=X1.v==='top'?y+1:X1.v==='center'||X1.v==='distributed'?y+(h-th)/2:y+h-th-1; g.translate(x+(al==='left'?pad+ind:al==='right'?w-pad-ind:w/2),T.length>1?Math.max(yy,th>h?y:yy):yy); g.scale(z,z); putLines(g,T,al==='left'?0:al==='right'?-tw:-tw/2,0,tw,al); g.restore(); });
+    for(const d of D){ if(d.y1<Y||d.y0>Y+hh) continue; try{ await drawObj(B,g,d.n,d.b,{rels:drl}); }catch(e){ console.warn('shape',e); } }
+    cv._o=land?'l':'p'; cv._s=Math.min(Math.max(1,sc),PX[0]/(W+4),PX[1]/(hh+4)); cv._nw=W+4; out.push(cv); }
+  /* one size for the whole sheet (never bigger than in Excel), so the table is as wide on every page */
+  { const S=out.map(c=>c._s), lo=Math.min(...S), hi=Math.max(...S); out.forEach(c=>{ c._mm=+(c._nw*(lo>=hi*.75?lo:c._s)*25.4/96).toFixed(1); }); } return out; }
+X.INV_FONT="'Tw Cen MT','Futura','Century Gothic','Avenir Next',Jost,Carlito,Arial,SimSun,'Songti SC','Noto Serif CJK SC',serif"; /* a round heavy face like the card; Chinese in Song */
+X.xlPages=async buf=>{ const B=await book(buf); let out=[]; for(const s of B.sheets){ out=out.concat(await sheet(B,s)); if(out.length>60) throw new Error('long'); } return out; };
+/* ── make an .xlsx (no library): R = [{h, c:[{t:text|[{t,red,b}], s:style, img:[{b64,w,h}]}], m:[c0,c1]}] ── */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return u=>{ let c=~0; for(let i=0;i<u.length;i++) c=t[(c^u[i])&255]^(c>>>8); return ~c>>>0; }; })();
+const zip=F=>{ const e=new TextEncoder(), P=[], CD=[]; let off=0; F.forEach(([n,d])=>{ const nm=e.encode(n), u=typeof d==='string'?e.encode(d):d, h=new DataView(new ArrayBuffer(30)), c=new DataView(new ArrayBuffer(46)), cr=CRC(u); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x800,true); h.setUint16(12,0x21,true); h.setUint32(14,cr,true); h.setUint32(18,u.length,true); h.setUint32(22,u.length,true); h.setUint16(26,nm.length,true); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x800,true); c.setUint16(14,0x21,true); c.setUint32(16,cr,true); c.setUint32(20,u.length,true); c.setUint32(24,u.length,true); c.setUint16(28,nm.length,true); c.setUint32(42,off,true); P.push(new Uint8Array(h.buffer),nm,u); CD.push(new Uint8Array(c.buffer),nm); off+=30+nm.length+u.length; }); const cl=CD.reduce((a,b)=>a+b.length,0), z=new DataView(new ArrayBuffer(22)); z.setUint32(0,0x06054b50,true); z.setUint16(8,F.length,true); z.setUint16(10,F.length,true); z.setUint32(12,cl,true); z.setUint32(16,off,true); return new Blob([...P,...CD,new Uint8Array(z.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); };
+X._xz=zip;
+X.xlMake=function(name,W,R,land,one){ const x=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', L=i=>String.fromCharCode(65+i), A=[], M=[], IM=[]; let rows='';
+  R.forEach((r,i)=>{ rows+=`<row r="${i+1}"${r.h?` ht="${r.h}" customHeight="1"`:''}>`+r.c.map((c,j)=>{ c=c||{}; (c.img||[]).forEach(m=>{ IM.push(m.u8); A.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${j}</xdr:col><xdr:colOff>${Math.round((m.x||0)*EMU)}</xdr:colOff><xdr:row>${i}</xdr:row><xdr:rowOff>${Math.round((m.y||0)*EMU)}</xdr:rowOff></xdr:from><xdr:ext cx="${Math.round(m.w*EMU)}" cy="${Math.round(m.h*EMU)}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${IM.length+1}" name="Picture ${IM.length}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId${IM.length}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(m.w*EMU)}" cy="${Math.round(m.h*EMU)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`); });
+      const T=typeof c.t==='string'?[{t:c.t}]:c.t; return `<c r="${L(j)}${i+1}" s="${c.s||0}"${T&&T.some(q=>q.t)?' t="inlineStr"><is>'+T.map(q=>`<r><rPr>${q.b?'<b/>':''}<sz val="${q.z||11}"/><color rgb="FF${q.red?'FF0000':q.w?'FFFFFF':'000000'}"/><rFont val="Calibri"/></rPr><t xml:space="preserve">${x(q.t)}</t></r>`).join('')+'</is></c>':'/>'}`; }).join('')+'</row>'; if(r.m) M.push(`${L(r.m[0])}${i+1}:${L(r.m[1])}${i+1}`); });
+  const bd='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>', xf=(f,b,h,v)=>`<xf numFmtId="0" fontId="0" fillId="${f}" borderId="${b}" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}" wrapText="1"/></xf>`, nm=String(name).replace(/[\\/?*\[\]:]/g,' ').slice(0,31)||'Sheet1';
+  const F=[['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${IM.length?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}</Types>`],
+   ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+   ['xl/workbook.xml',H+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(nm).replace(/"/g,'')}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+   ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+   ['xl/styles.xml',H+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(2,1,'center','center')}${xf(3,1,'center','center')}${xf(0,1,'center','top')}${xf(0,1,'left','top')}${xf(0,1,'center','bottom')}</cellXfs></styleSheet>`],
+   ['xl/worksheets/sheet1.xml',H+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${M.length?`<mergeCells count="${M.length}">${M.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0" footer="0"/><pageSetup paperSize="9" orientation="${land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="${one?1:0}"/>${IM.length?'<drawing r:id="rId1"/>':''}</worksheet>`]];
+  if(IM.length){ F.push(['xl/worksheets/_rels/sheet1.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'],['xl/drawings/drawing1.xml',H+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">${A.join('')}</xdr:wsDr>`],['xl/drawings/_rels/drawing1.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${IM.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i+1}.jpeg"/>`).join('')}</Relationships>`]); IM.forEach((u,i)=>F.push([`xl/media/image${i+1}.jpeg`,u])); }
+  return zip(F); };
+})();
+</script>
+<script>
+/* ══ Word (.docx) and Excel (.xlsx) uploads are shown and printed on the page · from Concert v14U, now in all three systems ══ */
+(function(){
+const T=(a,b)=>X.T(a,b), E=s=>X.esc(s), Q=s=>X.esc2(s);
+/* ── a file as pages: the same pages are shown, printed and saved ── */
+const NPM='https://cdn.jsdelivr.net/npm/', LIB={JSZip:['jszip@3.10.1/dist/jszip.min.js','sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'],docx:['docx-preview@0.3.7/dist/docx-preview.min.js','sha384-Fw+ZM2MtvxCe867uRzZY5GtGP+gs0NLvrlJS768RZWuKhOHMN4Fln3i3gMt1NSyQ'],html2canvas:['html2canvas@1.4.1/dist/html2canvas.min.js','sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H']}, LP={};
+const lib=k=>window[k]?Promise.resolve():LP[k]=LP[k]||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=NPM+LIB[k][0]; s.integrity=LIB[k][1]; s.crossOrigin='anonymous'; s.onload=()=>window[k]?ok():no(new Error('lib')); s.onerror=()=>{ s.remove(); delete LP[k]; no(new Error('lib')); }; document.head.appendChild(s); });
+/* a new section of a Word file starts on its own page (the reader joined a landscape part to the page before it) */
+const sects=async blob=>{ try{ const z=await window.JSZip.loadAsync(blob), p='word/document.xml', t=await z.file(p).async('string'), x=new DOMParser().parseFromString(t,'application/xml'), W='http://schemas.openxmlformats.org/wordprocessingml/2006/main', L=[...x.getElementsByTagNameNS(W,'sectPr')], kid=(e,n)=>e.getElementsByTagNameNS(W,n)[0], at=(e,n)=>e?e.getAttributeNS(W,n)||'':''; let n=0;
+  L.forEach((s,i)=>{ const nx=L[i+1], par=s.parentNode&&s.parentNode.parentNode; if(!nx||!par||par.localName!=='p') return; const a=kid(s,'pgSz'), b=kid(nx,'pgSz'); if(at(kid(nx,'type'),'val')==='continuous'&&at(a,'w')===at(b,'w')) return; const r=x.createElementNS(W,'w:r'), br=x.createElementNS(W,'w:br'); br.setAttributeNS(W,'w:type','page'); r.appendChild(br); par.appendChild(r); n++; });
+  if(!n) return blob; z.file(p,new XMLSerializer().serializeToString(x)); return await z.generateAsync({type:'blob'}); }catch(e){ return blob; } };
+/* a long Word part → pages with the margins (and the header / footer) of the Word file on each of them */
+const cutDoc=(s,c)=>{ const cs=getComputedStyle(s), z=c.width/(s.offsetWidth||1), ph=Math.round((parseFloat(cs.minHeight)||s.offsetWidth*(1.414))*z), t=Math.round(parseFloat(cs.paddingTop)*z), b=Math.round(parseFloat(cs.paddingBottom)*z), one=ph-t-b; if(c.height<=ph*1.03) return [c]; if(one<ph*.4) return X.pdfSplit(c); const w=c.width, end=c.height-b, g=c.getContext('2d',{willReadFrequently:true}), out=[], same=y=>{ const d=g.getImageData(0,y-3,w,4).data; for(let x=0;x<w*4;x+=8) for(let k=1;k<4;k++) if(Math.abs(d[x]-d[x+k*w*4])>40) return false; return true; }; let y=t; while(y<end-4){ let e=Math.min(end,y+one); if(e<end){ let k=e; while(k>y+one*.6&&!same(k)) k-=2; if(k>y+one*.6) e=k; } const p=document.createElement('canvas'); p.width=w; p.height=ph; const q=p.getContext('2d'); q.fillStyle='#fff'; q.fillRect(0,0,w,ph); q.drawImage(c,0,0,w,t,0,0,w,t); q.drawImage(c,0,y,w,e-y,0,t,w,e-y); q.drawImage(c,0,end,w,b,0,ph-b,w,b); out.push(p); y=e; if(out.length>60) throw new Error('long'); } return out; };
+const docxPages=async blob=>{ await lib('JSZip'); await lib('docx'); await lib('html2canvas'); const fr=document.createElement('iframe'); fr.setAttribute('aria-hidden','true'); fr.style.cssText='position:fixed;left:-9999px;top:0;width:1200px;height:900px;border:0;visibility:hidden'; document.body.appendChild(fr);
+  try{ const d=fr.contentDocument; d.open(); d.write('<!DOCTYPE html><html><head></head><body style="margin:0;background:#fff"><div id="b"></div></body></html>'); d.close(); const b=d.getElementById('b'); blob=await sects(blob); await window.docx.renderAsync(blob,b,d.head,{inWrapper:false,useBase64URL:true,renderChanges:false,renderComments:false,ignoreLastRenderedPageBreak:false}); const BU={'\uf0b7':'•','\uf0a7':'▪','\uf0d8':'➢','\uf0fc':'✓','\uf0a8':'☐','\uf076':'❖'}, fix=t=>t.replace(/[\uf000-\uf0ff]/g,c=>BU[c]||'•'); d.querySelectorAll('style').forEach(x=>{ if(/[\uf000-\uf0ff]/.test(x.textContent)) x.textContent=fix(x.textContent); }); { const w=d.createTreeWalker(b,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) if(/[\uf000-\uf0ff]/.test(n.nodeValue)) n.nodeValue=fix(n.nodeValue); }
+    [...d.images].forEach(i=>{ const m=/^data:application\/octet-stream;base64,(.{4})/.exec(i.getAttribute('src')||''); if(m){ const k={iVBO:'png','/9j/':'jpeg',R0lG:'gif',UklG:'webp',PHN2:'svg+xml',PD94:'svg+xml'}[m[1]]||(m[1].startsWith('Qk')?'bmp':'png'); i.src=i.src.replace('application/octet-stream','image/'+k); } }); await Promise.all([...d.images].map(i=>i.decode?i.decode().catch(()=>{}):0)); if(d.fonts) await d.fonts.ready; const out=[]; const S=[...b.querySelectorAll('section')]; if(S.length>60) throw new Error('long'); fr.style.height=Math.min(20000,b.scrollHeight+50)+'px';
+    for(const s of S){ const w=s.offsetWidth||800, h=s.offsetHeight, c=await window.html2canvas(s,{scale:Math.min(2,Math.sqrt(3e7/(w*h))),backgroundColor:'#fff',logging:false,useCORS:false}); const a4=c.width>c.height?0:Math.round(c.width*1.414); if(a4&&c.height>a4*1.03&&c.height<=a4*1.16) out.push(c); else out.push(...cutDoc(s,c)); } return out; } finally{ fr.remove(); } };
+{ const f=X.upPages; X.upPages=async function(r){ if(!/^(docx|xlsx)$/.test(r.ext)) return f.apply(this,arguments); const g=await sb.storage.from(X.UP_BUCKET).download(r.path); if(g.error) throw new Error(X.upWhy(g.error.message||String(g.error))); let L; if(r.ext==='xlsx'){ await lib('JSZip'); L=await X.xlPages(await g.data.arrayBuffer()); } else L=await docxPages(g.data); if(!L.length) throw new Error('empty'); return L.map(c=>X.upSheet(c,r.ext==='docx'?'d':'i')).join(''); }; }
+const VC=new Map(), pages=r=>{ if(!VC.has(r.path)){ if(VC.size>30) VC.delete(VC.keys().next().value); const p=X.upPages(r).finally(()=>X.upBar('')); p.catch(()=>VC.delete(r.path)); VC.set(r.path,p); } return VC.get(r.path); };
+const srcs=h=>[...h.matchAll(/<img src="([^"]+)"/g)].map(m=>m[1]), CANSEE=/^(pdf|jpe?g|png|webp|docx|xlsx)$/;
+const img=s=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('picture')); i.src=s; });
+const cvOf=i=>{ const c=document.createElement('canvas'); c.width=i.naturalWidth||i.width; c.height=i.naturalHeight||i.height; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(i,0,0); return c; };
+const cantSee=(r,e)=>{ const m=String(e&&e.message||e||''), old=/^(doc|xls)$/.test(r.ext); return old?T('Old Word / Excel file (.'+r.ext+'). To see it on this page: open it, Save As .'+r.ext+'x, then change the file here.','这是旧版 Word / Excel（.'+r.ext+'）。要在页面看到：打开它，另存成 .'+r.ext+'x，再来这里换档案。'):/^pptx?$/.test(r.ext)?T('PowerPoint cannot be shown here. Save it as PDF and change the file here.','PowerPoint 在这里显示不到。请存成 PDF 再来这里换档案。'):r.ext==='heic'?T('This iPhone picture (HEIC) cannot be shown here. Save it as JPG first.','这张 iPhone 图片（HEIC）在这里显示不到，请先存成 JPG。'):m==='lib'?T('Could not get the reader for this file. Check the internet and open the page again.','读档案的工具下载不到，请检查网络再开一次。'):m==='long'?T('This file has more than 60 pages. Open the file itself.','这份档案超过 60 页，请直接打开档案。'):T('This file cannot be shown here: ','这份档案在这里显示不到：')+m; };
+/* show a file inside the page */
+X.fvBox=r=>`<div class="fv-host" data-fv="${Q(r.path)}" data-x="${Q(r.ext)}" data-n="${Q(r.name||r.fn||'')}"><p class="xm">⏳ ${T('Opening the file…','正在打开档案…')}</p></div>`;
+const fill=async()=>{ for(const h of document.querySelectorAll('.fv-host:not([data-ok])')){ h.dataset.ok=1; const r={path:h.dataset.fv,ext:h.dataset.x,name:h.dataset.n}; try{ if(!CANSEE.test(r.ext)) throw new Error(''); const L=srcs(await pages(r)); if(!L.length) throw new Error('empty'); h.innerHTML=L.map((s,i)=>`<img class="fv-p" src="${s}" alt="${Q(r.name+(L.length>1?' '+(i+1)+'/'+L.length:''))}">`).join(''); }catch(e){ h.innerHTML=`<p class="xm fv-no">⚠ ${E(cantSee(r,e))}</p>`; } }
+  for(const i of document.querySelectorAll('img[data-bp]:not([data-ok])')){ i.dataset.ok=1; try{ i.src=srcs(await pages({path:i.dataset.bp,ext:i.dataset.x,name:''}))[0]; }catch(e){ i.insertAdjacentHTML('afterend',`<small class="fv-no">⚠ ${T('The changed picture could not be opened. This is the original.','换过的图片打不开，这是原本的图片。')}</small>`); } } };
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); setTimeout(fill,0); return r; }; }
+const save=(b,n)=>{ X._lastFile={name:n,blob:b}; X.saveBlob(b,n); }, fnm=s=>String(s||X.EVN||'Event').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'')||'Concert';
+let work=0; const job=async(msg,fn)=>{ if(work) return toast(T('Still working. Wait a moment.','还在处理，等一下。')); work=1; X.upBar(msg); try{ return await fn(); }catch(e){ console.warn(e); toast('⚠ '+(e&&e.message||e)); } finally{ work=0; X.upBar(''); } };
+const orig=async r=>{ const g=await sb.storage.from(X.UP_BUCKET).download(r.path); if(g.error) throw new Error(X.upWhy(g.error.message||String(g.error))); return g.data; };
+const u8=c=>{ const b=atob(c.toDataURL('image/jpeg',.88).split(',')[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }, small=(i,m)=>{ const w=i.naturalWidth||i.width, h=i.naturalHeight||i.height, z=Math.min(1,m/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*z); c.height=Math.round(h*z); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(i,0,0,c.width,c.height); return c; };
+/* pictures → an Excel with one picture under the other */
+const picXl=(name,L)=>{ const land=L.length&&L.every(i=>i.naturalWidth>i.naturalHeight), W=land?1000:700, R=[]; L.forEach(i=>{ const c=small(i,2400), h=W*c.height/c.width; let left=h+12; R.push({h:Math.min(400,left*.75),c:[{img:[{u8:u8(c),w:W,h}]}]}); left-=400/.75; while(left>0){ R.push({h:Math.min(400,Math.max(5,left*.75)),c:[{}]}); left-=400/.75; } }); return X.xlMake(name,[W/7+1],R,land,L.length===1); };
+const PDFW=()=>T('Making the PDF','正在做 PDF'), XLW=()=>T('Making the Excel','正在做 Excel');
+/* a file record or a built-in picture → page pictures */
+const pics=async p=>Promise.all((p.f?srcs(await pages(p.f)):[p.src]).map(img));
+const seeOk=p=>!p.f||CANSEE.test(p.f.ext);
+X.fvPdf=p=>job(PDFW(),async()=>{ if(p.f&&p.f.ext==='pdf') return save(await orig(p.f),fnm(p.file)+'.pdf'); if(!seeOk(p)) throw new Error(cantSee(p.f)); return X.pdfSave(await X.paperCanvases(await pages(p.f)),p.file); });
+X.fvXl=p=>job(XLW(),async()=>{ if(p.f&&/^xlsx?$/.test(p.f.ext)) return save(await orig(p.f),fnm(p.file)+'.'+p.f.ext); if(!seeOk(p)) throw new Error(cantSee(p.f)); return save(picXl(p.file,await pics(p)),fnm(p.file)+'.xlsx'); });
+X.fvOrig=p=>job(T('Getting the file','正在拿档案'),async()=>save(await orig(p.f),fnm(p.file)+'.'+p.f.ext));
+/* Word / Excel of 📁 Files: "See the file" opens it here */
+X.fvDlg=f=>{ const p={f,file:f.name}; X._fvD=p; X.dlg(`<div class="fv-dlg"><h3>${E(f.name)}</h3>${X.fvBox(f)}<div class="btns"><button class="xbtn" onclick="X.fvPrint(X._fvD)">🖨 ${T('Print','打印')}</button><button class="xbtn" onclick="X.fvPdf(X._fvD)">⬇ PDF</button><button class="xbtn" onclick="X.fvXl(X._fvD)">⬇ Excel</button>${f.ext==='docx'?'<button class="xbtn" onclick="X.fvOrig(X._fvD)">⬇ Word</button>':''}<button class="xbtn p" data-v="null">${T('Close','关闭')}</button></div></div>`,m=>{ m.querySelector('.x27-dlg').classList.add('fv-wide'); setTimeout(fill,0); }); };
+{ const f=X.upOpen; X.upOpen=function(path){ const r=X.ufAll().find(x=>x.path===path); return r&&/^(docx|xlsx)$/.test(r.ext)?X.fvDlg(r):f.apply(this,arguments); }; }
+X.fvPrint=p=>job(T('Getting ready to print','正在准备打印'),async()=>{ if(!seeOk(p)) throw new Error(cantSee(p.f)); triggerPrint(await pages(p.f)); });
+
+
+{ const st=document.createElement('style'); st.textContent='.fv-host{min-height:80px}.fv-p{display:block;width:100%;border:1px solid #d6dfdb;border-radius:6px;margin:0 0 12px;background:#fff}.fv-dlg .fv-host{max-height:64vh;overflow:auto;margin:10px 0}.x27-dlg.fv-wide{max-width:920px!important;width:94vw!important}.fv-no{color:#8a5a00}'; document.head.appendChild(st); }
+})();
+</script>
+<script>
+/* ══ Field Trip · ANG 31-12-2026: the Glance view editor has the same tools, in the same order, as the Concert one:
+   ↶ ↷ · B U A A＋ A－ ≡ · fills, lines · ☑ Select many, ⊞ Merge, ✂ Split · rows, columns · ↺ Excel original · zoom, and ⬇ Excel next to Print.
+   Same data as before (kv 'glance'); two new marks in a cell: d.fs = words bigger / smaller (steps), d.nb = no lines. ══ */
+(function(){
+const T=X.T, Q=X.esc2, E=X.esc;
+{ const f=X.sopCellCss; X.sopCellCss=(d,head)=>{ const s=f(d,head); return s+(d.fs?(s?';':'')+'font-size:'+(1+.15*d.fs).toFixed(2)+'em':'')+(d.nb?(s||d.fs?';':'')+'border-style:hidden':''); }; }
+X.gvZ=X.gvZ||{};
+const BAR=()=>[['!undo','↶',T('Undo (Ctrl+Z)','复原（Ctrl+Z）')],['!redo','↷',T('Redo (Ctrl+Y)','重做（Ctrl+Y）')],0,['b','<b>B</b>',T('Bold','粗体')],['u','<u>U</u>',T('Underline','底线')],['red','<span style="color:#e00000;font-weight:700">A</span>',T('Red words','红字')],['x-zu','A＋',T('Bigger words','字放大')],['x-zd','A－',T('Smaller words','字缩小')],['a','≡',T('Left / centre','靠左 / 置中')],0,
+  ['bgK','<i class="gw-sw" style="background:#000"></i>',T('Black title','黑色标题')],['bgG','<i class="gw-sw" style="background:#d9d9d9"></i>',T('Grey fill','灰底')],['bgY','<i class="gw-sw" style="background:#ff0"></i>',T('Yellow fill','黄底')],['bg0','<i class="gw-sw" style="background:#fff"></i>',T('No fill','无底色')],['x-bd','▦',T('Lines on / off','格线 开 / 关')],0,
+  ['!ms','☑ '+T('Select many','多选'),T('Tap this, then tap the first and the last cell','按这里，再点第一格和最后一格')],['!merge','⊞ '+T('Merge','合并'),T('Merge the selected cells','合并选到的格')],['split','✂ '+T('Split','拆开'),T('Split a merged cell','拆开合并的格')],0,
+  ['x-ru','＋↑',T('Add a row above','上面加一行')],['x-ra','＋↓',T('Add a row below','下面加一行')],['x-rd','－ '+T('Row','行'),T('Remove the selected rows','删掉选到的行')],['x-ca','＋→',T('Add a column on the right','右边加一列')],['x-cd','－ '+T('Column','列'),T('Remove the selected columns','删掉选到的列')],0,['!og','↺ '+T('Excel original','Excel 原本'),T('Go back to how it was at first','变回原本的样子')]];
+/* ── rows and columns ── */
+const addRow=(W,at)=>{ const n=X.sopNC(W), B=W.rows[at]; const c=[]; for(let j=0;j<n;j++){ const b=B?B.c[j]:undefined; let v={t:''}; if(b===null) v=null; else if(b===0){ let k=j; while(k>0&&B.c[k]===0) k--; if(B.c[k]===null) v=0; } c.push(v); } W.rows.splice(at,0,{c}); };
+const delRow=(W,r)=>{ const R=W.rows[r], N=W.rows[r+1]; if(N) R.c.forEach((x,j)=>{ if(x&&N.c[j]===null) N.c[j]=x; }); W.rows.splice(r,1); };
+const cw=(W,n)=>(W.w&&W.w.length===n?W.w:Array(n).fill(100/n)).slice(), rd=w=>w.map(x=>+x.toFixed(1));
+const addCol=(W,at)=>{ const n=X.sopNC(W), w=cw(W,n); W.rows.forEach(R=>{ const b=R.c[at], p=R.c[at-1]; R.c.splice(at,0,b===0?0:p===null||(p===0&&(()=>{ let k=at-1; while(k>0&&R.c[k]===0) k--; return R.c[k]===null; })())?null:{t:''}); }); const h=w[at-1]/2; w[at-1]=h; w.splice(at,0,h); W.w=rd(w); };
+const delCol=(W,c)=>{ const n=X.sopNC(W), w=cw(W,n); W.rows.forEach(R=>{ const x=R.c[c]; if(x!==0&&x!==undefined&&R.c[c+1]===0) R.c[c+1]=x; R.c.splice(c,1); if(R.c[0]===0) R.c[0]={t:''}; }); const g=w.splice(c,1)[0]; if(w.length) w[Math.max(0,c-1)]+=g; W.w=rd(w); };
+const hole=W=>W.rows.forEach((R,r)=>R.c.forEach((d,c)=>{ if((d===null||d===0)&&X.sopHole(W,r,c)) R.c[c]={t:''}; }));
+{ const f=X.gvPlus; X.gvPlus=function(o){ const {m,W,draw,sync,later,getCur,setCur}=o, bar=m.querySelector('#gv-bar'), box=m.querySelector('#sdt-box'), zk=m.dataset.gvk;
+  f.apply(this,arguments);
+  /* one bar, same order as Concert; the ↶ ↷ and Merge buttons keep their own handlers */
+  const old={}; bar.querySelectorAll('[data-u]').forEach(b=>{ old['!'+b.dataset.u]=b; }); bar.innerHTML='';
+  BAR().forEach(b=>{ if(!b){ bar.insertAdjacentHTML('beforeend','<span class="gv-sep"></span>'); return; } let e=old[b[0]]; if(!e){ e=document.createElement('button'); e.type='button'; e.className='xbtn sm'; if(b[0][0]==='!') e.dataset.g9=b[0].slice(1); else e.dataset.k=b[0]; } e.innerHTML=b[1]; e.title=b[2]; e.setAttribute('aria-label',b[2]); bar.appendChild(e); });
+  bar.insertAdjacentHTML('beforeend',`<span class="gv-zm"><button type="button" class="xbtn sm" data-g9="z-" title="${T('Smaller','缩小')}" aria-label="${T('Smaller','缩小')}">🔍－</button><button type="button" class="xbtn sm" data-g9="z+" title="${T('Bigger','放大')}" aria-label="${T('Bigger','放大')}">🔍＋</button><button type="button" class="xbtn sm" data-g9="zf">${T('Fit','整页宽')}</button></span>`);
+  const zoom=v=>{ v=Math.max(.3,Math.min(2,v)); X.gvZ[zk]=v; m.style.setProperty('--gz',v); }; if(X.gvZ[zk]) zoom(X.gvZ[zk]);
+  let many=0, first=null; const ms=v=>{ many=v; first=null; const b=bar.querySelector('[data-g9="ms"]'); b.classList.toggle('p',!!v); b.setAttribute('aria-pressed',!!v); };
+  box.addEventListener('click',e=>{ if(!many||e.shiftKey) return; const td=e.target.closest('td,th'), a=td&&td.querySelector('textarea[data-r]'); if(!a) return; if(!first){ first=[+a.dataset.r,+a.dataset.c]; return; } setCur(first); ms(0); td.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,shiftKey:true})); });
+  /* what is picked, read before the older handlers clear it */
+  let P=[]; m.addEventListener('click',e=>{ const b=e.target.closest('#gv-bar button'); if(!b) return; P=[...box.querySelectorAll('.gv-sel textarea[data-r]')].map(a=>[+a.dataset.r,+a.dataset.c]); const c=getCur(); if(P.length<2) P=c?[c.slice()]:[];
+    const g=b.dataset.g9; if(g){ e.stopImmediatePropagation(); e.preventDefault(); const z=X.gvZ[zk]||1;
+      if(g==='ms'){ ms(!many); if(many) toast(T('Tap the first cell, then the last cell','点第一格，再点最后一格')); }
+      else if(g==='z-') zoom(z-.1); else if(g==='z+') zoom(z+.1); else if(g==='zf'){ const t=box.querySelector('.sdt'); zoom(t?Math.min(1,(box.clientWidth-22)/760):1); }
+      else if(g==='og') X.dlg(`<h3>↺ ${T('Go back to how it was at first?','变回原本的样子？')}</h3><p class="sub">${T('This glance view goes back to the Excel, for this event only.','这份 Glance view 变回 Excel 原本，只是这个活动的。')}</p><div class="btns"><button class="xbtn" data-v="null">${T('Cancel','取消')}</button><button class="xbtn p" data-v="1">↺ ${T('Excel original','Excel 原本')}</button></div>`).then(v=>{ if(v) X.gvPut(zk,L=>{ const D=JSON.parse(JSON.stringify(X.GV_DEF[zk]||[])); if(D.length) L.splice(0,L.length,...D); }); }); } },true);
+  m.addEventListener('click',e=>{ const b=e.target.closest('#gv-bar button[data-k^="x-"]'); if(!b||!P.length) return; const k=b.dataset.k.slice(2), S=P.filter(([r,c])=>W.rows[r]&&W.rows[r].c[c]), D=S.map(([r,c])=>W.rows[r].c[c]); if(!D.length) return;
+    let r0=1e9,r1=0,c0=1e9,c1=0; S.forEach(([r,c])=>{ const [a,z]=X.sopSpan(W,r,c); r0=Math.min(r0,r); r1=Math.max(r1,r+a-1); c0=Math.min(c0,c); c1=Math.max(c1,c+z-1); });
+    if(k==='zu'||k==='zd') D.forEach(d=>{ const v=Math.max(-3,Math.min(10,(d.fs||0)+(k==='zu'?1:-1))); if(v) d.fs=v; else delete d.fs; });
+    else if(k==='bd'){ const off=!D.every(d=>d.nb); D.forEach(d=>{ if(off) d.nb=1; else delete d.nb; }); }
+    else if(k==='ru'){ addRow(W,r0); setCur([r0,c0]); } else if(k==='ra'){ addRow(W,r1+1); setCur([r1+1,c0]); }
+    else if(k==='rd'){ if(r1-r0+1>=W.rows.length) return toast(T('Keep at least one row','至少留一行')); for(let r=r1;r>=r0;r--) delRow(W,r); setCur(null); }
+    else if(k==='ca'){ addCol(W,c1+1); setCur([r0,c1+1]); } else if(k==='cd'){ if(c1-c0+1>=X.sopNC(W)) return toast(T('Keep at least one column','至少留一栏')); for(let c=c1;c>=c0;c--) delCol(W,c); setCur(null); }
+    hole(W); draw(m);
+    if(P.length>1&&/^(z[ud]|bd)$/.test(k)){ const at=p=>box.querySelector(`textarea[data-r="${p[0]}"][data-c="${p[1]}"]`), a=P[0], z=P[P.length-1]; setCur(a); const t=at(z); if(t) t.parentElement.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,shiftKey:true})); }
+    later(); }); }; }
+/* ── the bar above: name, then PDF, Picture, Print, Excel ── */
+{ const f=X.gvBlock; X.gvBlock=function(k){ let h=f.apply(this,arguments), i=0; const can=X.gvCan(); const tip=can?T('Tap a cell to type. It saves by itself, for this event only. Shift + click or drag = many cells.','点格子就能打字，自动存，只改这个活动。Shift + 点或拖拉 = 选多格。'):'';
+  h=h.replace(/<span class="xfine">[^<]*<\/span>/,()=>`<b>${E(T(...(X.GV_NAME[k]||['Glance view','Glance view'])))}</b>`).replace(/<span class="xfine gv-st" id="gv-st"><\/span>/,'').replace(/<button class="xbtn sm" onclick="X\.gvReset\([\s\S]*?<\/button>/,'')
+   .replace(/(<button class="xbtn sm[^"]*" onclick="X\.gvPrint\('[^']*'\)">[\s\S]*?<\/button>)/,(m,a)=>a+`<button class="xbtn sm" onclick="X.gvXl('${k}')">⬇ Excel</button>`)
+   .replace('<div id="sdt-box"',`<div class="gv-tip notr"><span>${tip}</span><b class="gv-st" id="gv-st" role="status"></b></div><div id="sdt-box"`); return h; }; }
+/* ── ⬇ Excel: one sheet for each page ── */
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'), L1=i=>(i>25?String.fromCharCode(64+Math.floor(i/26)):'')+String.fromCharCode(65+i%26), rgb=h=>'FF'+String(h).replace('#','').toUpperCase();
+const runs=t=>{ const o=[]; String(t).split(/(\*\*[\s\S]+?\*\*|\[\[[\s\S]+?\]\])/).filter(Boolean).forEach(p=>{ if(/^\*\*[\s\S]+\*\*$/.test(p)) o.push({t:p.slice(2,-2).replace(/\[\[|\]\]/g,''),b:1}); else if(/^\[\[[\s\S]+\]\]$/.test(p)) o.push({t:p.slice(2,-2).replace(/\*\*/g,''),red:1}); else o.push({t:p}); }); return o; };
+X.gvXlFile=function(TT,name){ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS='http://schemas.openxmlformats.org/', RN=NS+'officeDocument/2006/relationships', CT='application/vnd.openxmlformats-officedocument.', PX=1062;
+  const fo=['<font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font>'], fi=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'], bo=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xf=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], put=(L,s)=>{ const i=L.indexOf(s); return i<0?L.push(s)-1:i; };
+  const fnt=(d,q,tag)=>`${d.b||q.b?'<b/>':''}${d.u?'<u/>':''}<sz val="${d.z}"/><color rgb="${q.red?'FFE00000':rgb(d.fg||'#000000')}"/><${tag} val="Calibri"/><family val="2"/>`;
+  const sty=(d,e)=>{ const ln=(n,on)=>on?`<${n} style="thin"><color rgb="FF000000"/></${n}>`:`<${n}/>`; const f=put(fo,`<font>${fnt(d,{},'name')}</font>`), b=d.bg?put(fi,`<fill><patternFill patternType="solid"><fgColor rgb="${rgb(d.bg)}"/><bgColor indexed="64"/></patternFill></fill>`):0, o=put(bo,`<border>${ln('left',e[3])}${ln('right',e[1])}${ln('top',e[0])}${ln('bottom',e[2])}<diagonal/></border>`); return put(xf,`<xf numFmtId="49" fontId="${f}" fillId="${b}" borderId="${o}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${d.a==='c'?'center':'left'}" vertical="${d.vt?'top':'center'}" wrapText="1"/></xf>`); };
+  const box=document.createElement('div'); box.style.cssText=`position:absolute;left:-99999px;top:0;width:${Math.round(PX*.93)}px;visibility:hidden`; document.body.appendChild(box); const nms={};
+  const SH=TT.map((W,p)=>{ box.innerHTML=X.sopTblHtml({tbl:W,title:W.title}); const hs=[...box.querySelectorAll('tr')].map(t=>Math.max(12,Math.min(400,Math.ceil(t.getBoundingClientRect().height*.75+1)))), n=X.sopNC(W), w=cw(W,n), sum=w.reduce((a,b)=>a+b,0);
+    const O=[], M=[]; const cell=(d,r,c,rs,cs)=>{ if(rs>1||cs>1) M.push(`${L1(c)}${r+1}:${L1(c+cs-1)}${r+rs}`); for(let i=r;i<r+rs;i++) for(let j=c;j<c+cs;j++){ const l=!d.nb; (O[i]=O[i]||[])[j]=[d,i===r&&j===c,[l&&i===r&&!d.nt,l&&j===c+cs-1,l&&i===r+rs-1,l&&j===c]]; } };
+    cell({t:W.title||'',b:1,z:18,bg:W.tb||'#000000',fg:/^#?0{3,6}$/.test(String(W.tb||'#000').replace('#',''))||(X.gvTf&&X.gvTf(W.tb)==='#fff')?'#FFFFFF':'#000000',a:W.ta==='l'?'l':'c'},0,0,1,n);
+    W.rows.forEach((R,r)=>{ for(let c=0;c<n;c++){ const d=R.c[c]; if(d===null||d===0){ if(!X.sopHole(W,r,c)) continue; } const [rs,cs]=X.sopSpan(W,r,c), q=Object.assign({t:''},d||{}); q.z=Math.max(6,Math.round(11*(1+.15*(q.fs||0)))); if(R.h) q.b=1; cell(q,r+1,c,rs,cs); } });
+    O.forEach((R,r)=>R.forEach((o,c)=>{ const u=r&&O[r-1][c]; if(o&&u&&u[0]!==o[0]&&(o[0].nt||o[0].nb)) u[2][2]=false; if(o&&u&&u[0]!==o[0]&&u[0].nb) o[2][0]=false; const l=c&&R[c-1]; if(o&&l&&l[0]!==o[0]){ if(o[0].nb) l[2][1]=false; if(l[0].nb) o[2][3]=false; } }));
+    const rows=O.map((R,r)=>`<row r="${r+1}" ht="${hs[r]||15}" customHeight="1">`+Array.from({length:n},(_,c)=>{ const o=R[c]; if(!o) return ''; const [d,first,e]=o, s=sty(d,e), P=first&&d.t?runs(d.t):null; return `<c r="${L1(c)}${r+1}" s="${s}"${P?` t="inlineStr"><is>${P.map(q=>`<r><rPr>${fnt(d,q,'rFont')}</rPr><t xml:space="preserve">${xe(q.t)}</t></r>`).join('')}</is></c>`:'/>'}`; }).join('')+'</row>').join('');
+    let nm=(TT.length>1?(p+1)+' ':'')+String(W.title||name).replace(/[\\/?*\[\]:']/g,' ').replace(/\s+/g,' ').trim().slice(0,27); if(nms[nm.toLowerCase()]) nm+=' '+(p+1); nms[nm.toLowerCase()]=1;
+    return {nm:xe(nm||'Sheet'+(p+1)),x:H+`<worksheet xmlns="${NS}spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map((v,i)=>`<col min="${i+1}" max="${i+1}" width="${(v/sum*PX/7).toFixed(3)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${M.length?`<mergeCells count="${M.length}">${M.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0" footer="0"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`}; }); box.remove();
+  const ov=(p,t)=>`<Override PartName="${p}" ContentType="${CT}spreadsheetml.${t}+xml"/>`;
+  return new Blob([].concat(X._xz([['[Content_Types].xml',H+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${ov('/xl/workbook.xml','sheet.main')}${ov('/xl/styles.xml','styles')}${SH.map((_,i)=>ov(`/xl/worksheets/sheet${i+1}.xml`,'worksheet')).join('')}</Types>`],
+   ['_rels/.rels',H+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ['xl/workbook.xml',H+`<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${RN}"><sheets>${SH.map((s,i)=>`<sheet name="${s.nm}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+   ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${NS}package/2006/relationships">${SH.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RN}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${SH.length+1}" Type="${RN}/styles" Target="styles.xml"/></Relationships>`],
+   ...SH.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,s.x]),
+   ['xl/styles.xml',H+`<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="${fo.length}">${fo.join('')}</fonts><fills count="${fi.length}">${fi.join('')}</fills><borders count="${bo.length}">${bo.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xf.length}">${xf.join('')}</cellXfs></styleSheet>`]])),{type:CT+'spreadsheetml.sheet'}); };
+X.gvXl=async function(k){ try{ await X.gvFlush(); }catch(e){} const n=(X.GV_NAME[k]||['Glance view'])[0]; X.saveBlob(X.gvXlFile(X.gvL(k),n),X.fileName(n,'.xlsx')); };
+const st=document.createElement('style'); st.textContent=`.gv-ed .sdt-ed{zoom:var(--gz,1);width:calc(100% * var(--gz,1))}.gv-ed .gw-sw{display:inline-block;width:14px;height:14px;border:1px solid #555;border-radius:3px;vertical-align:-2px}.gv-ed .gv-zm{margin-left:auto;display:inline-flex;gap:4px}
+.gv-tip{display:flex;gap:10px;align-items:baseline;justify-content:space-between;font-size:12px;color:#5b6b66;margin:6px 2px 0}.gv-tip b{color:#1f6b4f;white-space:nowrap}.gv-ed #sdt-cur{display:none}
+@media(max-width:700px){.gv-ed .sdt-bar{flex-wrap:nowrap;overflow-x:auto}.gv-ed .sdt-bar button{flex:none;min-height:38px;min-width:40px}.gv-ed .gv-sep{flex:none}.gv-ed .gv-zm{margin-left:0}}`; document.head.appendChild(st);
+})();
+</script>
+<script>
+/* ══ One set of rules for Sports Day, Field Trip and Concert (ANG 31-12-2026, "全部照建议做").
+   Only new saves follow these rules. What old events already saved is not changed. ══ */
+(function(){
+const T=(a,b)=>X.T(a,b), cp=o=>JSON.parse(JSON.stringify(o));
+/* the latest earlier event that has something */
+if(!X.prev88) X.prev88=function(has){ const e=X.evt&&X.evt(); if(!e||e.status==='completed') return null; const d0=String(evtDate(e)||'');
+  return (D.events||[]).filter(x=>x.id!==e.id&&(!d0||String(evtDate(x)||'')<d0)&&has(x)).sort((a,b)=>String(evtDate(b)).localeCompare(String(evtDate(a))))[0]||null; };
+if(!X.yr88) X.yr88=s=>{ const y=X.trYear?X.trYear():String(new Date().getFullYear()); return String(s||'').replace(/\b20\d\d\b/g,y); };
+const raw=id=>(X.rhDB&&X.rhDB[id])||{};
+
+/* 1. A changed task date or task name is for this year only. No question any more. */
+X.dueAsk=async(e,t,due,adj)=>{ if(adj) setTimeout(()=>toast(T('Weekend → moved to the nearest weekday: ','遇到周末，已改到最近的平日：')+X.fmt(due)),1600); return 'once'; };
+X.renameAsk=async()=>'no';
+{ const f=X.tEdit; X.tEdit=function(){ const r=f.apply(this,arguments); try{ X._tm.querySelectorAll('p.xfine').forEach(p=>{ if(/every year or only|每年都这样/.test(p.textContent)) p.textContent=T('A changed date or name is for this year only. Next year starts from the template again.','改日期或名称只改今年，明年照旧。'); }); }catch(e){} return r; }; }
+
+/* 2. Chronological and Running order: last event's names come back, the times are empty. */
+const has=(d,k)=>k==='chrono'?!!(d.chrono&&(((d.chrono.rows||[]).length)||(d.chrono.cols||[]).length))||!!d.chFrom98:Array.isArray(d[k])&&(d[k].length>0||!!d.roFrom98)||!!d.roFrom98;
+const DAY=/\d|mon|tue|wed|thu|fri|sat|sun|星期|周/i;
+const RO='Field Trip'==='Concert'?'ro':'ro79';
+{ const f=X.rhD; X.rhD=function(){ const d=f.apply(this,arguments); try{ const e=X.evt&&X.evt(); if(!e||'Field Trip'==='Field Trip') return d; const me=raw(e.id);
+    if(!has(me,RO)){ const s=X.prev88(x=>{ const v=raw(x.id)[RO]; return Array.isArray(v)&&v.length; }); if(s){ d[RO]=cp(raw(s.id)[RO]).map(r=>{ if(RO==='ro79'){ r.t=/^\s*\d{1,2}([:.]\d\d)?\s*(am|pm)?\s*([-–~至到]\s*\d{1,2}([:.]\d\d)?\s*(am|pm)?)?\s*$/i.test(r.t||'')?'':r.t; } return r; }); d.roFrom98=1; } }
+    if(!has(me,'chrono')){ const s=X.prev88(x=>((raw(x.id).chrono||{}).rows||[]).some(r=>String(r.n||'').trim())); if(s){ const c=cp(raw(s.id).chrono); c.rows.forEach(r=>{ r.v={}; }); (c.cols||[]).forEach(x=>{ if(DAY.test(x.l||"")&&!/^\s*day\s*\d+\s*$/i.test(x.l)) x.l=''; }); d.chrono=c; d.chFrom98=1; } } }catch(err){ console.warn(err); } return d; }; }
+
+/* 3. Students: MGMT picks the classes first, then the children of those classes join by themselves.
+      An event that already has its students goes on as before. */
+const N0=()=>{ const e=X.evt&&X.evt(); return e?(D.participants||[]).filter(p=>p.eventId===e.id).length:0; };
+X.clsWait=()=>{ const e=X.evt&&X.evt(); return !!(e&&X.clsSaved&&!X.clsSaved()&&(N0()<10||'Field Trip'==='Field Trip')); };
+X.clsInit=()=>{
+{ const f=X.stuMissing; X.stuMissing=function(){ const e=X.evt&&X.evt(); if(!e||e.status==='completed'||e.status==='cancelled'||(X.ad(e)&&X.ad(e)<today())||X.clsWait()) return []; return f.apply(this,arguments); }; }
+if('Field Trip'!=='Field Trip'){ const f=X.clsPick; X.clsPick=function(){ const r=f.apply(this,arguments); X._stuBootEv=null; return r; }; }
+const lab=(()=>{ const n='Field Trip'==='Field Trip'?['Choose the classes of this trip','选这次去的班级']:'Field Trip'==='Concert'?['Choose the classes of this Concert','选这次 Concert 的班级']:['Choose the classes of this Sports Day','选这次运动会的班级']; return ()=>'🏫 '+T(n[0],n[1]); })();
+const paint=()=>{ const w=X.clsWait(), t=lab(); document.querySelectorAll('.cls87,.cls83-btns button[onclick*="clsPick"]').forEach(b=>{ if(w){ if(b.textContent!==t) b.textContent=t; b.classList.add('p'); return; } b.classList.remove('p'); if(b.textContent===t){ if(b.closest('.cls83-btns')) b.closest('.cls83-btns')._h=null; b.textContent=''; } }); if(!w){ try{ X.clsBtns&&X.clsBtns(); X.cls87&&X.cls87(); }catch(e){} } };
+/* no students yet: say what to do, on PRE → Students and ON → Attendance */
+const wait=()=>{ const pg=document.getElementById('page-participants'); let n=document.getElementById('c98-wait'); const on=pg&&pg.classList.contains('active')&&X.clsWait()&&!N0(); if(!on){ if(n) n.remove(); return; }
+  if(!n){ n=document.createElement('section'); n.id='c98-wait'; n.className='xpanel notr'; } const at=pg.querySelector(':scope > .c17-sw')||pg.querySelector(':scope > .x78-head,:scope > .au-hd'); if(at&&at.nextElementSibling!==n) at.after(n); const mg=X.isMgmt&&X.isMgmt();
+  const h=`<h2>${T('No students yet','还没有学生')}</h2><p class="xfine">${T('Tick the classes that take part. The children of those classes come in by themselves.','勾选参加的班级，那些班的孩子会自动进来。')}</p>${mg?`<button type="button" class="xbtn p" onclick="X.clsPick()">${lab()}</button>`:`<p class="xfine">${T('MGMT chooses the classes.','由 MGMT 选班级。')}</p>`}`; if(n._h!==h){ n._h=h; n.innerHTML=h; } pg.querySelectorAll('.ft-empty').forEach(x=>x.style.display='none'); };
+{ const a=X.after; X.after=function(){ const r=a.apply(this,arguments); setTimeout(()=>{ paint(); wait(); },0); setTimeout(()=>{ paint(); wait(); },120); return r; }; } };
+if(X.clsPick) X.clsInit();
+
+/* 4. ⚙ pages: the same heading as every other page */
+const heads=()=>{ [['page-settings',T('Events & template','活动和模板')],['page-tasks',T('Tasks','任务')]].forEach(([id,b])=>{ const pg=document.getElementById(id); if(!pg) return; const o=pg.querySelector('.page-title:not(.ft-ph)'); if(o) o.style.display='none'; let h=pg.querySelector('.ft-ph,:scope>.au-hd'); if(!h){ h=document.createElement('div'); h.className='ft-ph notr'; if(o) o.after(h); else pg.prepend(h); }
+   const t=`<div class="xover">⚙ / ${T('Settings','设定')}</div><h1 class="xh1">${b}</h1><p class="xm" style="margin:0 0 14px">${X.evtLine()}</p>`; if(h._k!==t){ h._k=t; h.innerHTML=t; } }); };
+if('Field Trip'==='Sports Day') ['go','after','draw'].forEach(k=>{ const f=X[k]; X[k]=function(){ const r=f.apply(this,arguments); try{ heads(); }catch(e){} return r; }; });
+
+/* 5. Attendance sheet: the VVIP requests typed in ON → Attendance are printed; children who are not joining are not on it. */
+{ const f=X.P.rollSheet.run; X.P.rollSheet.run=function(){ const e=X.evt(), K=[], nm=X.nm, tb=X.table, bt=X.byTeam; const vv=p=>{ const r=X.edRec?X.edRec(e,p.id):null; return typeof (r&&r.vvip)==='string'?r.vvip.trim():''; };
+    X.byTeam=function(){ return bt.apply(this,arguments).map(([g,L])=>[g,X.isNotJoin?L.filter(p=>!X.isNotJoin(p)):L]).filter(x=>x[1].length); };
+    X.nm=(S,p)=>{ K.push(p); return nm(S,p); };
+    X.table=(H,R)=>{ const L=K.splice(0); return L.length===R.length?tb(H.concat(T('VVIP request','VVIP 要求')),R.map((r,i)=>r.replace(/<\/tr>\s*$/,`<td class="vv98">${X.esc(vv(L[i])).replace(/\n/g,'<br>')}</td></tr>`))):tb(H,R); };
+    try{ return f.apply(this,arguments); } finally{ X.nm=nm; X.table=tb; X.byTeam=bt; } }; }
+{ const st=document.createElement('style'); st.textContent='.xp-t td.vv98{white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.25}'; document.head.appendChild(st); }
+
+/* 6. Landscape in all three: SOP, committee, role cards, task list, award / medal lists. (Agenda, planner and checklists stay portrait.) */
+{ const st=document.createElement('style'); st.textContent='@page pl98{size:A4 landscape;margin:10mm}.p-page.pl98{page:pl98}'; document.head.appendChild(st);
+  const mk=h=>typeof h==='string'?h.replace(/class="p-page(?! pl98)(?=[" ])/g,'class="p-page pl98'):h;
+  ['checklist','committee','sops','roleCards','awards','medals','troBack','trmaster'].forEach(k=>{ const P=X.P[k]; if(!P||!P.run) return; const f=P.run; P.run=function(){ const r=f.apply(this,arguments); const g=k==='committee'?h=>mk(h).replace(/ pl98/g,' pl98 one98') /* a committee chart is never cut in two */:mk; return r&&r.then?r.then(g):typeof r==='string'?g(r):r; }; });
+  ['trMaster','sdaList'].forEach(k=>{ const f=X[k]; if(f) X[k]=function(){ const r=f.apply(this,arguments); return arguments[0]?mk(r):r; }; });
+  if(X.trsDoc){ const f=X.trsDoc; X.trsDoc=function(){ return mk(f.apply(this,arguments)); }; }
+  const tp=triggerPrint; triggerPrint=function(h){ return tp.call(this,typeof h==='string'&&h.includes('class="p-section"')?mk(h):h); }; window.triggerPrint=triggerPrint; }
+})();
+
+/* phone: the top bar is two tidy lines in all three systems (was only in Field Trip) */
+{ const st=document.createElement('style'); st.textContent=`@media(max-width:700px){#xmast{display:flex;flex-wrap:wrap;gap:8px!important;padding:8px 10px!important}#xmast .xlogo{font-size:15px!important;margin:0!important;white-space:nowrap}#xmast .xnav{flex:1 1 55%;display:flex!important;justify-content:flex-end;gap:2px!important;margin:0!important;flex-wrap:nowrap}#xmast .xnav button{white-space:nowrap;padding:8px 9px!important;font-size:12.5px!important;letter-spacing:0!important}
+#xmast .xevt{flex:1 1 100px;min-width:0;margin:0!important}#xmast .xwho{display:none!important}#xmast .xlang,#xmast .xcfg{flex:none;margin:0!important}#xmast .xcfg{padding:8px 9px!important;font-size:12px!important;white-space:nowrap}#xmast .xlang button{padding:7px 8px!important}
+#evt-settings-list>div{flex-wrap:wrap}#evt-settings-list>div>div:first-child{flex:1 1 70%!important}.c12-cmbar>button,.sd-hdr>button{padding-left:9px!important;padding-right:9px!important}}`; document.head.appendChild(st); }
+
+/* the page heading is fully in Chinese when 中文 is on ("… days to go" stayed English on Students, Attendance, Calendar and ⚙) */
+{ const fix=()=>{ if(X.lang!=='zh'&&!(X.T('a','b')==='b')) return; document.querySelectorAll('.x78-head .xm,.ft-ph .xm,#c7-set .xm').forEach(e=>{ const t=e.textContent; const n=t.replace(/ · (\d+) days to go/,' · 还有 $1 天').replace(/ · (\d+) days ago/,' · $1 天前').replace(/ · today/,' · 就是今天').replace(/ · no date/,' · 还没定日期'); if(n!==t) e.textContent=n; }); };
+ let q=0; new MutationObserver(()=>{ if(q) return; q=1; requestAnimationFrame(()=>{ q=0; fix(); }); }).observe(document.body,{childList:true,subtree:true}); }
+</script>
+<script>
+/* ══ Field Trip v25 · the same settings as Sports Day and Concert (ANG 31-12-2026) ══ */
+/* a new trip: BB and ATC are not ticked at first */
+{ const f=X.clsPick; X.clsPick=function(){ if(X.clsSaved()) return f.apply(this,arguments); const o=X.clsOn; X.clsOn=(c,d)=>o(c,d)&&!/(^|[^A-Z])BB([^A-Z]|$)/.test(String(c||'').toUpperCase()); try{ return f.apply(this,arguments); } finally{ X.clsOn=o; } }; }
+</script>
+<script>try{ if(X.live) X.refresh(); }catch(e){ console.error(e); }</script>
 </body>
 </html>
