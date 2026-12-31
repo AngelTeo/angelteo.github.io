@@ -2072,7 +2072,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 15;   // v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 16;   // v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -2929,11 +2929,11 @@ async function ttEdit(label, fn, opt) { const allow = opt && opt.allowReason; le
     if (nc.length && allow) { nc.forEach(c => { (db.conflictAccept = db.conflictAccept || []).push({ sig: c.sig, reason: allow, by: S.meta.user, at: nowIso(), label: c.day + ' ' + c.time + ' ' + c.tid + ': ' + c.a.label + ' / ' + c.b.label }); log(db, 'clash allowed', c.sig, allow); }); }
     else if (nc.length) { clashes = nc; const c = nc[0]; return { ok: false, error: c.tid + ' is already at ' + (c.a.label) + ' / ' + c.b.label + ' (' + c.day + ' ' + c.time + '). Change the other box first.' + (nc.length > 1 ? ' (+' + (nc.length - 1) + ' more)' : '') }; }
     log(db, 'timetable draft', 'TT', label); return { ok: true }; }, { undo: true });
-  if (r.ok) { closeDrawer(); toast(allow ? '✓ Saved — overlap allowed, not published yet' : '✓ Saved — not published yet'); }
-  else if (clashes && canEdit()) { askAllowClash(label, fn, clashes); }
+  if (r.ok) { closeDrawer(); toast(allow ? '✓ Saved — overlap allowed, not published yet' : '✓ Saved — not published yet'); if (opt && opt.then) opt.then(); }
+  else if (clashes && canEdit()) { r.asked = true; askAllowClash(label, fn, clashes, opt); }
   else if (r.error) toast('✕ ' + r.error, true);
   render(); return r; }
-function askAllowClash(label, fn, clashes) {
+function askAllowClash(label, fn, clashes, opt) {
   $('m-title').textContent = 'Same teacher in two places at once';
   $('m-body').innerHTML = '<div class="alert alert-warn"><span class="grow">This change puts a teacher in two places at the same time:</span></div>' +
     clashes.map(c => `<div class="row"><span class="what"><b>${esc(c.day)} ${esc(c.time)}</b> · ${esc(c.tid)} — ${esc(c.a.label)} and ${esc(c.b.label)}</span></div>`).join('') +
@@ -2941,7 +2941,7 @@ function askAllowClash(label, fn, clashes) {
     '<div class="tip">Otherwise press Cancel and change the other box first.</div>';
   $('m-foot').innerHTML = '<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-pri" id="ac-go">Allow and save</button>';
   openModal();
-  $('ac-go').onclick = async () => { const why = ($('ac-why').value || '').trim(); if (!why) { $('ac-err').textContent = 'Write a reason first'; return; } closeModal(); await ttEdit(label, fn, { allowReason: why }); };
+  $('ac-go').onclick = async () => { const why = ($('ac-why').value || '').trim(); if (!why) { $('ac-err').textContent = 'Write a reason first'; return; } closeModal(); await ttEdit(label, fn, Object.assign({}, opt || {}, { allowReason: why })); };
   $('ac-why').oninput = () => { $('ac-err').textContent = ''; };
 }
 function busyTag(view, tid, day, slotKey, selfKey) {
@@ -3196,9 +3196,10 @@ async function addCombined() {
   const classes = ttView()[dp.toLowerCase() + 'Classes'] || [];
   if (!classes.includes(c.cls1) || !classes.includes(c.cls2) || c.cls1 === c.cls2) { $('cb-err').textContent = 'Both classes must be different ' + dp + ' classes: ' + classes.join(', '); return; }
   if (c.teacher && !(S.db.teachers || []).some(t => t.id === c.teacher)) { $('cb-err').textContent = 'Unknown teacher code'; return; }
-  await ttEdit('Combined class added', d => { d.combined = (d.combined || []).concat([c]); }); openCombined();
+  // v16: reopen the list only after a save — if an overlap question pops up, leave it on screen
+  await ttEdit('Combined class added', d => { d.combined = (d.combined || []).concat([c]); }, { then: openCombined });
 }
-async function removeCombined(id) { await ttEdit('Combined class removed', d => { d.combined = (d.combined || []).filter(x => x.id !== id); }); openCombined(); }
+async function removeCombined(id) { const r = await ttEdit('Combined class removed', d => { d.combined = (d.combined || []).filter(x => x.id !== id); }, { then: openCombined }); if (!r.ok && !r.asked) openCombined(); }
 /* one-date-only change */
 function openDayChange(dp, cls, day, sess) {
   const slotKey = DEPT_SLOT[dp][sess === 's1' ? 0 : 1];
