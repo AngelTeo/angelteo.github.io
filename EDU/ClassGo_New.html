@@ -2072,7 +2072,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 14;   // v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 15;   // v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -3010,10 +3010,25 @@ function openClassSetup(dp, cls) {
   if (dp === 'ATC') h += `<div class="row"><span class="who">H/W</span><input type="text" id="cs-hw" value="${esc(a['ATC.HW'] || '')}" style="width:150px"></div><div class="tip">Daily S2 subject: tap the box in the grid.</div>`;
   if (dp !== 'ATC') h += `<div class="row"><span class="who">Fri S1</span><input type="text" id="cs-f1" value="${esc(a[dp + '.FRI1'] || '')}" style="width:150px"></div><div class="row"><span class="who">Fri S2</span><input type="text" id="cs-f2" value="${esc(a[dp + '.FRI2'] || '')}" style="width:150px"></div>`;
   h += `<div class="form-row" style="margin-top:12px"><label class="form-label">Note — why a subject is fixed on a day (optional)</label><textarea id="cs-note" rows="2" maxlength="300" style="width:100%" placeholder="e.g. ART on Friday: the art room is only free that day">${esc(((tt.classNotes || {})[dp + '|' + cls]) || '')}</textarea></div>`;
-  h += `<div class="err" id="cs-err"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="saveClassSetup('${dp}','${esc(cls)}')">Save to draft</button></div>`;
+  h += `<div class="err" id="cs-err"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">${canEdit() ? `<button class="btn" style="margin-right:auto;color:var(--danger);border-color:var(--danger)" onclick="removeClassFromTT('${dp}','${esc(cls)}')">Remove class</button>` : ''}<button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="saveClassSetup('${dp}','${esc(cls)}')">Save to draft</button></div>`;
   $('d-body').innerHTML = h; openDrawer();
 }
-function addSubjectRow(dp) { let v = $('cs-new').value.trim().toUpperCase(); if (!v) return; if (!v.includes('.')) v = dp + '.' + v; const div = document.createElement('div'); div.className = 'row'; div.innerHTML = `<span class="what"><b>${esc(subjName(v))}</b></span><input type="text" data-subj="${esc(v)}" style="width:150px" placeholder="teacher code">`; $('cs-subj').appendChild(div); $('cs-new').value = ''; }
+// v15 (31-12-2026): take a class off the timetable (e.g. a class closed in MasterHub). Goes into the draft like every other change; publish makes it real.
+function removeClassFromTT(dp, cls) {
+  if (!confirm('Remove ' + dp + ' ' + cls + ' from the timetable?\nIts subjects, teachers, rotation and combined classes go too. Nothing changes for other classes until you publish.')) return;
+  ttEdit(dp + ' ' + cls + ' removed', d => {
+    const L = dp.toLowerCase() + 'Classes'; if (!(d[L] || []).includes(cls)) return { ok: false, error: cls + ' is not on the ' + dp + ' timetable' };
+    d[L] = d[L].filter(x => x !== cls);
+    const per = dp === 'SRK' ? ['assign', 'rotation', 'srkOverride', 'srkFriNames'] : dp === 'GAK' ? ['gakAssign', 'gakRotation', 'gakJRBBSched', 'gakOverride', 'gakFriNames'] : ['atcAssign', 'atcManualTT'];
+    per.forEach(k => { if (d[k] && k in d) delete d[k][cls]; });
+    if (dp === 'SRK' && d.srkDictation) Object.keys(d.srkDictation).forEach(k => { if (k.split('__')[1] === cls) delete d.srkDictation[k]; });
+    if (d.classNotes) delete d.classNotes[dp + '|' + cls];
+    d.combined = (d.combined || []).filter(x => !(x.dept === dp && (x.cls1 === cls || x.cls2 === cls)));
+  });
+}
+function addSubjectRow(dp) { let v = $('cs-new').value.trim().toUpperCase(); if (!v) return; if (!v.includes('.')) v = dp + '.' + v; const div = document.createElement('div'); div.className = 'row'; div.innerHTML = `<span class="what"><b>${esc(subjName(v))}</b></span><input type="text" data-subj="${esc(v)}" style="width:150px" placeholder="teacher code">`; $('cs-subj').appendChild(div); $('cs-new').value = '';
+  // v15: the new subject can be picked for a day / rotation straight away, before saving
+  document.querySelectorAll('#d-body select[id^="cs-js-"], #d-body select[id^="cs-mw"], #d-body select[id^="cs-tt"]').forEach(s => { if (![...s.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = subjName(v); s.appendChild(o); } }); }
 function saveClassSetup(dp, cls) {
   const known = new Set((S.db.teachers || []).map(t => t.id));
   const vals = [...document.querySelectorAll('#cs-subj input[data-subj]')].map(i => [i.dataset.subj, i.value.trim().toUpperCase()]);
@@ -3025,7 +3040,8 @@ function saveClassSetup(dp, cls) {
   const jrs = $('cs-js-MON') ? Object.fromEntries(['MON', 'TUE', 'WED', 'THU'].map(x => [x, { subj: $('cs-js-' + x).value, sleep: $('cs-sl-' + x).value }])) : null;
   ttEdit(dp + ' ' + cls + ' setup', d => {
     const A = dp === 'SRK' ? 'assign' : dp === 'GAK' ? 'gakAssign' : 'atcAssign'; d[A] = d[A] || {}; const a = d[A][cls] = d[A][cls] || {};
-    vals.concat(extra).forEach(([k, v]) => { if (v) a[k] = v; else delete a[k]; });
+    // v15: a subject row stays even before its teacher is known (blank = no teacher yet); only the extra boxes (H/W, Fri, Sleep) are removed when blank
+    vals.forEach(([k, v]) => { a[k] = v; }); extra.forEach(([k, v]) => { if (v) a[k] = v; else delete a[k]; });
     if (rot) { const R = dp === 'SRK' ? 'rotation' : 'gakRotation'; d[R] = d[R] || {}; if (rot.mw.some(Boolean) || rot.tt.some(Boolean)) d[R][cls] = rot; else delete d[R][cls]; }
     if (jrs) { d.gakJRBBSched = d.gakJRBBSched || {}; d.gakJRBBSched[cls] = jrs; }
     if (note != null) { d.classNotes = d.classNotes || {}; if (note) d.classNotes[dp + '|' + cls] = note; else delete d.classNotes[dp + '|' + cls]; }
