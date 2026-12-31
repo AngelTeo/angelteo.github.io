@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Event System — Field Trip v25</title>
+<title>Event System — Field Trip v26</title>
 <meta property="og:title" content="Event System — Field Trip">
 <meta property="og:description" content="Academee · Event System · Login">
 <meta property="og:site_name" content="Academee">
@@ -1535,7 +1535,7 @@ const DESTINATIONS=[
   {id:'uk',      name:'UK Farm',       ageBand:'6',   dayLength:'full'},
 ];
 const STORAGE_KEY='academee_ft_v1';
-const APP_VERSION='v25';
+const APP_VERSION='v26';
 
 function getCatForTask(task){
   if(task._catOverride)return task._catOverride;
@@ -2914,6 +2914,7 @@ async function loadStudents(){
       __all88(()=>sb.from('hub_student_memberships').select('student_id,dept,class_code,num,start_date,end_date'),['student_id','dept','class_code','start_date','end_date','num'])
     ]);
     if(e1||e2){console.error('loadStudents error:',e1,e2);return;}
+    if(loadStudents.v24) return loadStudents(); /* v26: the newer reader (names.js) is in place: do not put the old short list over it */
     // Only active students
     const activeStudents=(stuData||[]).filter(s=>(s.status||'').toLowerCase()==='active');
     // Only active memberships in SRK/ATC (exclude GAK, SRT)
@@ -5701,7 +5702,7 @@ X.after();
    ON → Attendance = the Field Trip v27 Event Day (from EventTracker v34), with Parent Game replaced by Parent & Child game (ANG 09-12-2026).
    Teams become concert items (节目); T-shirt becomes costume. ══════ */
 (function(){
-X.cfg.name='Field Trip'; X.cfg.ver='v25'; X.cfg.shirts=true; document.title='Event System — Field Trip v25';
+X.cfg.name='Field Trip'; X.cfg.ver='v26'; X.cfg.shirts=true; document.title='Event System — Field Trip v26';
 { const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; }
 
 /* ── Field Trip "teams" become concert "items" (节目): free names, colour from the name, no fixed 4 colours ── */
@@ -15049,7 +15050,7 @@ if(typeof triggerPrint==='function'){ const tp=triggerPrint; triggerPrint=functi
 { const ts=toast; toast=function(m){ let v=String(m==null?'':m); X.SD_WORDS.forEach(([a,b])=>{ v=v.replace(a,b); }); return ts.call(this,v); }; }
 { const d=X.dlg; if(d) X.dlg=function(html){ let v=String(html||''); /* text only, attributes are left alone */ v=v.replace(/>([^<]*)</g,(m,t)=>{ let u=t; X.SD_WORDS.forEach(([a,b])=>{ u=u.replace(a,b); }); return '>'+u+'<'; }); arguments[0]=v; return d.apply(this,arguments); }; }
 { const st=document.createElement('style'); st.textContent='#c6-grad,.c6-gcnote,.c9-gone,.c9-crslot,.c3-slt{display:none!important}'; document.head.appendChild(st); }
-X.cfg.ver='v25'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
+X.cfg.ver='v26'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=X.esc(X.cfg.name)+'<span class="xver">'+X.esc(X.cfg.ver)+'</span>'; document.title='Event System — '+X.cfg.name+' '+X.cfg.ver; }catch(err){}
 try{ if(X.top==='on'&&(X.sub==='tslots'||X.sub==='arrange')) X.go('on','roll'); else X.refresh(); }catch(err){}
 })();
 </script>
@@ -15303,7 +15304,7 @@ X.ftFix=function(){ const R=['page-participants','x-sub'].map(i=>document.getEle
 { const f=renderParticipants; renderParticipants=async function(){ const r=await f.apply(this,arguments); try{ X.ftFix(); }catch(e){} return r; }; window.renderParticipants=renderParticipants; }
 { const f=X.printFix; if(f) X.printFix=function(h){ return X.ftW(f.apply(this,arguments)); }; }
 
-X.cfg.ver='v25'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=E(X.cfg.name)+'<span class="xver">v25</span>'; document.title='Event System — Field Trip v25'; }catch(e){}
+X.cfg.ver='v26'; try{ const lg=document.getElementById('x-logo'); if(lg) lg.innerHTML=E(X.cfg.name)+'<span class="xver">v26</span>'; document.title='Event System — Field Trip v26'; }catch(e){}
 try{ X.syncPrints&&X.syncPrints(); if(X.top==='pre'&&!X.SUBS.pre.some(s=>s[0]===X.sub)) X.go('pre','today'); else X.refresh(); }catch(e){ console.error('ft4',e); }
 })();
 /* ANG 30-12-2026 16:23 · Late follow-up WhatsApp: the school (SRK), not the event name */
@@ -16241,7 +16242,7 @@ loadStudents=function(){ if(_studentsCache.length){ fill(); return Promise.resol
         base.push({id:s.id,last,name:s.name,nameCn:s.name_cn??'',memberships:k.map(m=>({dept:m.dept,classCode:m.class_code,num:m.num??0}))}); });
       key=''; fill(); console.log('Students loaded:',_studentsCache.length);
     }catch(err){ console.error('loadStudents:',err); X._stuErr=true; } finally{ busy=null; X.stuBar(); } })(); return busy; };
-window.loadStudents=loadStudents;
+loadStudents.v24=true; window.loadStudents=loadStudents;
 { const f=X.stu; X.stu=function(){ fill(); return f.apply(this,arguments); }; }
 { const f=X.pts; X.pts=function(){ fill(); return f.apply(this,arguments); }; }
 /* the automatic adding stays as it was: a class that ends today or has ended adds nobody */
