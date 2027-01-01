@@ -2075,7 +2075,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 17;   // v17 (31-12-2026): allow on-purpose duty/lunch clashes; allow a split class in two rooms. v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 18;   // v18 (01-01-2027): timetable card per teacher (picture, share to WhatsApp like SprayGo). v17 (31-12-2026): allow on-purpose duty/lunch clashes; allow a split class in two rooms. v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -3235,8 +3235,74 @@ function renderByTeacher(view, g) {
   days.forEach(w => CG.planItems(view, w, null).forEach(it => { const p = CG.parseAssign(it.token); [p.t1, p.t2].filter(Boolean).forEach(tid => { ((plan[tid] = plan[tid] || {})[w] = plan[tid][w] || []).push(it); }); }));
   g.innerHTML = '<thead><tr><th>Teacher</th><th>Lessons</th>' + days.map(d => `<th>${d}</th>`).join('') + '</tr></thead><tbody>' + (S.db.teachers || []).filter(t => t.status === 'active').sort((a, b) => a.id.localeCompare(b.id)).map(t => {
     const p = plan[t.id] || {}; const n = days.reduce((s, d) => s + (p[d] || []).filter(i => i.kind === 'class').length, 0);
-    return `<tr><td class="lbl" onclick="openImpact('${esc(t.id)}')">${esc(t.id)} ⚙<div class="cell-s">${esc(t.name)}</div></td><td class="ro">${n > MAX_CLASSES ? `<span class="chip chip-warn">${n} &gt; ${MAX_CLASSES}</span>` : n}</td>${days.map(d => `<td class="ro" style="vertical-align:top">${(p[d] || []).sort((a, b) => a.start - b.start).map(it => { const w = CG.atWork(t, d, it.start, it.end, it.section);
+    return `<tr><td class="lbl" onclick="openImpact('${esc(t.id)}')">${esc(t.id)} ⚙<div class="cell-s">${esc(t.name)}</div>${S.db.ttDraft ? '' : `<button class="btn btn-sm" style="margin-top:4px" onclick="event.stopPropagation();showTeacherCard('${esc(t.id)}')">📇 Card</button>`}</td><td class="ro">${n > MAX_CLASSES ? `<span class="chip chip-warn">${n} &gt; ${MAX_CLASSES}</span>` : n}</td>${days.map(d => `<td class="ro" style="vertical-align:top">${(p[d] || []).sort((a, b) => a.start - b.start).map(it => { const w = CG.atWork(t, d, it.start, it.end, it.section);
       return `<div style="font-size:11px;${w.ok ? '' : 'color:var(--danger)'}" title="${w.ok ? '' : esc(w.reason)}">${CG.fmt(it.start)} ${it.kind === 'class' ? esc(it.dept + ' ' + it.place) : it.kind === 'duty' ? '🚪 ' + esc(it.place) : it.kind === 'lunch' ? '🍽 ' + esc(it.place) : '🍜'}${w.ok ? '' : ' ⚠'}</div>`; }).join('') || '<span class="cell-s">—</span>'}</td>`).join('')}</tr>`; }).join('') + '</tbody>';
+}
+/* v18 (Owner 01-01-2027): one timetable card per teacher, drawn as a picture and sent like SprayGo's spray card
+   (phone: share sheet → WhatsApp; computer: saves the PNG). Always the PUBLISHED timetable + current duty roster. */
+function teacherWeek(tid) {
+  const pub = Object.assign({}, S.db, { tt: S.db.tt }); const out = {};
+  CG.ALL_DAYS.forEach(w => { out[w] = CG.planItems(pub, w, null).filter(it => { const p = CG.parseAssign(it.token); return p.t1 === tid || p.t2 === tid; }).sort((a, b) => a.start - b.start || a.end - b.end); });
+  // back-to-back noon / own-lunch / duty slots that say the same thing become one line (12:15–1:00 instead of three 15-min rows)
+  Object.keys(out).forEach(w => { const m = []; out[w].forEach(it => { const last = m[m.length - 1];
+    if (last && it.kind !== 'class' && last.kind === it.kind && last.end === it.start && JSON.stringify(cardLine(last)) === JSON.stringify(cardLine(it))) m[m.length - 1] = Object.assign({}, last, { end: it.end });
+    else m.push(it); }); out[w] = m; });
+  return out;
+}
+function cardLine(it) {
+  if (it.kind === 'class') return { what: it.dept + ' ' + (it.classes && it.classes.length > 1 ? it.classes.join(' + ') : it.place), sub: subjName(it.subj) || '' };
+  if (it.kind === 'duty') return { what: 'Duty · 值班', sub: it.place };
+  if (it.kind === 'lunch') return { what: (it.subj || 'Lunch') + ' · ' + it.place, sub: 'Noon duty · 午间' };
+  return { what: 'Own lunch · 自己吃饭', sub: '' };
+}
+const CARD_DAYS = { MON: 'MON 星期一', TUE: 'TUE 星期二', WED: 'WED 星期三', THU: 'THU 星期四', FRI: 'FRI 星期五', SAT: 'SAT 星期六' };
+function drawTeacherCard(tid) {
+  const t = (S.db.teachers || []).find(x => x.id === tid) || { id: tid, name: '' }; const wk = teacherWeek(tid);
+  const days = CG.ALL_DAYS.filter(w => w !== 'SAT' || wk.SAT.length);
+  const FF = "'Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei','PingFang SC',system-ui,sans-serif"; const F = (w, s) => `${w} ${s}px ${FF}`;
+  const W = 1080, PAD = 36, ROW = 64, DAYH = 58, HEAD = 190, FOOT = 110;
+  const H = HEAD + 24 + days.reduce((s, w) => s + DAYH + Math.max(1, wk[w].length) * ROW + 14, 0) + FOOT;
+  const K = 1.5; const cv = document.createElement('canvas'); cv.width = W * K; cv.height = H * K; const g = cv.getContext('2d'); g.scale(K, K);
+  const css = getComputedStyle(document.documentElement); const LAYER = (css.getPropertyValue('--layer') || '#236FAD').trim();
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = LAYER; rr(PAD, PAD, W - 2 * PAD, HEAD - PAD, 22); g.fill();
+  g.fillStyle = '#fff'; g.font = F(900, 92); g.textBaseline = 'alphabetic'; g.fillText(t.id, PAD + 30, PAD + 112); const iw = g.measureText(t.id).width;
+  g.font = F(800, 38); g.fillText('Timetable · 时间表', PAD + 60 + iw, PAD + 70);
+  g.font = F(400, 24); g.fillText((t.name ? t.name + ' · ' : '') + 'made ' + fmtDate(today()), PAD + 60 + iw, PAD + 112);
+  let y = HEAD + 24; const DC = { SRK: '#C45C5C', GAK: '#E8A04E', ATC: '#7AB05A', SRT: '#8B6CAE' };
+  days.forEach(w => {
+    g.fillStyle = '#f1f5f9'; rr(PAD, y, W - 2 * PAD, DAYH - 8, 12); g.fill(); g.fillStyle = '#1f2937'; g.font = F(800, 28); g.fillText(CARD_DAYS[w], PAD + 20, y + 36);
+    const n = wk[w].filter(i => i.kind === 'class').length; g.font = F(400, 22); g.fillStyle = '#6b7280'; g.textAlign = 'right'; g.fillText(n ? n + ' lesson' + (n > 1 ? 's' : '') : '', W - PAD - 20, y + 36); g.textAlign = 'left';
+    y += DAYH;
+    if (!wk[w].length) { g.fillStyle = '#9ca3af'; g.font = F(400, 26); g.fillText('—', PAD + 24, y + 40); y += ROW; }
+    wk[w].forEach(it => { const L = cardLine(it);
+      g.fillStyle = it.kind === 'class' ? (DC[it.dept] || LAYER) : '#cbd5e1'; g.fillRect(PAD + 8, y + 10, 8, ROW - 20);
+      g.fillStyle = '#111827'; g.font = F(700, 28); g.fillText(CG.fmtRange(it.start, it.end), PAD + 30, y + 42);
+      g.font = F(800, 30); g.fillText(L.what, PAD + 330, y + 42); const ww = g.measureText(L.what).width;
+      if (L.sub) { g.font = F(400, 26); g.fillStyle = '#4b5563'; g.fillText(L.sub, PAD + 330 + ww + 18, y + 42); }
+      g.fillStyle = '#e5e7eb'; g.fillRect(PAD + 24, y + ROW - 2, W - 2 * PAD - 24, 2); y += ROW; });
+    y += 14;
+  });
+  g.fillStyle = '#374151'; g.font = F(400, 22); y += 20;
+  ['If anything is wrong or changes, tell the office. 有不对或更改，请告诉办公室。', 'Cover and one-day changes are sent separately. 代课和临时更改会另外通知。'].forEach(s => { g.fillText(s, PAD, y + 24); y += 34; });
+  return cv;
+}
+const TCARD = { tid: null, cv: null };
+function showTeacherCard(tid) {
+  if (S.db.ttDraft) { toast('Publish or discard the draft first — the card shows the published timetable', true); return; }
+  const cv = drawTeacherCard(tid); TCARD.tid = tid; TCARD.cv = cv;
+  const list = (S.db.teachers || []).filter(t => t.status === 'active').map(t => t.id).sort((a, b) => a.localeCompare(b)); const i = list.indexOf(tid);
+  $('m-title').textContent = tid + ' · timetable card';
+  $('m-body').innerHTML = `<img src="${cv.toDataURL('image/png')}" alt="${esc(tid)} timetable" style="width:100%;border:1px solid var(--bdr);border-radius:12px"><div class="tip" style="margin-top:8px">Phone: choose WhatsApp, then ${esc(tid)}. Computer: the picture is saved — attach it in WhatsApp.</div>`;
+  $('m-foot').innerHTML = `<button class="btn" onclick="closeModal()">Close</button>${i > 0 ? `<button class="btn" onclick="showTeacherCard('${esc(list[i - 1])}')">‹ ${esc(list[i - 1])}</button>` : ''}${i >= 0 && i < list.length - 1 ? `<button class="btn" onclick="showTeacherCard('${esc(list[i + 1])}')">${esc(list[i + 1])} ›</button>` : ''}<button class="btn btn-pri" onclick="shareTeacherCard()">Save / send WhatsApp</button>`;
+  openModal();
+}
+async function shareTeacherCard() {
+  const cv = TCARD.cv; if (!cv) return; const name = 'Timetable_' + TCARD.tid + '_' + today() + '.png';
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); const file = new File([blob], name, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (x) { if (x.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('✓ Picture saved — ' + name);
 }
 function openImpact(tid) {
   $('d-title').textContent = 'If ' + tid + ' is away…';
