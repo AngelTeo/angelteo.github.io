@@ -615,10 +615,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
     });
     if (WK.includes(td)) {
       const set = td === 'FRI' ? 'fri' : 'mtu';
-      const labels = ((duty.lunchLabels || {})[set]) || {};
-      Object.entries(((duty.lunch || {})[set]) || {}).forEach(([k, tok]) => {
+      E.lunchCells(duty, td).forEach(({ k, tok, label, set: cs }) => {
         if (!tok) return; const [cls, s] = k.split('__'); const sl = E.slot('noon_' + String(s).replace('s', ''), td); if (!sl) return;
-        items.push({ id: [D, 'LUNCH', cls, s].join('|'), date: d, kind: 'lunch', dept: 'SRK', place: cls, cls, slot: sl.key, start: sl.start, end: sl.end, token: tok, subj: labels[k] || 'Lunch & Bath', section: 'NOON', rosterKey: k, set });
+        items.push({ id: [D, 'LUNCH', cls, s].join('|'), date: d, kind: 'lunch', dept: 'SRK', place: cls, cls, slot: sl.key, start: sl.start, end: sl.end, token: tok, subj: label || 'Lunch & Bath', section: 'NOON', rosterKey: k, set: cs });
       });
       const seenM = new Set();
       Object.entries(((duty.makan || {})[set]) || {}).forEach(([k, v]) => {
@@ -629,6 +628,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       });
     }
     return items;
+  };
+  // v20 (Owner 01-01-2027): Lunch & H/W can differ per weekday. duty.lunch.mon/.tue/.wed/.thu (and lunchLabels.*) hold
+  // "only this weekday" cells; a key present there (even blank = nobody) replaces the Mon–Thu cell for that day only.
+  E.LUNCH_DAYSETS = { MON: 'mon', TUE: 'tue', WED: 'wed', THU: 'thu' };
+  E.lunchCells = (duty, td) => {
+    const base = td === 'FRI' ? 'fri' : 'mtu'; const L = (duty && duty.lunch) || {}, LB = (duty && duty.lunchLabels) || {};
+    const b = L[base] || {}, bl = LB[base] || {}; const ds = E.LUNCH_DAYSETS[td]; const o = (ds && L[ds]) || {}, ol = (ds && LB[ds]) || {};
+    const keys = [...new Set(Object.keys(b).concat(Object.keys(bl), Object.keys(o), Object.keys(ol)))];
+    return keys.map(k => (k in o || k in ol) ? { k, tok: k in o ? o[k] : (b[k] || ''), label: k in ol ? ol[k] : (bl[k] || ''), set: ds, own: true } : { k, tok: b[k] || '', label: bl[k] || '', set: base, own: false });
   };
   E.workItems = (state, d) => {
     const td = E.ttDay(d); if (!td) return [];
@@ -1129,8 +1137,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
       d[ch.kind] = d[ch.kind] || {}; if (ch.teacher) d[ch.kind][ch.key] = ch.teacher; else delete d[ch.kind][ch.key];
       const key = ch.key.split('__')[1]; days = E.dutyDays(key); cellKey = 'DUTY|' + ch.key;
     } else if (ch.kind === 'lunch') {
-      d.lunch = d.lunch || {}; d.lunch[ch.set] = d.lunch[ch.set] || {}; if (ch.teacher) d.lunch[ch.set][ch.key] = ch.teacher; else delete d.lunch[ch.set][ch.key];
-      days = ch.set === 'fri' ? ['FRI'] : MT; cellKey = 'LUNCH|' + ch.set + '|' + ch.key;
+      const dayOnly = Object.entries(E.LUNCH_DAYSETS).find(([, v]) => v === ch.set);
+      d.lunch = d.lunch || {}; d.lunch[ch.set] = d.lunch[ch.set] || {}; if (ch.teacher) d.lunch[ch.set][ch.key] = ch.teacher; else if (dayOnly) d.lunch[ch.set][ch.key] = ''; else delete d.lunch[ch.set][ch.key];
+      days = ch.set === 'fri' ? ['FRI'] : dayOnly ? [dayOnly[0]] : MT; cellKey = 'LUNCH|' + ch.set + '|' + ch.key;
     } else if (ch.kind === 'makan') {
       d.makan = d.makan || {}; d.makan[ch.set] = d.makan[ch.set] || {}; if (ch.on) d.makan[ch.set][ch.key] = 'LUNCH'; else delete d.makan[ch.set][ch.key];
       days = ch.set === 'fri' ? ['FRI'] : MT; const [ls, tid] = ch.key.split('|'); cellKey = 'MAKAN|' + ch.set + '|' + tid + '|noon_' + E.makanSlot(ls);
@@ -2075,7 +2084,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--layer)}
 </script>
 <script>
 'use strict';
-const APP_VERSION = 19;   // v19 (01-01-2027): teacher card is a week grid (days across, parts of day down). v18: timetable card per teacher (picture, share to WhatsApp like SprayGo). v17 (31-12-2026): allow on-purpose duty/lunch clashes; allow a split class in two rooms. v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
+const APP_VERSION = 20;   // v20 (01-01-2027): Lunch & H/W per weekday (only-this-day cells) + typed activity. v19 (01-01-2027): teacher card is a week grid (days across, parts of day down). v18: timetable card per teacher (picture, share to WhatsApp like SprayGo). v17 (31-12-2026): allow on-purpose duty/lunch clashes; allow a split class in two rooms. v16 (31-12-2026): Combined classes window no longer hides the overlap question (remove/add looked dead). v15 (31-12-2026): class setup keeps subjects with no teacher yet; new subject shows in day pickers; Remove class. v14 (31-12-2026): Classrooms floor plan reads MasterHub rooms in cloud mode. v13 (31-12-2026): allow an on-purpose teacher overlap while editing (askAllowClash). storage keys stay *_v7 on purpose: practice data already entered is kept
 // The practice build (dist/ClassGo_Practice.html) has its own keys and can never open the cloud
 const BUILD = /*@@BUILD@@*/'main';
 const LS_KEY = BUILD === 'practice' ? 'classgo_practice_v7' : 'classgo_rebuild_demo_v7';
@@ -3472,11 +3481,12 @@ function renderDuty() {
   $('duty-alert').innerHTML = dayBanner(date);
   $('duty-tip').style.display = ['wk', 'sat', 'lunch'].includes(w) ? '' : 'none';
   if (w === 'lunch') {
-    const set = td === 'FRI' ? 'fri' : 'mtu'; const lunch = (duty.lunch || {})[set] || {}; const labels = (duty.lunchLabels || {})[set] || {};
-    const classes = [...new Set((S.db.tt.srkClasses || []).concat(Object.keys(lunch).concat(Object.keys(labels)).map(k => k.split('__')[0])))];
-    box.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="tw"><table class="data grid"><thead><tr><th>Class (${set === 'fri' ? 'Fri' : 'Mon–Thu'})</th>${[1, 2, 3, 4, 5].map(n => `<th>Noon ${n}<div style="font-weight:400">${CG.fmtRange(CG.slot('noon_' + n, 'MON').start, CG.slot('noon_' + n, 'MON').end)}</div></th>`).join('')}</tr></thead><tbody>` +
-      classes.map(c => `<tr><td class="lbl ro" style="color:var(--txt)">${esc(c)}</td>${[1, 2, 3, 4, 5].map(n => { const k = c + '__s' + n; const t = lunch[k]; const it = items.find(x => x.id === date + '|LUNCH|' + c + '|s' + n);
-        return `<td onclick="editLunch('${set}','${esc(k)}')"><div class="cell-s">${esc(labels[k] || '')}</div>${t ? (it ? dutyWho(it, date) : `<span class="cell-t">${esc(t)}</span>`) : '—'}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div></div>';
+    const set = td === 'FRI' ? 'fri' : 'mtu'; const cells = {}; CG.lunchCells(duty, td === 'SAT' ? 'MON' : td).forEach(x => { cells[x.k] = x; });
+    const dayName = { MON: 'Mon', TUE: 'Tue', WED: 'Wed', THU: 'Thu', FRI: 'Fri' }[td] || 'Mon';
+    const classes = [...new Set((S.db.tt.srkClasses || []).concat(Object.keys(cells).map(k => k.split('__')[0])))];
+    box.innerHTML = (set === 'mtu' && canEdit() ? `<div class="toolbar" style="margin-bottom:8px"><button class="btn btn-sm" onclick="openLunchSwap('${esc(td === 'SAT' ? 'MON' : td)}')">⇄ Swap two teachers — ${esc(dayName)} only</button><span class="cell-s">Pick a date above to choose the weekday.</span></div>` : '') + `<div class="card" style="padding:0;overflow:hidden"><div class="tw"><table class="data grid"><thead><tr><th>Class · ${esc(dayName)}${set === 'mtu' ? '<div style="font-weight:400">yellow = this weekday only</div>' : ''}</th>${[1, 2, 3, 4, 5].map(n => `<th>Noon ${n}<div style="font-weight:400">${CG.fmtRange(CG.slot('noon_' + n, 'MON').start, CG.slot('noon_' + n, 'MON').end)}</div></th>`).join('')}</tr></thead><tbody>` +
+      classes.map(c => `<tr><td class="lbl ro" style="color:var(--txt)">${esc(c)}</td>${[1, 2, 3, 4, 5].map(n => { const k = c + '__s' + n; const x = cells[k] || {}; const t = x.tok; const it = items.find(y => y.id === date + '|LUNCH|' + c + '|s' + n);
+        return `<td onclick="editLunch('${set}','${esc(k)}','${esc(td)}')"${x.own ? ' style="background:#fff7e6"' : ''}><div class="cell-s">${esc(x.label || '')}${x.own ? ` <span class="chip chip-warn" style="font-size:10px">${esc(dayName)} only</span>` : ''}</div>${t ? (it ? dutyWho(it, date) : `<span class="cell-t">${esc(t)}</span>`) : '—'}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div></div>';
     return;
   }
   if (w === 'makan') {
@@ -3540,23 +3550,59 @@ async function saveDuty(w, key, allow) {
     if (lock) db.duty.locks[key] = true; else delete db.duty.locks[key]; log(db, 'duty', key, (was || '—') + ' → ' + (t || '—') + (lock ? ' 🔒' : '')); return { ok: true }; }, { undo: true });
   if (r.ok) { closeDrawer(); toast('✓ Saved'); render(); } else if (r.error) $('du-err').textContent = r.error;
 }
-function editLunch(set, key) {
-  const cur = ((S.db.duty.lunch || {})[set] || {})[key] || ''; const lab = ((S.db.duty.lunchLabels || {})[set] || {})[key] || '';
-  $('d-title').textContent = key.replace('__s', ' · Noon ') + ' (' + (set === 'fri' ? 'Fri' : 'Mon–Thu') + ')';
-  $('d-body').innerHTML = `<div class="form-row"><label class="form-label">Activity</label><select id="lu-a">${['', ...LUNCH_LABELS[set], ...(lab && !LUNCH_LABELS[set].includes(lab) ? [lab] : [])].map(x => `<option ${lab === x ? 'selected' : ''} value="${esc(x)}">${esc(x || '— none —')}</option>`).join('')}</select></div><div class="form-row"><label class="form-label">Teacher every week</label><select id="lu-t">${teacherOptions(CG.parseAssign(cur).t1)}</select></div><div class="err" id="lu-err"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="saveLunch('${set}','${esc(key)}')">Save</button></div>`;
+// v20: choose "every Mon–Thu" or "only this weekday"; the activity can be typed (e.g. 功课 华文·数学)
+function editLunch(set, key, td) {
+  const ds = set === 'mtu' ? CG.LUNCH_DAYSETS[td] : null; const dn = { MON: 'Mondays', TUE: 'Tuesdays', WED: 'Wednesdays', THU: 'Thursdays' }[td];
+  const cell = CG.lunchCells(S.db.duty || {}, set === 'fri' ? 'FRI' : (td && td !== 'SAT' ? td : 'MON')).find(x => x.k === key) || { tok: '', label: '', own: false };
+  const baseT = ((S.db.duty.lunch || {})[set] || {})[key] || '';
+  $('d-title').textContent = key.replace('__s', ' · Noon ') + ' (' + (set === 'fri' ? 'Fri' : (ds ? td : 'Mon–Thu')) + ')';
+  $('d-body').innerHTML = (ds ? `<div class="form-row"><label class="form-label">Which days</label><select id="lu-scope"><option value="${ds}" ${cell.own ? 'selected' : ''}>Only ${dn} (this weekday)</option><option value="mtu" ${cell.own ? '' : 'selected'}>Every Mon–Thu</option></select>${cell.own ? `<div class="tip" style="margin-top:6px">Every Mon–Thu: ${esc(baseT || '—')} · <button class="link" onclick="clearLunchDay('${ds}','${esc(key)}')">Use the Mon–Thu setting again</button></div>` : ''}</div>` : '') +
+    `<div class="form-row"><label class="form-label">Activity (pick or type, e.g. 功课 华文·数学)</label><input id="lu-a" list="lu-al" value="${esc(cell.label || '')}" placeholder="— none —"><datalist id="lu-al">${LUNCH_LABELS[set].map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>` +
+    `<div class="form-row"><label class="form-label">Teacher</label><select id="lu-t">${teacherOptions(CG.parseAssign(cell.tok || '').t1)}</select></div><div class="err" id="lu-err"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="saveLunch('${set}','${esc(key)}')">Save</button></div>`;
   openDrawer();
 }
-async function saveLunch(set, key, allow) {
-  const t = $('lu-t').value, lab = $('lu-a').value; const cur = CG.parseAssign(((S.db.duty.lunch || {})[set] || {})[key] || '').t1;
+// v20: swap two teachers' noon places for one weekday (e.g. AL ↔ SA on Tuesdays). In each noon slot the two swap places AND activity,
+// so each teacher keeps their own subject. Saved as "only this weekday" cells.
+function openLunchSwap(td) {
+  const ds = CG.LUNCH_DAYSETS[td]; const dn = { MON: 'Mondays', TUE: 'Tuesdays', WED: 'Wednesdays', THU: 'Thursdays' }[td];
+  const who = [...new Set(CG.lunchCells(S.db.duty || {}, td).map(x => CG.parseAssign(x.tok || '').t1).filter(Boolean))].sort();
+  const opt = who.map(t => `<option>${esc(t)}</option>`).join('');
+  $('d-title').textContent = 'Swap two teachers · ' + dn;
+  $('d-body').innerHTML = `<div class="tip">In every noon slot where both have a place, they swap classes and activities. Only ${dn} change; every other day stays.</div><div class="form-grid-2"><div class="form-row"><label class="form-label">Teacher</label><select id="ls-a">${opt}</select></div><div class="form-row"><label class="form-label">and</label><select id="ls-b">${opt}</select></div></div><div class="err" id="ls-err" aria-live="polite"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="closeDrawer()">Cancel</button><button class="btn btn-pri" onclick="doLunchSwap('${td}')">Swap on ${dn}</button></div>`;
+  if (who.length > 1) $('ls-b').selectedIndex = 1; openDrawer();
+}
+async function doLunchSwap(td) {
+  const a = $('ls-a').value, b = $('ls-b').value; if (!a || !b || a === b) { $('ls-err').textContent = 'Pick two different teachers'; return; }
+  const ds = CG.LUNCH_DAYSETS[td];
+  const r = await commit('Lunch swap ' + a + ' ↔ ' + b + ' (' + td + ')', db => {
+    const cells = CG.lunchCells(db.duty || {}, td); const bySlot = {};
+    cells.forEach(x => { const t = CG.parseAssign(x.tok || '').t1; if (t !== a && t !== b) return; const sN = x.k.split('__')[1]; (bySlot[sN] = bySlot[sN] || {})[t] = x; });
+    db.duty.lunch = db.duty.lunch || {}; db.duty.lunchLabels = db.duty.lunchLabels || {}; const L = db.duty.lunch[ds] = db.duty.lunch[ds] || {}, LB = db.duty.lunchLabels[ds] = db.duty.lunchLabels[ds] || {};
+    let n = 0; Object.values(bySlot).forEach(p => { const A = p[a], B = p[b];
+      if (A && B) { L[A.k] = B.tok; LB[A.k] = B.label || ''; L[B.k] = A.tok; LB[B.k] = A.label || ''; n += 2; }
+      else if (A) { L[A.k] = b; LB[A.k] = A.label || ''; n++; } else if (B) { L[B.k] = a; LB[B.k] = B.label || ''; n++; } });
+    if (!n) return { ok: false, error: a + ' and ' + b + ' have no noon places on ' + td };
+    const bad = []; ['lunch'].forEach(() => { const chk = CG.conflictList(db, td).filter(x => x.tid === a || x.tid === b); const acc = CG.acceptedSet(db); chk.forEach(x => { if (!acc.has(x.sig) && (x.a.kind === 'lunch' || x.b.kind === 'lunch')) bad.push(x); }); });
+    log(db, 'lunch swap', a + '↔' + b, td + ' · ' + n + ' place(s)'); return { ok: true, n, bad: bad.length };
+  }, { undo: true });
+  if (r.ok) { closeDrawer(); toast('✓ Swapped ' + a + ' ↔ ' + b + ' on ' + td); render(); } else if (r.error) $('ls-err').textContent = r.error;
+}
+async function clearLunchDay(ds, key) {
+  const r = await commit('Lunch ' + key.replace('__s', ' noon ') + ' back to Mon–Thu', db => { ['lunch', 'lunchLabels'].forEach(f => { if (db.duty[f] && db.duty[f][ds]) { delete db.duty[f][ds][key]; if (!Object.keys(db.duty[f][ds]).length) delete db.duty[f][ds]; } }); log(db, 'lunch', key, ds + ' → Mon–Thu'); return { ok: true }; }, { undo: true });
+  if (r.ok) { closeDrawer(); toast('✓ Back to the Mon–Thu setting'); render(); } else if (r.error) toast('✕ ' + r.error, true);
+}
+async function saveLunch(set0, key, allow) {
+  const set = ($('lu-scope') && $('lu-scope').value) || set0; const dayOnly = set !== 'mtu' && set !== 'fri';
+  const t = $('lu-t').value, lab = ($('lu-a').value || '').trim(); const cur = CG.parseAssign(((S.db.duty.lunch || {})[set] || {})[key] || '').t1;
   let okClash = null, why = '';
-  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: 'lunch', set, key, teacher: t }); if (!v.ok) { if (allow && v.onlyClashes) { why = rosterAllowReason(); if (!why) return; okClash = v.clashes; } else { rosterAllowUI('lu-err', v, `saveLunch('${set}','${esc(key)}',true)`); return; } } }
-  const r = await commit('Lunch ' + key.replace('__s', ' noon '), db => { db.duty.lunch = db.duty.lunch || {}; db.duty.lunch[set] = db.duty.lunch[set] || {};
+  if (t !== cur) { const v = CG.validateRosterChange(S.db, { kind: 'lunch', set, key, teacher: t }); if (!v.ok) { if (allow && v.onlyClashes) { why = rosterAllowReason(); if (!why) return; okClash = v.clashes; } else { rosterAllowUI('lu-err', v, `saveLunch('${set0}','${esc(key)}',true)`); return; } } }
+  const r = await commit('Lunch ' + key.replace('__s', ' noon ') + (dayOnly ? ' (' + set + ' only)' : ''), db => { db.duty.lunch = db.duty.lunch || {}; db.duty.lunch[set] = db.duty.lunch[set] || {};
     if (okClash) pushAccepts(db, okClash, why);
     if (t !== CG.parseAssign(db.duty.lunch[set][key] || '').t1) { const v2 = CG.validateRosterChange(db, { kind: 'lunch', set, key, teacher: t }); if (!v2.ok) return { ok: false, error: v2.errors[0] }; }
-    if (t) db.duty.lunch[set][key] = t; else delete db.duty.lunch[set][key];
-    db.duty.lunchLabels = db.duty.lunchLabels || {}; db.duty.lunchLabels[set] = db.duty.lunchLabels[set] || {}; if (lab) db.duty.lunchLabels[set][key] = lab; else delete db.duty.lunchLabels[set][key];
-    log(db, 'lunch', key, t + ' ' + lab); return { ok: true }; }, { undo: true });
-  if (r.ok) { closeDrawer(); toast('✓ Saved'); render(); } else if (r.error) $('lu-err').textContent = r.error;
+    if (t) db.duty.lunch[set][key] = t; else if (dayOnly) db.duty.lunch[set][key] = ''; else delete db.duty.lunch[set][key];
+    db.duty.lunchLabels = db.duty.lunchLabels || {}; db.duty.lunchLabels[set] = db.duty.lunchLabels[set] || {}; if (lab || dayOnly) db.duty.lunchLabels[set][key] = lab; else delete db.duty.lunchLabels[set][key];
+    log(db, 'lunch', key, (dayOnly ? set + ' only: ' : '') + t + ' ' + lab); return { ok: true }; }, { undo: true });
+  if (r.ok) { closeDrawer(); toast('✓ Saved' + (dayOnly ? ' — this weekday only' : '')); render(); } else if (r.error) $('lu-err').textContent = r.error;
 }
 function editMakan(set, n) {
   const mk = (S.db.duty.makan || {})[set] || {}; const on = new Set(Object.keys(mk).filter(k => mk[k] && CG.makanSlot(k.split('|')[0]) === n).map(k => k.split('|')[1]));
