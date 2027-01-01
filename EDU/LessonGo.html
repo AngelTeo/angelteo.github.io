@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LessonGo v14</title><meta name="theme-color" content="#236FAD"><link rel="manifest" href="LessonGo.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<title>LessonGo v15</title><meta name="theme-color" content="#236FAD"><link rel="manifest" href="LessonGo.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:light;--layer:#236FAD;--ink:#22303a;--mut:#66757f;--paper:#f4f6f7;--line:#dfe5e8;--green:#1c7457;--warn:#96590b;--red:#b3261e;--gold:#8b6a32}
@@ -290,7 +290,7 @@ h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:-.4px}h2{font-size:18
 .exv .pdf summary{min-height:44px;display:flex;align-items:center;color:var(--layer);font-weight:700;cursor:pointer}
 .exv img[src=""]{visibility:hidden}
 </style></head><body>
-<header class="top"><div class="topin"><a class="home" href="../index.html" aria-label="Academee home">←</a><span class="brand">LessonGo</span><span class="ver">v14</span><span class="lang" id="lang"></span><nav class="mode" id="mode" style="display:none"></nav></div><div id="px"></div></header><div id="net"></div>
+<header class="top"><div class="topin"><a class="home" href="../index.html" aria-label="Academee home">←</a><span class="brand">LessonGo</span><span class="ver">v15</span><span class="lang" id="lang"></span><nav class="mode" id="mode" style="display:none"></nav></div><div id="px"></div></header><div id="net"></div>
 <main class="shell" id="app"></main><div id="bot"></div><div id="ov"></div><div id="ts" aria-live="polite"></div>
 <script>
 /* 习题画法 · 习题系统第 1 版 · 给 LessonGo 用。由 build_exview.py 产生，不要手改 */
@@ -488,7 +488,7 @@ return{use(d,o={}){S.lang=o.lang==='en'?'en':'zh';S.t.z=o.big?1.35:1;const N=o.n
 </script>
 <script>
 (()=>{'use strict';
-const APP_VERSION='v14';
+const APP_VERSION='v15';
 const SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0'; // public browser key, same as every other platform page; it opens nothing without a login
 const OS_APP='f5d35f86-aeb6-413f-b749-bc801bf01e1a';
@@ -536,7 +536,7 @@ const DIC={S1:['🏫','School life','学校适应'],S2:['🗣️','Speaking','�
 const AREAS=['S10','S2','S5','S6','S9','S11','S1','S3','S4','S7','S8'];
 const band=cl=>/^(BB|JR)/.test(cl)?'3-4':'5-6';
 // ---------- who and what
-const me=()=>D.me.code, nm=c=>c?(D.names[c]?D.names[c]+' ('+c+')':c):'', nmS=c=>D.names[c]||c||'';
+const me=()=>D.me.code, nm=c=>c||'', nmS=nm;   // the initial from the master list, the same one the person logs in as
 const kn=id=>{const k=D.kids[id];return k?k[0].split(/\s+/).slice(0,3).join(' '):t('Child','孩子')}, k1=id=>{const k=D.kids[id];return k?k[0].split(/\s+/)[0]:t('Child','孩子')}, ava=id=>`<span class="ava" aria-hidden="true">${esc((k1(id)[0]||'?').toUpperCase())}</span>`, kcl=id=>D.kids[id]?D.kids[id][1]:'';
 const sent=c=>D.sent.find(x=>x[0]===c), sl=c=>{const x=sent(c);return x?(L()?x[5]:x[6]||x[5]):''};
 const inDay=d=>D.days.find(x=>x[0]===d), open=d=>{const x=inDay(d);return !!x&&x[1]==='open'}, holN=d=>{const x=inDay(d);return x&&x[2]||''};
@@ -1082,10 +1082,10 @@ async function popen(c){const same=PX&&PS.t===c;PS.t=c;S.view='P_load';S.pe='';d
 function pday(d,c){PS.d=d;PS.c=c;psave();PX.d=d;PX.c=c;PX.out=[];pbuild();Object.assign(S,{ed:null,ord:null,wk:'',mo:''});go('home')}
 V.P_pick=()=>hero(t('Try the teacher’s screens','试老师的画面'),t('Choose one teacher. You see what this teacher sees.','选一位老师，看到的就是这位老师的画面。'))
  +`<div class="note warn">🧪 ${t('Practice only. Nothing is saved in the real records, no phone rings, and nobody is told.','只是练习：不会存进真的纪录，不会响手机，也不会通知任何人。')}</div>`
- +(S.pe?perr()+`<button class="btn b w" data-a="plist">${t('Try again','再试一次')}</button>`:S.ptl?S.ptl.map(x=>`<button class="bigcard" data-a="popen:${esc(x.c)}"><span class="ava" aria-hidden="true">${esc(x.c)}</span><span class="tx"><b>${esc(x.n)} (${esc(x.c)})</b><small>${x.cls.map(esc).join(t(', ','、'))} · ${x.sub.map(subN).map(esc).join(t(', ','、'))}${x.on?'':` · ${t('not opened yet','还没开给这位老师')}`}</small></span><span class="arr">›</span></button>`).join('')||empty(t('No SRK teacher in the timetable.','课表里还没有 SRK 老师。')):`<div class="load">${t('Loading…','读取中…')}</div>`);
+ +(S.pe?perr()+`<button class="btn b w" data-a="plist">${t('Try again','再试一次')}</button>`:S.ptl?S.ptl.map(x=>`<button class="bigcard" data-a="popen:${esc(x.c)}"><span class="ic">👩‍🏫</span><span class="tx"><b>${esc(x.c)}</b><small>${x.cls.map(esc).join(t(', ','、'))} · ${x.sub.map(subN).map(esc).join(t(', ','、'))}${x.on?'':` · ${t('not opened yet','还没开给这位老师')}`}</small></span><span class="arr">›</span></button>`).join('')||empty(t('No SRK teacher in the timetable.','课表里还没有 SRK 老师。')):`<div class="load">${t('Loading…','读取中…')}</div>`);
 const perr=()=>`<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:38px">${S.pe==='slow'?'⏳':'📡'}</div><p><b>${S.pe==='off'?t('The practice is not in the school system yet.','练习还没放进系统。'):S.pe==='slow'?t('The school system is still busy. Please try again in a moment.','学校系统还在忙，等一下再试。'):S.pe==='no'?t('This login cannot do this.','这个登入没有权限。'):t('Cannot reach the school system','连不到学校系统')}</b></p><p class="sub">${t('Nothing has been changed.','没有任何资料被改动。')}</p></div>`;
 V.P_load=()=>S.pe?perr()+`<div class="row"><button class="btn b f" data-a="popen:${esc(PS.t)}">${t('Try again','再试一次')}</button><button class="btn" data-a="ppick">${t('Another teacher','换一位老师')}</button></div>`:`<div class="load">${t('Loading…','读取中…')}</div>`;
-SH.px=()=>{const h=PHD();return `<h2>🧪 ${t('Practice settings','练习设定')}</h2><div class="sub">${esc(nm(PS.t))}</div><div class="lbl">${t('Pretend today is','把今天当作')}</div><div class="pick">${[0,1,2,3,4].map(i=>addD(mon(D.start),i)).map(d=>`<button class="${sheet.d===d?'on':''}" data-a="pd:${d}">${day(d)}</button>`).join('')}</div><div class="lbl">${t('Pretend it is now','把现在当作')}</div><div class="pick">${PT().map(x=>`<button class="${sheet.c===x[0]?'on':''}" data-a="pc:${x[0]}">${p(x[1])} ${x[0].replace(/^0/,'')}</button>`).join('')}</div>${sheet.d!==PS.d||sheet.c!==PS.c?`<button class="btn b w" data-a="pgo">${t('Use this','就用这个')}</button>`:''}`
+SH.px=()=>{const h=PHD();return `<h2>🧪 ${t('Practice settings','练习设定')}</h2><div class="sub">${esc(nm(PS.t))}</div><div class="lbl">${t('Pretend today is','把今天当作')}</div><div class="pick">${[0,1,2,3,4].map(i=>addD(mon(D.start),i)).map(d=>`<button class="${sheet.d===d?'on':''}" data-a="pd:${d}">${day(d)}</button>`).join('')}</div><div class="lbl">${t('Pretend it is now','把现在当作')}</div><div class="pick">${PT().map(x=>`<button class="${sheet.c===x[0]?'on':''}" data-a="pclk:${x[0]}">${p(x[1])} ${x[0].replace(/^0/,'')}</button>`).join('')}</div>${sheet.d!==PS.d||sheet.c!==PS.c?`<button class="btn b w" data-a="pgo">${t('Use this','就用这个')}</button>`:''}`
  +`<div class="lbl" style="margin-top:14px">${t('Pretend the Head does this','假装主管做了这样')}</div><div class="opts">${h.map(x=>opt(x[1],x[2],'',`ph1:${x[0]}|${x[3]||''}`)).join('')}</div>`
  +`<div class="row" style="margin-top:14px"><button class="btn f" data-a="ppick">${t('Another teacher','换一位老师')}</button><button class="btn f" data-a="preset">${sheet.r?t('Tap again to clear','再按一次就清掉'):t('Start over','重新开始')}</button></div>${sheet.r?`<div class="sub" style="text-align:center">${t(`Clears only your practice as ${esc(nmS(PS.t))}. Real records are not touched.`,`只清掉你练习 ${esc(nmS(PS.t))} 的部分，真的纪录不会动。`)}</div>`:''}<button class="btn w" data-a="x">${t('Close','关掉')}</button>`};
 // the strip that never goes away while practising
@@ -1093,7 +1093,7 @@ const pbar=()=>{if(!PX)return '';const c=PT().find(x=>x[0]===PX.c),R=PX.real||{}
  return `<div class="pxb"><div><b>🧪 ${t('Practice. Not saved in the real records','练习中，不会存进真的纪录')}</b><button data-a="pset"><span>${esc(nmS(PS.t))} · ${day(PX.d)} · ${c?p(c[1]):PX.c}</span><u>${t('Change','更改')}</u></button></div></div>`
  +(a?`<button class="pxr" data-a="preal:M_alert|${a.id}">🆘 ${t('REAL urgent call: ','真的紧急，不是练习：')}${p((TYPES[a.ty]||['','',''] ).slice(1))} · ${esc(a.c||'')}</button>`:'')+(k?`<button class="pxr" data-a="preal:tcall|">🙋 ${t('REAL call, not practice: ','真的有人叫你，不是练习：')}${esc(k.pl)}</button>`:'')};
 Object.assign(A,{
-pset(){sheet={t:'px',d:PX.d,c:PX.c};draw()}, pd(d){sheet.d=d;sheet.r=0;draw()}, pc(c){sheet.c=c;sheet.r=0;draw()}, pgo(){pday(sheet.d,sheet.c)},
+pset(){sheet={t:'px',d:PX.d,c:PX.c};draw()}, pd(d){sheet.d=d;sheet.r=0;draw()}, pclk(c){sheet.c=c;sheet.r=0;draw()}, pgo(){pday(sheet.d,sheet.c)},
 ppick(){pout();PS.t='';S.mode='P';S.view='P_pick';sheet=null;draw();scrollTo(0,0);plist()}, plist(){S.pe='';draw();plist()}, popen(c){popen(c)},
 preset(){if(!sheet.r){sheet.r=1;return draw()}delete PS.by[PS.t];PX.ops=[];PX.out=[];psave();pday(D.start,PT()[0][0]);toast(t('Cleared. Start again.','清掉了，从头再练。'))},
 ph1(v){const [a,k]=v.split('|');psend(a,k?{key:k}:{});sheet=null;if(a==='x_call')return go('tcall');if(a==='x_reply')return go('fb');if(a==='x_ack')return go('status',{al:(alA()||{}).id});toast('✓');draw()},
