@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LessonGo v13</title><meta name="theme-color" content="#236FAD"><link rel="manifest" href="LessonGo.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<title>LessonGo v14</title><meta name="theme-color" content="#236FAD"><link rel="manifest" href="LessonGo.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:light;--layer:#236FAD;--ink:#22303a;--mut:#66757f;--paper:#f4f6f7;--line:#dfe5e8;--green:#1c7457;--warn:#96590b;--red:#b3261e;--gold:#8b6a32}
@@ -117,6 +117,11 @@ h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:-.4px}h2{font-size:18
 .xb{min-height:46px;padding:6px 12px;flex:none}.tx .xb,.g .xb{margin-top:8px;width:100%}.xr{background:#e3eefa;border-color:#7fb0da;padding:12px 14px}.xr .ic{font-size:28px}.xr b{font-size:17px}
 .tb3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}.tb3 button{min-height:62px;border:1.5px solid var(--line);background:#fff;border-radius:14px;font-weight:750;font-size:16px;line-height:1.25;padding:4px}.tb3 button i{display:block;font-style:normal;font-size:21px;line-height:1.2}.tb3 button.on{background:var(--layer);border-color:var(--layer);color:#fff}
 .hero h1{overflow-wrap:anywhere}.xc{margin-top:0}
+
+.pxb{background:#ffd34d;color:#3b2a00}.pxb>div{max-width:600px;margin:auto;padding:7px 14px 8px}.pxb b{display:block;font-size:16px;line-height:1.3}
+.pxb button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:5px;background:#fff;border:1.5px solid #c99a00;border-radius:11px;padding:4px 12px;font-weight:700;color:#3b2a00;text-align:left;font-size:15px}.pxb u{white-space:nowrap}
+.pxr{display:block;width:100%;min-height:52px;border:0;background:#b3261e;color:#fff;font-weight:800;font-size:16px;padding:8px 14px;text-align:left}
+.pxon .top{z-index:60}.pxon .sheet{max-height:calc(100dvh - var(--hh,225px) - 12px)}
 
 /* 习题画法的样式，全部在 .exv 底下。由 build_exview.py 产生 */
 .exv .kai{font-family:'LXGW WenKai',KaiTi,'Kaiti SC',STKaiti,serif}
@@ -285,7 +290,7 @@ h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:-.4px}h2{font-size:18
 .exv .pdf summary{min-height:44px;display:flex;align-items:center;color:var(--layer);font-weight:700;cursor:pointer}
 .exv img[src=""]{visibility:hidden}
 </style></head><body>
-<header class="top"><div class="topin"><a class="home" href="../index.html" aria-label="Academee home">←</a><span class="brand">LessonGo</span><span class="ver">v13</span><span class="lang" id="lang"></span><nav class="mode" id="mode" style="display:none"></nav></div></header><div id="net"></div>
+<header class="top"><div class="topin"><a class="home" href="../index.html" aria-label="Academee home">←</a><span class="brand">LessonGo</span><span class="ver">v14</span><span class="lang" id="lang"></span><nav class="mode" id="mode" style="display:none"></nav></div><div id="px"></div></header><div id="net"></div>
 <main class="shell" id="app"></main><div id="bot"></div><div id="ov"></div><div id="ts" aria-live="polite"></div>
 <script>
 /* 习题画法 · 习题系统第 1 版 · 给 LessonGo 用。由 build_exview.py 产生，不要手改 */
@@ -483,7 +488,7 @@ return{use(d,o={}){S.lang=o.lang==='en'?'en':'zh';S.t.z=o.big?1.35:1;const N=o.n
 </script>
 <script>
 (()=>{'use strict';
-const APP_VERSION='v13';
+const APP_VERSION='v14';
 const SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0'; // public browser key, same as every other platform page; it opens nothing without a login
 const OS_APP='f5d35f86-aeb6-413f-b749-bc801bf01e1a';
@@ -491,12 +496,16 @@ const HOME='../index.html';
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LSG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}, LSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const UI='lessongo_13_ui';
-let S=Object.assign({lang:'en',mode:'',view:'load',from:'home'},LSG(UI,{})); S.view='load';
+// one language choice for the whole platform. Never chosen: what this system had, then another system on this phone, then the phone's own language.
+const LK='academee_lang', LV=v=>v==='zh'||v==='en'?v:'', LR=k=>{try{return LV(localStorage.getItem(k))}catch(e){return ''}};
+const lang0=()=>LR(LK)||(LSG(UI,{}).lang==='zh'?'zh':'')||LR('evtx_lang')||LR('lovego_lang')||LR('ptm_lang')||(/^zh/i.test(navigator.language||'')?'zh':'en');
+let S=Object.assign({mode:'',view:'load',from:'home'},LSG(UI,{}),{lang:lang0()}); S.view='load';
+let PX=null;   // set only while management practises the teacher's screens
 let D=null, UID='', Q=[], F=[], NET='', sheet=null, busy=false, LSBAD=false, sb=null;
 const L=()=>S.lang==='zh'?1:0, t=(e,z)=>L()?z:e, p=a=>a?a[L()]:'';
 const uid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
 // ---------- time (always Malaysia time)
-const TZ='Asia/Kuala_Lumpur', today=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ}), clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const TZ='Asia/Kuala_Lumpur', RT=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ}), today=()=>PX?PX.d:RT(), clock=()=>PX?PX.c:new Date().toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const dd=s=>new Date(s+'T12:00:00'), iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), addD=(s,n)=>{const d=dd(s);d.setDate(d.getDate()+n);return iso(d)}, mon=s=>addD(s,-((dd(s).getDay()+6)%7));
 const MNE=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DN=[['Mon','拜一'],['Tue','拜二'],['Wed','拜三'],['Thu','拜四'],['Fri','拜五'],['Sat','拜六'],['Sun','星期天']];
 const wd=s=>(dd(s).getDay()+6)%7, dm=s=>dd(s).getDate()+'/'+(dd(s).getMonth()+1), day=s=>t(DN[wd(s)][0]+' '+dd(s).getDate()+' '+MNE[dd(s).getMonth()],dm(s)+' '+DN[wd(s)][1]);
@@ -588,17 +597,17 @@ const alA=()=>D.alerts.find(a=>a.st==='active'), alU=()=>D.alerts.find(a=>a.st==
 // ---------- queue: every tap is kept on the phone first, then sent. Same id again = counted once.
 const qk=()=>'lessongo_13_q_'+UID, ck=()=>'lessongo_13_d_'+UID, saveQ=()=>{if(!LSS(qk(),{q:Q,f:F})){LSBAD=true}};
 function redo(){index();Q.forEach(o=>{try{LOCAL[o.a]&&LOCAL[o.a](o.p,o)}catch(e){}});index()}
-function send(a,q){const o={u:uid(),a,p:q,t:Date.now()};if(a==='plan'){const w=Q.some(x=>x.a==='plan'&&x.p.key===q.key);o.p={...q,rev:(D.plans[q.key]||{}).rev||0};o.chain=w}
+function send(a,q){if(PX)return psend(a,q);const o={u:uid(),a,p:q,t:Date.now()};if(a==='plan'){const w=Q.some(x=>x.a==='plan'&&x.p.key===q.key);o.p={...q,rev:(D.plans[q.key]||{}).rev||0};o.chain=w}
  Q.push(o);saveQ();try{LOCAL[a]&&LOCAL[a](o.p,o)}catch(e){console.warn(e)}flush();return o}
 let flushT;
 async function flush(){if(busy||!Q.length||!sb)return;busy=true;let n=0;
- while(Q.length){const o=Q[0];let r;try{r=await sb.rpc('lessongo_do',{p_action:o.a,p:o.p,p_uid:o.u})}catch(e){r={error:{message:String(e&&e.message||e)}}}
+ while(Q.length){const o=Q[0];if(o.p&&o.p.practice){Q.shift();saveQ();continue}let r;try{r=await sb.rpc('lessongo_do',{p_action:o.a,p:o.p,p_uid:o.u})}catch(e){r={error:{message:String(e&&e.message||e)}}}
   if(r.error){const m=r.error.message||'',c=String(r.error.code||''),au=/JWT|jwt|401|permission denied/.test(m+c);
    if(!navigator.onLine||/fetch|network|load failed|timeout|abort|50\d|statement|gateway/i.test(m)||(!c&&!m)||c==='57014'||c==='40P01'||c==='40001'){NET=slow(r,c+' '+m)?'slow':'off';break}
    if(au){NET='auth';break}
    F.push({...o,e:m});Q.shift();saveQ();n++;NET='';continue}
   NET='';Q.shift();n++;const R=r.data||{};
-  if(o.a==='plan'){if(R.conflict){D.conf={k:o.p.key,mine:o.p,srv:R.plan};D.plans[o.p.key]=R.plan;Q=Q.filter(x=>!(x.a==='plan'&&x.p.key===o.p.key));sheet={t:'conf'}}else if(R.plan){const nx=Q.find(x=>x.a==='plan'&&x.p.key===o.p.key);if(nx)nx.p.rev=R.plan.rev;else D.plans[o.p.key]=R.plan}}
+  if(o.a==='plan')real(()=>{if(R.conflict){D.conf={k:o.p.key,mine:o.p,srv:R.plan};D.plans[o.p.key]=R.plan;Q=Q.filter(x=>!(x.a==='plan'&&x.p.key===o.p.key));sheet={t:'conf'}}else if(R.plan){const nx=Q.find(x=>x.a==='plan'&&x.p.key===o.p.key);if(nx)nx.p.rev=R.plan.rev;else D.plans[o.p.key]=R.plan}});
   if(R.full)toast(t('Another teacher just took that one. Please choose again.','刚刚有别的老师选了，请再选一样。'));
   if(R.passed)toast(t('Someone has already handled it.','已经有人处理了。'));
   saveQ()}
@@ -609,10 +618,10 @@ let loadN=0,loadT=0;
 async function reload(first){const n=++loadN;let r;try{r=await sb.rpc('lessongo_load',{})}catch(e){r={error:{message:String(e)}}}
  if(n!==loadN||busy)return;
  if(r.error||!r.data||typeof r.data!=='object'){const e=r.error||{},m=(e.code||'')+' '+(e.message||''),z=slow(r,m);NET=/JWT|jwt|401/.test(m)?'auth':z?'slow':'off';if(z&&!loadT){loadT=1;if(first&&!D)S.view='slow1';setTimeout(()=>reload(first),3000);return draw()}loadT=0;if(first&&!D)S.view=z?'slow':'fail';return draw()}loadT=0;
- NET=Q.length?NET:'';if(r.data.no){D=null;S.view='noacc';S.code=r.data.code;return draw()}
+ NET=Q.length?NET:'';if(r.data.no){pout();D=null;S.view='noacc';S.code=r.data.code;return draw()}
  if(!r.data.lessons||!r.data.days){if(!D)S.view='fail';return draw()}   // half an answer is not an answer: keep what is on screen
- const cf=D&&D.conf;D=r.data;if(cf)D.conf=cf;LSS(ck(),{at:Date.now(),d:D});redo();if(first||['load','fail','slow','slow1'].includes(S.view))land();draw(1);xahead()}
-async function pulse(){if(!D||busy||Q.length||document.hidden)return;try{const r=await sb.rpc('lessongo_pulse',{});if(r.error){NET=slow(r,(r.error.code||'')+' '+r.error.message)?'slow':'off'}else{const o=NET;NET='';const s=JSON.stringify([D.alerts,D.calls]);if(r.data&&r.data.alerts){D.alerts=r.data.alerts;D.calls=r.data.calls}if(JSON.stringify([D.alerts,D.calls])!==s||o)return ring()}}catch(e){NET='off'}draw(1)}
+ real(()=>{const cf=D&&D.conf;D=r.data;if(cf)D.conf=cf;LSS(ck(),{at:Date.now(),d:D});redo()});if(PX){if(!PX.real.me.mgmt)A.mode(hm0());return draw(1)}if(first&&!(S.mode==='P'&&/^P_/.test(S.view))||['load','fail','slow','slow1'].includes(S.view))land();draw(1);xahead()}
+async function pulse(){if(!D||busy||Q.length||document.hidden)return;try{const r=await sb.rpc('lessongo_pulse',{});if(r.error){NET=slow(r,(r.error.code||'')+' '+r.error.message)?'slow':'off'}else{const o=NET;NET='';const ch=real(()=>{const s=JSON.stringify([D.alerts,D.calls]);if(r.data&&r.data.alerts){D.alerts=r.data.alerts;D.calls=r.data.calls}return JSON.stringify([D.alerts,D.calls])!==s});if(PX){if(ch&&/pxr/.test(pbar())&&navigator.vibrate)try{navigator.vibrate([300,150,300])}catch(e){}return draw(1)}if(ch||o)return ring()}}catch(e){NET='off'}draw(1)}
 function ring(){const c=callMe();if(S.mode==='T'&&c&&c.tries.some(x=>x.c===me()&&x.r==='ring')&&S.view!=='tcall'){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}go('tcall');return}draw(1)}
 // what each tap changes on this phone at once (the server does the same)
 const setT=(k,id,v)=>{const r=rep(k);r.ticks={...r.ticks};if(v)r.ticks[id]=v;else delete r.ticks[id]};
@@ -659,8 +668,8 @@ const c14=c=>{const P=P14(c),n=P.no.length,b=P.bad.length,l=P.no[0],ws=[...new S
   if(!z)return `<div class="pd off">${lb}</div>`;if(z.h)return `<div class="pd hol">${lb}<b>${t('Holiday','放假')}</b></div>`;if(!z.ls.length)return `<div class="pd none">${lb}<b>–</b></div>`;const m=z.no.length;
   return `<button class="pd ${!m?'ok':z.near?'bad':'no'} ${d===today()?'now':''}" data-a="day:${d}">${lb}<b>${m?t(m+' left','差 '+m):'✓'}</b></button>`}).join('')}</div>`).join('')
  +(n?`<button class="btn b w" data-a="nextp">${t('Do next: ','做下一堂：')}${day(l.d)} · ${esc(l.cl)} ${subN(l.sub)}</button>`:'')+'</div>'};
-const noNet=()=>F.length?big('⚠️',t(F.length+' not saved',`${F.length} 笔没存进去`),t('Tap to see','按这里看'),'failed','alert'):'';
-const bell=()=>D.device||S.nobell===today()?'':`<div class="card"><b>🔔 ${t('Turn on phone alerts','开手机提醒')}</b><p class="sub">${S.mode==='T'?t('For: your Head needs you, and one reminder before going home.','主管叫你帮忙、放学前提醒一次，手机才会响。'):t('For: urgent calls from teachers. Without this your phone stays quiet.','老师按紧急，你的手机才会响。没开就不会响。')}</p><div class="row"><button class="btn b f" data-a="bell">${t('Turn on','开')}</button><button class="btn" data-a="nobell">${t('Later','等一下')}</button></div></div>`;
+const noNet=()=>F.length&&!PX?big('⚠️',t(F.length+' not saved',`${F.length} 笔没存进去`),t('Tap to see','按这里看'),'failed','alert'):'';
+const bell=()=>D.device||S.nobell===today()?'':`<div class="card"><b>🔔 ${t('Turn on phone alerts','开手机提醒')}</b><p class="sub">${S.mode==='T'?t('For: your Head needs you, and one reminder before going home.','主管叫你帮忙、放学前提醒一次，手机才会响。'):t('For: urgent calls from teachers. Without this your phone stays quiet.','老师按紧急，你的手机才会响。没开就不会响。')}</p><div class="row"><button class="btn b f" data-a="bell">${t('Turn on','开')}</button><button class="btn" data-a="nobell">${t('Later','等一下')}</button></div>${IP?`<button class="btn w" data-a="inst">📲 ${t('Put LessonGo on the home screen','把 LessonGo 放到手机主画面')}</button>`:''}</div>`;
 const tabs=v=>`<div class="hero" style="margin-bottom:9px"><button class="back" data-a="go:home" aria-label="${t('Back','返回')}">←</button><div><h1>${v==='week'?t('My week','这个星期'):t('Calendar','教案日历')}</h1></div><span class="seg"><button class="${v==='week'?'on':''}" data-a="go:week">${t('Week','星期')}</button><button class="${v==='cal'?'on':''}" data-a="go:cal">${t('Month','日历')}</button></span></div>`;
 const cell=(d,q)=>{const s=`srk_s${q+1}`;return all().find(l=>l.d===d&&l.slot===s&&l.actor===me())||all().find(l=>l.d===d&&l.slot===s&&l.owner===me())||(freeK(uk(d,me(),q))||D.support[uk(d,me(),q)]?uk(d,me(),q):null)};
 const rng=()=>[D.days.find(x=>x[0]>=mon(D.start)&&x[0]>=D.lessons.reduce((a,x)=>x[0]<a?x[0]:a,'9').slice(0,10))?.[0]||D.start,D.days[D.days.length-1][0]];
@@ -673,7 +682,7 @@ login(){return `<div class="load"><div><div style="font-size:44px">🔑</div><h1
 noacc(){return `<div class="load"><div><div style="font-size:44px">🔒</div><h1>${t('LessonGo is not open for this login','这个登入没有开 LessonGo')}</h1><p>${t('Please ask your Head.','请问主管。')}</p></div></div>`},
 wait(){return `<div class="load"><div><div style="font-size:44px">🌱</div><h1>${t('Your turn is coming','快轮到你了')}</h1><p>${t('A few teachers are trying LessonGo first. Your Head will tell you when you start.','现在几位老师先试用，轮到你的时候主管会告诉你。')}</p></div></div>`},
 A_home(){const c=callMe();return hero(`${greet()}, ${esc(nmS(me()))}`,'SRK · '+day(today()))+(c?big('🙋',t('A Head needs you','主管要你帮忙'),esc(c.pl)+' · '+esc(c.jb),'go:tcall','call'):(D.me.role==='TEACHER'?empty('📅 '+t('No SRK class in ClassGo has your name yet. Please tell your Head.','ClassGo 课表里还没有你的 SRK 课，请告诉主管。')):empty('👍 '+t('Nothing needs you now. When every teacher is in class, a Head may call you here.','现在没有事。老师都在上课时，主管会在这里叫你。'))))+bell()},
-home(){const T=todayOf(me()),z=lateOf(me()),n=T.filter(l=>inn(l.k)).length,c=callMe(),a=D.alerts.find(x=>x.st==='active'&&x.by===me()),tr=myTurns(),kd=tr.filter(x=>{const q=note(x[1]);return q&&q.st==='active'}).length,ca=mineCarry().length,fb=D.msgs.filter(m=>m.to===me()),nw=fb.filter(m=>m.at>(S.fbseen||'')).length;
+home(){const T=todayOf(me()),z=lateOf(me()),n=T.filter(l=>inn(l.k)).length,c=callMe(),a=D.alerts.find(x=>x.st==='active'&&x.by===me()),tr=myTurns(),kd=tr.filter(x=>{const q=note(x[1]);return q&&q.st==='active'}).length,ca=mineCarry().length,fb=D.msgs.filter(m=>m.to===me()),nw=fb.filter(m=>m.at>((PX?PX.fbs:S.fbseen)||'')).length;
  return hero(`${greet()}${t(', ','，')}${esc(nmS(me()))}`,[wkT(today()),day(today())].filter(Boolean).join(' · '))+noNet()
  +(c&&c.tries.some(x=>x.c===me()&&x.r==='ring')?big('🙋',t('Your Head needs you','主管要你帮忙'),`${esc(c.pl)} · ${esc(c.jb)} · ${c.mn} ${t('min','分钟')}`,'go:tcall','call'):'')
  +(a?big('🆘',p(TYPES[a.ty].slice(1))+(a.s?' · '+esc(k1(a.s)):''),alertLine(a),'go:status','alert'):'')
@@ -775,10 +784,11 @@ status(){const a=D.alerts.find(x=>x.id===S.al)||D.alerts.find(x=>x.st==='active'
  +(un||bad?`<div class="note bad"><b style="font-size:18px">📡 ${t('NOT SENT YET. No connection.','还没送出！手机没有网络。')}</b><br>${t('Call out or phone the Head now. This page keeps trying.','现在就喊人，或直接打电话给主管。这里会一直试着送。')}</div>`
  :a.st!=='active'?`<div class="bigcard done"><span class="ic">✓</span><span class="tx"><b>${a.st==='cancelled'?t('Cancelled','已取消'):t('Closed','已处理')}</b><small>${esc(a.how||'')}</small></span></div>`
  :a.ack?`<div class="bigcard done"><span class="ic">🏃</span><span class="tx"><b>${esc(nmS(a.ack))} ${red?t('is coming','正在过来'):t('will reply today','今天会处理')}</b><small>${t('Stay with the child','请陪着孩子')}</small></span></div>`:`<div class="note bad"><b>${red?t('Stay with the child. Do not message the parents, the Head will.','请陪着孩子。不要自己联络家长，主管会做。'):t('Sent. Carry on with your class.','已送出，继续上课就可以。')}</b></div>`)
- +(un||bad?'':`<div class="card">${ln('✓',t('Sent','送出')+' '+tm(a.at),'')}${ln(a.ack?'✓':'🔔',esc(who(1)),a.ack&&!a.step?t('Answered','已回应'):red?t('Phones ringing now','手机正在响'):t('In their list for today','在他们今天的清单里'))}${!a.ack&&red&&quiet.length?ln('📵',esc(quiet.join(' + ')),t('Phone alerts are off. Call this person directly.','没开手机提醒，请直接打电话。')):''}${a.step>0?ln(a.ack&&a.step===1?'✓':'🔔',esc(who(2)),t('No answer after 3 minutes','3 分钟没人接，自动转')):''}${a.step>1?ln('🔔',esc(who(3)),t('No answer after 5 more minutes','再 5 分钟没人接，自动转')):''}</div>`)
+ +(un||bad?'':`<div class="card">${ln('✓',t('Sent','送出')+' '+tm(a.at),'')}${ln(a.ack?'✓':'🔔',esc(who(1)),a.ack&&!a.step?t('Answered','已回应'):red?PX?t('Would ring at once in real use','真的时候会马上响'):t('Phones ringing now','手机正在响'):t('In their list for today','在他们今天的清单里'))}${!a.ack&&red&&quiet.length?ln('📵',esc(quiet.join(' + ')),t('Phone alerts are off. Call this person directly.','没开手机提醒，请直接打电话。')):''}${a.step>0?ln(a.ack&&a.step===1?'✓':'🔔',esc(who(2)),t('No answer after 3 minutes','3 分钟没人接，自动转')):''}${a.step>1?ln('🔔',esc(who(3)),t('No answer after 5 more minutes','再 5 分钟没人接，自动转')):''}</div>`)
+ +(PX?`<div class="note warn">🧪 ${t('Practice: no phone is ringing. In real use the phones above ring at once.','这是练习，没有手机在响。真的用的时候，上面这几位的手机会马上响。')}</div>`:'')
  +(a.ack||a.st!=='active'?'':`<button class="btn w" data-a="cancel:${a.id}">↩️ ${t('Pressed by mistake, cancel','按错了，取消')}</button><div class="sub" style="text-align:center;margin-top:6px">${t('The Head still sees it was cancelled','主管还是会看到取消')}</div>`)},
 };
-const hm=()=>S.mode==='M'?'M_home':S.mode==='O'?'O_home':S.mode==='A'?'A_home':'home';
+const hm=()=>S.mode==='M'?'M_home':S.mode==='O'?'O_home':S.mode==='A'?'A_home':S.mode==='P'?'P_pick':'home';
 const mineCarry=()=>D.defers.filter(d=>d.teacher===me()&&(d.kind==='post'||d.kind==='post2')&&(d.status==='active'||d.status==='pending'||(d.decision==='spare'&&d.status==='archived'))&&(d.status!=='active'||!d.to_key||!inn(d.to_key)));
 const logs=R=>(R.log||[]).map(q=>`<div class="line"><span class="ic">✏️</span><div class="g"><b>${t('Changed on','改过')} ${dm(onD(q.at))} ${tm(q.at)}</b><div class="sub">${q.d?q.d.map(x=>x.n!=null?`${t('ticks','打勾')} ${x.n} → ${x.to}`:`${p(GL[x.g||1])} → ${p(GL[x.to])}`).join(t(', ','，')):esc(q.step||'')}</div></div></div>`).join('');
 const alertLine=a=>a.loc&&Q.some(o=>o.a==='alert')?t('Not sent yet, no connection','还没送出，没有网络'):a.ack?`${esc(nmS(a.ack))} ${t('answered','已回应')}`:t('Waiting for an answer','等主管回应');
@@ -927,7 +937,7 @@ const kidGrid=(ids,a,on)=>`<div class="kids" style="grid-template-columns:repeat
 const kidsOf=c=>Object.keys(D.kids).filter(id=>D.kids[id][1]===c);
 const stp=id=>steps(LS[S.cls]).find(s=>s.id===id);
 const SH={
-more(){const s=stp(sheet.i),m=s.g==='m',f=steps(LS[S.cls]).find(q=>q.g==='m'&&!q.s);return `<h2>${s.i} ${p(s.n)}</h2><div class="sub">${esc(sd(s))}</div><div class="opts">${m&&!s.s&&f&&f.id!==s.id&&LS[S.cls].d===today()?opt('⬆️',t('Teach this next','先教这个'),t('Moves up, today only','移到前面，只有今天'),'nextup'):''}${m&&!S.ed?opt('⏭️',t('Postpone','延后'),t('Teach it next lesson','下一堂再教'),'why:post'):''}${!S.ed?opt('⏩',t('Skip','跳过'),s.must?t('Must-teach step, the Head has to OK','一定要教的，要主管同意'):t('Not teaching it','不教了'),m?'why:skip':'skipfix'):''}${m&&s.k!=='carry'&&bl(s.b)[4]?opt('✏️',t('Change content','改内容'),t('What you really taught today','写今天真的教到哪里'),'ed:'+s.id):''}${s.id==='att'?`<a class="opt" style="text-decoration:none;color:inherit" href="../OPR/AttendanceGo.html"><i>↗️</i><span>${t('Open AttendanceGo','打开 AttendanceGo')}</span></a>`:''}${TIP[s.b]?opt('💡',t('How to teach this','怎样教'),t('SRK teaching steps','SRK 教学步骤'),'tip'):''}</div>`},
+more(){const s=stp(sheet.i),m=s.g==='m',f=steps(LS[S.cls]).find(q=>q.g==='m'&&!q.s);return `<h2>${s.i} ${p(s.n)}</h2><div class="sub">${esc(sd(s))}</div><div class="opts">${m&&!s.s&&f&&f.id!==s.id&&LS[S.cls].d===today()?opt('⬆️',t('Teach this next','先教这个'),t('Moves up, today only','移到前面，只有今天'),'nextup'):''}${m&&!S.ed?opt('⏭️',t('Postpone','延后'),t('Teach it next lesson','下一堂再教'),'why:post'):''}${!S.ed?opt('⏩',t('Skip','跳过'),s.must?t('Must-teach step, the Head has to OK','一定要教的，要主管同意'):t('Not teaching it','不教了'),m?'why:skip':'skipfix'):''}${m&&s.k!=='carry'&&bl(s.b)[4]?opt('✏️',t('Change content','改内容'),t('What you really taught today','写今天真的教到哪里'),'ed:'+s.id):''}${s.id==='att'&&!PX?`<a class="opt" style="text-decoration:none;color:inherit" href="../OPR/AttendanceGo.html"><i>↗️</i><span>${t('Open AttendanceGo','打开 AttendanceGo')}</span></a>`:''}${TIP[s.b]?opt('💡',t('How to teach this','怎样教'),t('SRK teaching steps','SRK 教学步骤'),'tip'):''}</div>`},
 lib(){const u=S.ord.m.map(s=>s.b);return `<h2>＋ ${t('Add a step','加一个步骤')}</h2><div class="sub">${t('It goes to the end of the middle part. Move it after.','会加在中间的最后面，再移去你要的位置。')}</div><div class="opts two">${LIB.map(b=>u.includes(b[0])?`<button class="opt" disabled style="opacity:.45"><i>${b[1]}</i><span>${t(b[2],b[3])}<small>✓ ${t('Already in','已经有')}</small></span></button>`:opt(b[1],t(b[2],b[3]),'',`add:${b[0]}`)).join('')}</div>`},
 love(){const l=LS[S.cls],T=D.turns.filter(x=>x[0]===l.cl&&x[2]===mon(l.d)).map(x=>x[1]);return `<h2>⭐ ${t('Who did you watch today?','今天看了谁？')}</h2><div class="opts">${T.map(n=>`<button class="opt" data-a="lk:${n}">${ava(n)}<span>${esc(kn(n))}<small>${t('Tap what you saw','点你看到的')}</small></span></button>`).join('')}${opt('📅',t('Not today','今天没有'),t('Finish by Friday','星期五前完成就可以'),'lk:later')}</div>`},
 tip(){const s=stp(sheet.i);return `<h2>💡 ${p(s.n)}</h2>${TIP[s.b][L()].map((x,i)=>`<div class="line"><span class="ic">${i+1}</span><div class="g">${x}</div></div>`).join('')}<button class="btn p w" data-a="x">OK</button>`},
@@ -954,7 +964,7 @@ const itemOf=s=>({id:s.id,b:s.b,v:(s.x&&s.x.v)||s.v||null,must:!!s.must,...(s.rn
 const setK=(id,s,x)=>{const k=S.cls;if(S.ed){if(s)S.ed.ticks[id]={s,...(x!=null?{x}:{})};else delete S.ed.ticks[id]}else send('tick',{key:k,id,s:s||null,...(x!=null?{x}:{})})};
 let ACTX=null;
 const A={
-go:v=>{const y=S.view==='ex'&&S.x&&S.x.back===v?S.x.y:0;if(y)setTimeout(()=>scrollTo(0,y),0);if(v==='fb')S.fbseen=new Date().toISOString();go(v,v==='kids'?{ret:''}:v==='week'||v==='cal'?{}:{al:''})}, mode:m=>{S.mode=m;go(hm())}, lang:l=>{S.lang=l;draw()}, x:()=>{if(sheet&&sheet.t==='conf')return;sheet=null;draw()}, again:()=>{S.view='load';draw();boot()},
+go:v=>{const y=S.view==='ex'&&S.x&&S.x.back===v?S.x.y:0;if(y)setTimeout(()=>scrollTo(0,y),0);if(v==='fb'){if(PX)PX.fbs=new Date(pnow()+9e5).toISOString();else S.fbseen=new Date().toISOString()}go(v,v==='kids'?{ret:''}:v==='week'||v==='cal'?{}:{al:''})}, mode:m=>{if(m==='P')return pin();pout();S.mode=m;go(hm());if(D.conf){sheet={t:'conf'};draw()}}, lang:l=>{S.lang=l;try{localStorage.setItem(LK,l)}catch(e){}if(PX)pbuild();draw()}, inst(){const e=IP;IP=null;if(e)e.prompt();draw()}, x:()=>{if(sheet&&sheet.t==='conf')return;sheet=null;draw()}, again:()=>{S.view='load';draw();boot()},
 cls:k=>go('cls',{cls:k,openS:0,from:'home'}), open:k=>{const f=['cal','home','week'].includes(S.view)?S.view:'week',l=LS[k],mineL=l.actor===me();go(mineL&&(l.d<today()||l.d===today()&&clock()>=p2(l.st)||inn(k))?'cls':'les',{cls:k,openS:0,from:f,best:null})},
 rep:k=>go('cls',{cls:k,openS:0,from:'mine'}), mrep:k=>go('M_one',{cls:k,fbx:''}),
 usup:k=>go('sup',{sk:k,from:['cal','home'].includes(S.view)?S.view:'week'}), nextp(){const l=P14(me()).no[0];if(l)go('les',{cls:l.k,from:'home'})}, failed(){go('failed')},
@@ -988,7 +998,7 @@ more:i=>{sheet={t:'more',i};draw()}, tip:()=>{sheet.t='tip';draw()}, why:w=>{she
 reason(r){const l=LS[S.cls],s=stp(sheet.i),nx=nextL(l);send(sheet.w,{key:l.k,item:itemOf(s),why:r});toast(sheet.w==='post'?`⏭ ${t('Placed first on','排在最前面：')} ${nx?day(nx.d):''}`:s.must?t('Sent to the Head','已送主管'):'⏩');sheet=null;draw()},
 seed(i){setK('seed','d',+i);sheet=null;draw()},
 fin:()=>{sheet={t:'fin'};draw()}, finb:()=>{sheet={t:'fin',sk:1};draw()}, left:()=>{sheet.sk=1;draw()}, allok(){steps(LS[S.cls]).filter(s=>!s.s&&!s.sh).forEach(s=>setK(s.id,'d'));draw()}, allpost(){const l=LS[S.cls];steps(l).filter(s=>!s.s&&!s.sh&&s.g==='m').forEach(s=>send('post',{key:l.k,item:itemOf(s),why:'time'}));sheet.sk=1;draw()},
-got(n){const l=LS[S.cls],e=S.ed,lt=l.d<today()&&!inn(l.k),old=rep(l.k).ticks||{};let T=tk(l.k);if(e){T={...e.ticks};Object.keys(old).forEach(k=>{if(!T[k])T[k]={s:null}})}send('submit',{key:l.k,got:+n,ticks:T});if(e){const r=rep(l.k);r.ticks=e.ticks;S.ed=null;sheet=null;draw();return toast(`✓ ${t('Changed and saved','改好，存了')}`)}go(S.from==='mine'?'mine':'home');toast(`✓ ${lt?t('Handed in late','补交了'):t('Day Report handed in','Day Report 交了')}${NET==='off'?' · '+t('waiting for connection','等网络'):''}`)},
+got(n){const l=LS[S.cls],e=S.ed,lt=l.d<today()&&!inn(l.k),old=rep(l.k).ticks||{};let T=tk(l.k);if(e){T={...e.ticks};Object.keys(old).forEach(k=>{if(!T[k])T[k]={s:null}})}send('submit',{key:l.k,got:+n,ticks:T});if(e){const r=rep(l.k);r.ticks=e.ticks;S.ed=null;sheet=null;draw();return toast(`✓ ${t('Changed and saved','改好，存了')}`)}go(S.from==='mine'?'mine':'home');toast(`✓ ${lt?t('Handed in late','补交了'):t('Day Report handed in','Day Report 交了')}${NET==='off'&&!PX?' · '+t('waiting for connection','等网络'):''}`)},
 men:()=>{sheet={t:'men'};draw()}, mk:k=>{sheet={t:'mk',k};draw()}, mg(c){send('note',{student:sheet.k,codes:[c],best:'',kind:'mention',lesson:S.cls,send:true});sheet={t:'fin',sk:1};toast('✓');draw()},
 area:i=>{sheet={t:'area',i};draw()}, ph(c){const n=note(S.child)||{x:[],b:''},x=n.x.includes(c)?n.x.filter(q=>q!==c):[...n.x,c];send('note',{student:S.child,codes:x,best:S.best!=null?S.best:n.b||'',kind:'turn',lesson:'',send:n.st==='active'});draw()},
 absent(){send('swap',{student:S.child,week:kidW()});go('kids');toast(t('Choosing another child…','正在换一个孩子…'))}, sendkid(){const n=note(S.child)||{x:[],b:''};send('note',{student:S.child,codes:n.x,best:S.best!=null?S.best:n.b||'',kind:'turn',lesson:'',send:true});go(S.ret||'kids');toast(`✓ ${t('Sent to Head, kept for PTM','已送主管，也留给 PTM')}`)},
@@ -1006,18 +1016,95 @@ V.failed=()=>hero(t('Not saved','没存进去的'),t('Nothing is lost. It is sti
 const AN={plan:['Lesson plan','教案'],tick:['Tick','打勾'],submit:['Day Report','Day Report'],post:['Postpone','延后'],skip:['Skip','跳过'],unmark:['Undo','取消'],note:['Child note','孩子观察'],alert:['Urgent','紧急'],call:['Need help','要人帮忙'],order:['Order','顺序'],cover_order:['Order','顺序'],take:['Support job','支援节工作'],done:['Support job done','支援节做完'],job:['Job','工作']};
 const errT=m=>/NOT_YOUR/.test(m)?t('This lesson now belongs to another teacher in ClassGo.','ClassGo 现在写这一堂是别的老师。'):/ALREADY_TAUGHT/.test(m)?t('The Day Report is already in.','这一堂的 Day Report 已经交了。'):/NO_LESSON/.test(m)?t('This lesson is no longer in the timetable.','课表里已经没有这一堂。'):/TOO_EARLY/.test(m)?t('This lesson has not happened yet.','这一堂还没上。'):/CALL_OPEN/.test(m)?t('You are already calling someone.','你已经在叫人了。'):/NO_ACCESS/.test(m)?t('This login cannot do this.','这个登入没有权限。'):t('The system did not accept it.','系统没有收。')+' ('+esc(String(m).slice(0,60))+')';
 // ---------- phone alerts
-let OSok=0;
+let OSok=0, IP=null;
+// Chrome's own install pop-up is held back; the same thing is offered on the alerts card
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;if(D)draw(1)});addEventListener('appinstalled',()=>{IP=null});
+
 function osLoad(){if(OSok)return;OSok=1;window.OneSignalDeferred=window.OneSignalDeferred||[];const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s);
  OneSignalDeferred.push(async O=>{try{await O.init({appId:OS_APP,serviceWorkerPath:'academee-tools/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/academee-tools/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});await O.login(UID);O.User.PushSubscription.addEventListener('change',()=>osMark(O));osMark(O)}catch(e){console.warn('push',e)}})}
 function osMark(O){const i=O.User.PushSubscription.id;if(i&&O.User.PushSubscription.optedIn&&LSG('lessongo_13_dev','')!==UID+i){LSS('lessongo_13_dev',UID+i);send('device',{sub:i})}}
 function askBell(){if(!('Notification' in window)){return toast(/iPhone|iPad/.test(navigator.userAgent)?t('iPhone: tap Share, “Add to Home Screen”, then open LessonGo from there.','iPhone：按分享 → 加到主屏幕，再从那里打开 LessonGo。'):t('This browser cannot show alerts. Please use Chrome.','这个浏览器不能提醒，请用 Chrome。'))}
  osLoad();OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission();await O.User.PushSubscription.optIn();setTimeout(()=>{osMark(O);if(O.Notifications.permission)toast('🔔 '+t('Alerts are on','提醒开了'));else toast(t('Blocked. Please allow notifications in the browser settings.','被挡住了，请在浏览器设定里允许通知。'));draw()},1500)}catch(e){toast(t('Could not turn it on. Try again later.','开不到，等一下再试。'))}})}
+// ---------- practice: management tries the teacher's own screens. Everything here stays on this phone.
+// send() comes here instead of the queue, so nothing is ever sent; the school system also refuses anything marked practice.
+const PK=()=>'lessongo_14_p_'+UID, PB=()=>'lessongo_14_pb_'+UID;
+const NP=()=>({t:'',d:'',c:'',by:{}});
+let PS=NP(), PB0=null;
+const psave=()=>{if(!LSS(PK(),PS))toast(t('This phone is full. The practice may not be kept.','手机空间满了，练习可能留不住。'))};
+const pnow=()=>Date.parse(`${PX.d}T${PX.c}:00+08:00`);
+// run something on the real data while the practice is on screen
+const real=f=>{if(!PX)return f();const x=PX,d=D;PX=null;D=x.real;try{return f()}finally{x.real=D;PX=x;D=d;if(D)index()}};
+const PT=()=>{const a=(PB0?PB0.lessons:[]),g=q=>a.find(x=>x[2]==='srk_s'+q),ad=(h,n)=>{const[y,z]=p2(h).split(':').map(Number),m=y*60+z+n;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},s1=(g(1)||[])[3]||'8:50',s2=(g(2)||[])[3]||'10:35',e2=(g(2)||[])[4]||'12:00';
+ return [[ad(s1,-30),['Before class','上课前']],[ad(s1,15),['1st class','上一堂']],[ad(s2,15),['2nd class','下一堂']],[ad(e2,20),['After school','放学后']]]};
+function pbuild(){const ops=PS.by[PS.t]||[];PX.ops=ops;PX.out=[];D=JSON.parse(JSON.stringify(PB0));D.me={uid:UID,code:PS.t,role:'TEACHER',teach:true};D.until=D.untils[PS.d]||D.untils[D.start];D.today=PS.d;const w=mon(D.start);
+ D.jobs=[['art','Cut 20 word cards (practice)','剪 20 张字卡（练习）','SR 1 plays with them on Friday','SR 1 拜五要玩'],['guiding','Read with 2 children (practice)','陪 2 个孩子读书（练习）','Children who still read slowly','还读得慢的孩子'],['sorting','Sort the flash cards (practice)','整理闪卡（练习）','Everyone finds them faster','大家找得到']].flatMap(x=>[0,7].map(q=>({id:'pj_'+x[0]+q,w:addD(w,q),ty:x[0],n:t(x[1],x[2]),h:t(x[3],x[4]),tot:5,hard:false,used:0})));
+ index();const d=PS.d,c=PS.c;ops.forEach(o=>{PX.d=o.d;PX.c=o.c;try{papply(o)}catch(e){console.warn(e)}});PX.d=d;PX.c=c;index()}
+function papply(o){const f=PBEF[o.a],s=f&&f(o.p,o);LOCAL[o.a]&&LOCAL[o.a](o.p,o);PAFT[o.a]&&PAFT[o.a](o.p,o,s)}
+function psend(a,q){const o={u:'practice-'+uid(),a,p:{...q,practice:1},t:pnow(),d:PX.d,c:PX.c};PX.ops.push(o);PS.by[PS.t]=PX.ops;psave();try{papply(o)}catch(e){console.warn(e)}return o}
+const dcnt=T=>Object.values(T||{}).filter(x=>x.s==='d').length, cid=i=>D.defers.find(d=>'c_'+d.id===i);
+// what the school system does after a tap, so the practice carries on the same way
+const PBEF={submit:q=>{const r=D.reports[q.key]||{};return {at:r.at,got:r.got,n:dcnt(r.ticks)}}, tick:q=>{const r=D.reports[q.key]||{};return {at:r.at,s:((r.ticks||{})[q.id]||{}).s||''}}};
+const PAFT={
+ submit:(q,o,w)=>{const r=rep(q.key),l=LS[q.key],at=new Date(o.t).toISOString(),T=r.ticks=Object.fromEntries(Object.entries(r.ticks||{}).filter(x=>x[1]&&x[1].s));
+  if(w.at){const c=[];if(w.n!==dcnt(T))c.push({n:w.n,to:dcnt(T)});if(w.got!==q.got)c.push({g:w.got,to:q.got});if(c.length)r.log=[...(r.log||[]),{at,by:me(),d:c}]}
+  D.defers.filter(d=>d.status==='active'&&d.to_key===q.key).forEach(d=>{if((T['c_'+d.id]||{}).s==='d')d.status='completed';else if(!T['c_'+d.id]){const n=nextL(l);d.to_key=n?n.k:null}})},
+ tick:(q,o,w)=>{if(w.at&&w.s!==(q.s||'')){const r=rep(q.key);r.log=[...(r.log||[]),{at:new Date(o.t).toISOString(),by:me(),step:q.id}]}},
+ post:q=>{const d=cid(q.item.id);if(d)d.status='archived'}, skip:q=>{const d=cid(q.item.id);if(d)d.status='archived'},
+ unmark:q=>{const d=cid(q.id);if(d&&d.status==='archived'&&d.decision!=='spare')d.status='active'},
+ swap:q=>{const c=kcl(q.student),w=q.week;PX.out=[...(PX.out||[]),q.student];const n=Object.keys(D.kids).filter(k=>D.kids[k][1]===c&&!PX.out.includes(k)&&!D.turns.some(x=>x[1]===k&&x[2]===w)).sort()[0];if(n)D.turns.push([c,n,w])},
+ x_ack:()=>{const a=alA();if(a&&!a.ack){a.ack=phead();a.aat=new Date(pnow()).toISOString()}},
+ x_call:(q,o)=>{const at=new Date(o.t).toISOString();D.calls=[{id:o.u,pl:t('Hall','礼堂'),jb:t('Carry things','搬东西'),mn:10,by:phead(),tries:[{c:me(),r:'ring',at}],st:'active',at},...D.calls.filter(c=>c.st!=='active')]},
+ x_here:()=>{const c=callA();if(c)c.st='completed'},
+ x_ok:()=>pend().forEach(d=>{if(d.kind==='plan'){d.status='completed';D.support[d.from_key]={...(D.support[d.from_key]||{}),plan:true,j:null}}else if(d.kind==='skip'){d.status='completed';setT(d.from_key,d.step,{s:'skip'})}else{d.status='archived';d.decision='spare';d.to_key=null}}),
+ x_thx:(q,o)=>{const u=Object.values(D.support).find(x=>x.done&&!x.thx);if(u){u.thx=phead();pmsg1('thanks',null,['Thank you, this really helped.','谢谢你，真的帮到了。'],o)}},
+ x_reply:(q,o)=>pmsg1('reply',q.key,['Well taught. Thank you.','教得很好，谢谢你。'],o)
+};
+const phead=()=>(((D.ring.l1||[])[0]||[])[0])||PX.real.me.code;
+const pmsg1=(k,l,x,o)=>{D.msgs=[{to:me(),k,l,x,by:phead(),at:new Date(o.t+D.msgs.length).toISOString()},...D.msgs]};
+// what the Head can answer right now, pressed by the person practising
+const PHD=()=>{const a=alA(),r=Object.entries(D.reports).filter(x=>x[1].at&&!D.msgs.some(m=>m.k==='reply'&&m.l===x[0])).pop(),c=callA(),o=[];
+ if(a&&!a.ack)o.push(['x_ack','🏃',t('Answers the urgent call','接了这个紧急')]);
+ if(pend().length)o.push(['x_ok','👌',t('Says OK to what you asked','同意你问的事')]);
+ if(Object.values(D.support).some(x=>x.done&&!x.thx))o.push(['x_thx','👏',t('Thanks you for the support slot','谢谢你支援节帮忙')]);
+ if(r)o.push(['x_reply','💬',t('Replies to your Day Report','回你的 Day Report'),r[0]]);
+ if(c&&c.tries.some(x=>x.r==='come'))o.push(['x_here','✅',t('Sees that you arrived','看到你到了')]);
+ if(!c)o.push(['x_call','🙋',t('Calls you to help','叫你去帮忙')]);return o};
+// ---------- going in and out
+async function pin(){S.mode='P';S.ed=null;sheet=null;if(PX)pout();if(!PS.t)PS=Object.assign(NP(),LSG(PK(),{}));if(PS.t)return popen(PS.t);S.view='P_pick';draw();plist()}
+function pout(){if(!PX)return;D=PX.real;PX=null;Object.assign(S,{ed:null,ord:null,x:null,al:'',wk:'',mo:'',cls:'',sk:'',child:'',call0:'',best:null,nextp:0});sheet=null;if(D)index()}
+async function prpc(a){let r;const go1=async()=>{try{return await sb.rpc('lessongo_practice',a)}catch(e){return {error:{message:String(e&&e.message||e)}}}};r=await go1();if(r.error&&slow(r,(r.error.code||'')+' '+r.error.message)){await new Promise(k=>setTimeout(k,3000));r=await go1()}return r}
+const PE=r=>{const e=r.error||{},m=(e.code||'')+' '+(e.message||'');return /PGRST202|Could not find the function|does not exist/i.test(m)?'off':slow(r,m)?'slow':/NO_ACCESS/.test(m)?'no':'fail'};
+async function plist(){S.pe='';const r=await prpc({p_teacher:null});if(S.mode!=='P'||S.view!=='P_pick')return;if(r.error||!r.data||!r.data.teachers)S.pe=PE(r);else S.ptl=r.data.teachers;draw()}
+async function popen(c){const same=PX&&PS.t===c;PS.t=c;S.view='P_load';S.pe='';draw();const mine=()=>S.mode==='P'&&S.view==='P_load'&&PS.t===c;
+ const r=await prpc({p_teacher:c});if(!mine())return;let b=r.data;if(r.error||!b||!b.lessons||!b.days){const k=LSG(PB(),null);if(k&&k.who===c)b=k;else{S.pe=PE(r);return draw()}}else LSS(PB(),b);
+ if(PX)pout();PB0=b;const wk=[0,1,2,3,4].map(i=>addD(mon(b.start),i));if(!wk.includes(PS.d))PS.d=b.start;if(!PT().some(x=>x[0]===PS.c))PS.c=PT()[0][0];psave();
+ PX={real:D,d:PS.d,c:PS.c,ops:[]};pbuild();S.mode='T';xpt=0;go('home');xahead()}
+function pday(d,c){PS.d=d;PS.c=c;psave();PX.d=d;PX.c=c;PX.out=[];pbuild();Object.assign(S,{ed:null,ord:null,wk:'',mo:''});go('home')}
+V.P_pick=()=>hero(t('Try the teacher’s screens','试老师的画面'),t('Choose one teacher. You see what this teacher sees.','选一位老师，看到的就是这位老师的画面。'))
+ +`<div class="note warn">🧪 ${t('Practice only. Nothing is saved in the real records, no phone rings, and nobody is told.','只是练习：不会存进真的纪录，不会响手机，也不会通知任何人。')}</div>`
+ +(S.pe?perr()+`<button class="btn b w" data-a="plist">${t('Try again','再试一次')}</button>`:S.ptl?S.ptl.map(x=>`<button class="bigcard" data-a="popen:${esc(x.c)}"><span class="ava" aria-hidden="true">${esc(x.c)}</span><span class="tx"><b>${esc(x.n)} (${esc(x.c)})</b><small>${x.cls.map(esc).join(t(', ','、'))} · ${x.sub.map(subN).map(esc).join(t(', ','、'))}${x.on?'':` · ${t('not opened yet','还没开给这位老师')}`}</small></span><span class="arr">›</span></button>`).join('')||empty(t('No SRK teacher in the timetable.','课表里还没有 SRK 老师。')):`<div class="load">${t('Loading…','读取中…')}</div>`);
+const perr=()=>`<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:38px">${S.pe==='slow'?'⏳':'📡'}</div><p><b>${S.pe==='off'?t('The practice is not in the school system yet.','练习还没放进系统。'):S.pe==='slow'?t('The school system is still busy. Please try again in a moment.','学校系统还在忙，等一下再试。'):S.pe==='no'?t('This login cannot do this.','这个登入没有权限。'):t('Cannot reach the school system','连不到学校系统')}</b></p><p class="sub">${t('Nothing has been changed.','没有任何资料被改动。')}</p></div>`;
+V.P_load=()=>S.pe?perr()+`<div class="row"><button class="btn b f" data-a="popen:${esc(PS.t)}">${t('Try again','再试一次')}</button><button class="btn" data-a="ppick">${t('Another teacher','换一位老师')}</button></div>`:`<div class="load">${t('Loading…','读取中…')}</div>`;
+SH.px=()=>{const h=PHD();return `<h2>🧪 ${t('Practice settings','练习设定')}</h2><div class="sub">${esc(nm(PS.t))}</div><div class="lbl">${t('Pretend today is','把今天当作')}</div><div class="pick">${[0,1,2,3,4].map(i=>addD(mon(D.start),i)).map(d=>`<button class="${sheet.d===d?'on':''}" data-a="pd:${d}">${day(d)}</button>`).join('')}</div><div class="lbl">${t('Pretend it is now','把现在当作')}</div><div class="pick">${PT().map(x=>`<button class="${sheet.c===x[0]?'on':''}" data-a="pc:${x[0]}">${p(x[1])} ${x[0].replace(/^0/,'')}</button>`).join('')}</div>${sheet.d!==PS.d||sheet.c!==PS.c?`<button class="btn b w" data-a="pgo">${t('Use this','就用这个')}</button>`:''}`
+ +`<div class="lbl" style="margin-top:14px">${t('Pretend the Head does this','假装主管做了这样')}</div><div class="opts">${h.map(x=>opt(x[1],x[2],'',`ph1:${x[0]}|${x[3]||''}`)).join('')}</div>`
+ +`<div class="row" style="margin-top:14px"><button class="btn f" data-a="ppick">${t('Another teacher','换一位老师')}</button><button class="btn f" data-a="preset">${sheet.r?t('Tap again to clear','再按一次就清掉'):t('Start over','重新开始')}</button></div>${sheet.r?`<div class="sub" style="text-align:center">${t(`Clears only your practice as ${esc(nmS(PS.t))}. Real records are not touched.`,`只清掉你练习 ${esc(nmS(PS.t))} 的部分，真的纪录不会动。`)}</div>`:''}<button class="btn w" data-a="x">${t('Close','关掉')}</button>`};
+// the strip that never goes away while practising
+const pbar=()=>{if(!PX)return '';const c=PT().find(x=>x[0]===PX.c),R=PX.real||{},m=R.me&&R.me.code,a=R.me&&R.me.mgmt&&(R.alerts||[]).find(x=>x.st==='active'&&!x.ack),k=(R.calls||[]).find(x=>x.st==='active'&&x.tries.some(y=>y.c===m&&y.r==='ring'));
+ return `<div class="pxb"><div><b>🧪 ${t('Practice. Not saved in the real records','练习中，不会存进真的纪录')}</b><button data-a="pset"><span>${esc(nmS(PS.t))} · ${day(PX.d)} · ${c?p(c[1]):PX.c}</span><u>${t('Change','更改')}</u></button></div></div>`
+ +(a?`<button class="pxr" data-a="preal:M_alert|${a.id}">🆘 ${t('REAL urgent call: ','真的紧急，不是练习：')}${p((TYPES[a.ty]||['','',''] ).slice(1))} · ${esc(a.c||'')}</button>`:'')+(k?`<button class="pxr" data-a="preal:tcall|">🙋 ${t('REAL call, not practice: ','真的有人叫你，不是练习：')}${esc(k.pl)}</button>`:'')};
+Object.assign(A,{
+pset(){sheet={t:'px',d:PX.d,c:PX.c};draw()}, pd(d){sheet.d=d;sheet.r=0;draw()}, pc(c){sheet.c=c;sheet.r=0;draw()}, pgo(){pday(sheet.d,sheet.c)},
+ppick(){pout();PS.t='';S.mode='P';S.view='P_pick';sheet=null;draw();scrollTo(0,0);plist()}, plist(){S.pe='';draw();plist()}, popen(c){popen(c)},
+preset(){if(!sheet.r){sheet.r=1;return draw()}delete PS.by[PS.t];PX.ops=[];PX.out=[];psave();pday(D.start,PT()[0][0]);toast(t('Cleared. Start again.','清掉了，从头再练。'))},
+ph1(v){const [a,k]=v.split('|');psend(a,k?{key:k}:{});sheet=null;if(a==='x_call')return go('tcall');if(a==='x_reply')return go('fb');if(a==='x_ack')return go('status',{al:(alA()||{}).id});toast('✓');draw()},
+preal(v){const [w,id]=v.split('|');pout();S.mode=D.me.mgmt?'M':'T';go(w,id?{al:id}:{})}
+});
 // ---------- draw
 function draw(soft){if(soft&&(sheet&&['ed','pick','job','call'].includes(sheet.t)||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')||document.querySelector('.ord.drag')))return bar();
- LSS(UI,{lang:S.lang,mode:S.mode,fbseen:S.fbseen,nobell:S.nobell,pl:S.pl,z:S.z});if(sheet)$('ts').innerHTML='';document.documentElement.lang=L()?'zh-CN':'en';
+ LSS(UI,{lang:S.lang,mode:PX?'P':S.mode,fbseen:S.fbseen,nobell:S.nobell,pl:S.pl,z:S.z});if(sheet)$('ts').innerHTML='';document.documentElement.lang=L()?'zh-CN':'en';
  $('lang').innerHTML=[['en','EN'],['zh','中']].map(x=>`<button class="${S.lang===x[0]?'on':''}" data-a="lang:${x[0]}">${x[1]}</button>`).join('');
- const M=modes();$('mode').style.display=M.length>1?'':'none';$('mode').innerHTML=M.map(x=>`<button class="${S.mode===x[0]?'on':''}" data-a="mode:${x[0]}">${x[1]}</button>`).join('');bar();
- const raw=['load','fail','slow','slow1','login','noacc'].includes(S.view);let h;try{h=V[S.view]?V[S.view]():V[hm()]()}catch(e){console.error(e);h=empty(t('This page has a problem. Nothing has been changed.','这一页有问题，没有任何资料被改动。'))+`<button class="btn w" data-a="go:${D?hm():'load'}">${t('Back','返回')}</button>`}
+ const M=modes();$('mode').style.display=M.length>1?'':'none';$('mode').innerHTML=M.map(x=>`<button class="${(PX?'P':S.mode)===x[0]?'on':''}" data-a="mode:${x[0]}">${x[1]}</button>`).join('');$('px').innerHTML=pbar();document.body.classList.toggle('pxon',!!PX);if(PX)document.body.style.setProperty('--hh',document.querySelector('.top').offsetHeight+'px');bar();
+ const raw=['load','fail','slow','slow1','login','noacc','P_pick','P_load'].includes(S.view);let h;try{h=V[S.view]?V[S.view]():V[hm()]()}catch(e){console.error(e);h=empty(t('This page has a problem. Nothing has been changed.','这一页有问题，没有任何资料被改动。'))+`<button class="btn w" data-a="go:${D?hm():'load'}">${t('Back','返回')}</button>`}
  $('app').innerHTML=h;let b='';if(!raw&&D&&S.mode==='T'&&!['sos','status','failed','wait'].includes(S.view)&&!(S.view==='tcall'&&callMe()&&callMe().tries.some(x=>x.c===me()&&x.r==='ring'))){const sos=`<button class="btn sos" data-a="sos">🆘 ${t('Urgent','紧急')}</button>`,SF=sos.replace('btn sos','btn sos f');
   if(S.view==='ex')b=sos+xnext();
   else if(S.view==='sup'){const u=sup(S.sk);b=u.j&&!u.done&&S.sk.slice(0,10)<=today()?sos+`<button class="btn p f" data-a="supdone">✓ ${t('Done','做完了')}</button>`:SF}
@@ -1030,11 +1117,11 @@ function draw(soft){if(soft&&(sheet&&['ed','pick','job','call'].includes(sheet.t
  $('bot').innerHTML=b?`<div class="bottom"><div>${b}</div></div>`:'';$('ov').innerHTML=sheet&&D?`<div class="over" data-a="x"><div class="sheet" role="dialog" aria-modal="true">${SH[sheet.t]()}</div></div>`:''}
 function bar(){const n=Q.length;$('net').innerHTML=NET==='auth'?`<div class="net bad">🔑 ${t('Please log in again. ','请重新登入。')}${n?t(n+' waiting to be sent.',`待上传 ${n} 笔。`):''} <a href="${HOME}">${t('Log in','去登入')}</a></div>`:LSBAD?`<div class="net bad">⚠️ ${t('This phone is full. Keep this page open until everything is sent.','手机空间满了，送完之前不要关掉这一页。')}</div>`:NET==='off'&&D?`<div class="net">📡 ${t('No connection. You can carry on.','没有网络，可以继续用。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:NET==='slow'&&D?`<div class="net">⏳ ${t('The school system is busy. It tries again by itself.','学校系统还在忙，会自己再试。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:n>2?`<div class="net">⏫ ${t(n+' being sent',`正在上传 ${n} 笔`)}</div>`:''}
 A.now=()=>{Q.length?flush():reload()};
-const modes=()=>!D||D.me.wait&&!D.me.mgmt?[]:[...(D.me.teach?[['T',t('Teacher','老师')]]:[]),...(D.me.mgmt?[['M',t('Head','管理层')]]:[]),...(D.me.boss?[['O',t('Owner','老板')]]:[])];
+const modes=()=>{const Z=PX?PX.real:D;return !Z||Z.me.wait&&!Z.me.mgmt?[]:[...(Z.me.teach?[['T',t('Teacher','老师')]]:[]),...(Z.me.mgmt?[['M',t('Head','管理层')]]:[]),...(Z.me.boss?[['O',t('Owner','老板')]]:[]),...(Z.me.mgmt?[['P',Z.me.teach?t('Practice','练习'):t('Teacher','老师')]]:[])]}, hm0=()=>{const m=modes().map(x=>x[0]);return m.includes('O')?'O':m[0]||''};
 function land(){const m=modes().map(x=>x[0]);if(D.me.wait&&!D.me.mgmt){S.mode='';S.view='wait';return}if(!m.length){S.mode='A';S.view='A_home';return}
- const h=location.hash.slice(1),a=alA(),un=a&&!a.ack;if(!m.includes(S.mode))S.mode=D.me.role==='OWNER'?'O':m[0];
+ const h=location.hash.slice(1),a=alA(),un=a&&!a.ack;const wasP=S.mode==='P'&&m.includes('P');if(!m.includes(S.mode)||wasP)S.mode=D.me.role==='OWNER'?'O':m[0];
  if(h==='tcall'){if(!m.includes('T'))S.mode='M';S.view='tcall'}else if(/^M_(alert|call)$/.test(h)&&m.includes('M')){S.mode='M';S.view=h}else if(h==='status'&&m.includes('T')){S.mode='T';S.view='status'}else S.view=hm();
- if(S.mode==='M'&&un&&S.view==='M_home'&&a.lv==='r')S.view='M_alert';const c=callMe();if(c&&S.mode==='T'&&c.tries.some(x=>x.c===me()&&x.r==='ring'))S.view='tcall';if(h)history.replaceState(null,'',location.pathname+location.search)}
+ if(S.mode==='M'&&un&&S.view==='M_home'&&a.lv==='r')S.view='M_alert';const c=callMe();if(c&&S.mode==='T'&&c.tries.some(x=>x.c===me()&&x.r==='ring'))S.view='tcall';if(h)history.replaceState(null,'',location.pathname+location.search);if(wasP&&!h&&!(D.alerts||[]).some(x=>x.st==='active'&&!x.ack&&x.lv==='r')&&S.view===hm())pin()}
 // ---------- events
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.classList.contains('over')&&e.target!==b)return;const s=b.dataset.a,i=s.indexOf(':'),f=A[i<0?s:s.slice(0,i)];if(f)i<0?f():f(s.slice(i+1))});
 document.addEventListener('input',e=>{const i=e.target.id,v=e.target.value;if(i==='edtx'&&sheet)sheet.v.tx=v;if(i==='jn'&&sheet)sheet.n=v;if(i==='jw'&&sheet)sheet.w=v;if(i==='jhard'&&sheet)sheet.hard=e.target.checked;if(i==='cjb'&&sheet){sheet.own=v;$('cgo').disabled=!(sheet.pl&&(sheet.jb||v.trim())&&sheet.mn)}if(i==='fbx')S.fbx=v;if(i==='best'){S.best=v;const k=$('sk'),n=note(S.child);if(k)k.disabled=!(n&&n.x.length||v.trim())}});
@@ -1045,10 +1132,10 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(!
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)A.x();if(e.key==='Enter'&&e.target.getAttribute&&e.target.getAttribute('role')==='button')e.target.click()});
 addEventListener('online',()=>{NET='';flush();if(!Q.length)reload()});addEventListener('offline',()=>{NET='off';bar()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!D)return;Q.length?flush():reload()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!D)return;const z=LR(LK);if(z&&z!==S.lang){S.lang=z;if(PX)pbuild();draw()}Q.length?flush():reload()});
 addEventListener('beforeunload',e=>{if(LSBAD&&Q.length)e.preventDefault()});
-addEventListener('storage',e=>{if(e.key===qk()&&!busy){const x=LSG(qk(),{q:[],f:[]});Q=x.q||[];F=x.f||[];if(D){redo();draw(1)}}});
-let lastDay=today();setInterval(()=>{if(!D)return;if(today()!==lastDay){lastDay=today();reload()}else pulse()},20000);setInterval(()=>{if(D&&!document.hidden&&!Q.length)reload()},300000);
+addEventListener('storage',e=>{if(e.key===qk()&&!busy){const x=LSG(qk(),{q:[],f:[]});Q=x.q||[];F=x.f||[];if(D){real(redo);draw(1)}}if(e.key===LK&&LV(e.newValue)&&e.newValue!==S.lang){S.lang=e.newValue;if(PX)pbuild();draw()}if(e.key===PK()&&PX){pout();S.mode='M';go(hm())}});
+let lastDay=RT();setInterval(()=>{if(!D)return;if(RT()!==lastDay){lastDay=RT();reload()}else pulse()},20000);setInterval(()=>{if(D&&!document.hidden&&!Q.length)reload()},300000);
 async function boot(){draw();try{sb=sb||window.supabase.createClient(SB_URL,SB_KEY)}catch(e){S.view='fail';return draw()}
  let u=null;try{const r=await sb.auth.getSession();u=r.data&&r.data.session&&r.data.session.user}catch(e){}
  if(!u){S.view='login';return draw()}UID=u.id;const s=LSG(qk(),{q:[],f:[]});Q=s.q||[];F=s.f||[];

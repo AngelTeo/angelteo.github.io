@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>习题系统 v1</title><meta name="theme-color" content="#236FAD"><meta name="robots" content="noindex">
+<title>习题系统 v2</title><meta name="theme-color" content="#236FAD"><meta name="robots" content="noindex">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css">
 <style>
@@ -278,11 +278,13 @@ const ab=q=>{const m=nm(q.a).match(/^a\) (.*?) \/ b\) (.*)$/);return m?[m[1],m[2
 const fills=q=>{const s=nm(q.q).replace(/[-\s]+$/,'');return !!s&&q.q!==q.a&&nm(q.a).startsWith(s)};
 
 const KEY='exercisego_1_ui_';
-const NEW=()=>({lang:'zh',step:1,f:{lv:'',sub:'ENG',wk:1,g:'',q:'',u:false},sheet:[],op:0,view:'paper',opt:{one:false,name:true,intro:true,eg:false,fs:20},peek:null,t:{z:1}});
+/* 语言：整个平台记同一个选择（跟 LessonGo 一样的规矩）。没选过：这里以前选的、这台手机别的系统选的、手机自己的语言 */
+const LK='academee_lang',LR=k=>{try{const v=localStorage.getItem(k);return v==='zh'||v==='en'?v:''}catch{return ''}},lang0=own=>LR(LK)||(own==='en'?'en':'')||LR('evtx_lang')||LR('lovego_lang')||LR('ptm_lang')||(/^zh/i.test(navigator.language||'')?'zh':'en');
+const NEW=()=>({lang:lang0(''),step:1,f:{lv:'',sub:'ENG',wk:1,g:'',q:'',u:false},sheet:[],op:0,view:'paper',opt:{one:false,name:true,intro:true,eg:false,fs:20},peek:null,t:{z:1}});
 function mk(c){const e=EX(c);return e&&e.qs.length?{c,o:e.qs.map(q=>q.n),out:[]}:null}
 let S;
 /* 手机只记住画面停在哪里和正在排的编号；题目和答案不留在手机 */
-function recall(uid){S=NEW();try{const o=JSON.parse(localStorage.getItem(KEY+uid)||'{}');for(const k in S)if(k in o&&k!=='t')S[k]=S[k]&&typeof S[k]==='object'&&!Array.isArray(S[k])?{...S[k],...o[k]}:o[k];if(!Array.isArray(S.sheet))S.sheet=[]}catch{}}
+function recall(uid){S=NEW();try{const o=JSON.parse(localStorage.getItem(KEY+uid)||'{}');for(const k in S)if(k in o&&k!=='t')S[k]=S[k]&&typeof S[k]==='object'&&!Array.isArray(S[k])?{...S[k],...o[k]}:o[k];if(!Array.isArray(S.sheet))S.sheet=[]}catch{}S.lang=lang0(S.lang)}
 const save=()=>{if(UID)try{localStorage.setItem(KEY+UID,JSON.stringify(S))}catch{}};
 const Q=(e,n)=>e.qs.find(q=>q.n===n);
 
@@ -528,7 +530,7 @@ function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(FIL
 const shr=()=>navigator.share({files:[FILE]}).catch(e=>{if(e.name!=='AbortError')$('#dn').textContent=T('That did not work. Use Save PDF.','没成功，请按「存下 PDF」。')});
 
 /* ── 资料库 ── */
-const V='v1',SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0'; // 公开的浏览器钥匙，跟其他系统一样；没有登入什么都打不开
+const V='v2',SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0'; // 公开的浏览器钥匙，跟其他系统一样；没有登入什么都打不开
 const HOME='../index.html';
 let sb=null,UID='',D=null,VIEW='load',AT=0,HAVE={},BUSY=false;
 async function rpc(n,a){let r;try{r=await sb.rpc('exercisego_'+n,a)}catch(e){throw Error('NET')}
@@ -556,7 +558,8 @@ async function loadAll(go){VIEW=go?'wait':'load';render();try{const r=await rpc(
  }catch(e){if(e.message==='SLOW'&&!go){VIEW='wait';render();await zz(3000);return loadAll(1)}bad(e,1)}}
 function bad(e,full){const m=e.message;if(m==='AUTH'){VIEW='login';return render()}if(m==='NO_ACCESS'){VIEW='no';return render()}if(full&&m==='SLOW'){VIEW='slow';return render()}if(full||m==='NONE'){VIEW='fail';return render()}toast(m==='SLOW'?T('The school system is still busy. Please try again in a moment.','学校系统还在忙，等一下再试。'):m==='NOT_YOURS'?T('Only the person who kept it can remove it.','只有存的那位可以收掉。'):T('That did not go through. Nothing has been changed.','没有成功，没有任何资料被改动。'))}
 /* 隔一阵子回来：看有没有新的题库、别人存的 */
-document.addEventListener('visibilitychange',async()=>{if(document.hidden||VIEW!=='ok'||BUSY||Date.now()-AT<3e5)return;try{const r=await rpc('load');AT=Date.now();if(r.no){VIEW='no';return render()}if(r.bank!==D.bank)return loadAll();D=r;if(!DR)render()}catch(e){if(e.message==='AUTH')bad(e)}});
+const relang=()=>{const v=LR(LK);if(v&&S&&v!==S.lang){S.lang=v;render()}};addEventListener('storage',e=>{if(e.key===LK)relang()});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden)relang();if(document.hidden||VIEW!=='ok'||BUSY||Date.now()-AT<3e5)return;try{const r=await rpc('load');AT=Date.now();if(r.no){VIEW='no';return render()}if(r.bank!==D.bank)return loadAll();D=r;if(!DR)render()}catch(e){if(e.message==='AUTH')bad(e)}});
 
 /* ── 放题库（只有 Teo）── */
 let PK=null;
@@ -584,7 +587,7 @@ function render(top){const c3y=$('.c3')?.scrollTop||0,ok=VIEW==='ok';document.do
 /* 数学一张只有几题，全部是数学就几张合在一页；自己按过「一张一页」就听他的 */
 const pack=()=>{if(!S.opt.tc&&S.sheet.length)S.opt.one=!S.sheet.every(s=>isM(EX(s.c)))};
 const swap=(a,i,j)=>{[a[i],a[j]]=[a[j],a[i]]};
-const ACT={lang:v=>S.lang=v,step:v=>{S.step=+v;return 1},all:()=>{const b=hits().filter(e=>e.qs.length&&inS(e.ex_code)<0);b.forEach(e=>S.sheet.push(mk(e.ex_code)));S.op=-1;pack();toast(T(`Added ${b.length}`,`放进 ${b.length} 张`))},uns:()=>{S.f.u=!S.f.u},lv:async v=>{try{if(!HAVE[v]){toast(T('Opening '+v+'…','正在打开 '+v+'…'));await level(v)}S.f.lv=v;S.f.g='';render()}catch(e){bad(e)}},sub:v=>{S.f.sub=v;S.f.g=''},peek:v=>{S.peek=S.peek===v?null:v},
+const ACT={lang:v=>{S.lang=v;try{localStorage.setItem(LK,v)}catch{}},step:v=>{S.step=+v;return 1},all:()=>{const b=hits().filter(e=>e.qs.length&&inS(e.ex_code)<0);b.forEach(e=>S.sheet.push(mk(e.ex_code)));S.op=-1;pack();toast(T(`Added ${b.length}`,`放进 ${b.length} 张`))},uns:()=>{S.f.u=!S.f.u},lv:async v=>{try{if(!HAVE[v]){toast(T('Opening '+v+'…','正在打开 '+v+'…'));await level(v)}S.f.lv=v;S.f.g='';render()}catch(e){bad(e)}},sub:v=>{S.f.sub=v;S.f.g=''},peek:v=>{S.peek=S.peek===v?null:v},
  add:v=>{const i=inS(v);if(i>=0){S.sheet.splice(i,1);toast(T('Taken out','拿掉了'))}else{S.sheet.push(mk(v));S.op=S.sheet.length-1;toast(T('Added','放进去了'))}if(S.op>=S.sheet.length)S.op=0;pack()},
  op:v=>{S.op=S.op===+v?-1:+v},xu:v=>{swap(S.sheet,+v,v-1);S.op=v-1},xd:v=>{swap(S.sheet,+v,+v+1);S.op=+v+1},xx:v=>{S.sheet.splice(+v,1);S.op=0;pack()},
  mix:v=>{const s=S.sheet[v],b=s.o.join();for(let n=0;n<9&&s.o.join()===b;n++)for(let i=s.o.length-1;i>0;i--)swap(s.o,i,Math.floor(Math.random()*(i+1)))},org:v=>{const c=S.sheet[v].c;S.sheet[v]=mk(c)},
