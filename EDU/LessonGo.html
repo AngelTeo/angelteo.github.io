@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LessonGo v13</title><meta name="theme-color" content="#236FAD"><link rel="manifest" href="LessonGo.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light;--layer:#236FAD;--ink:#22303a;--mut:#66757f;--paper:#f4f6f7;--line:#dfe5e8;--green:#1c7457;--warn:#96590b;--red:#b3261e;--gold:#8b6a32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Arial,'PingFang SC','Noto Sans CJK SC',sans-serif;overflow-x:clip;color-scheme:light}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #f0a23a;outline-offset:2px}
+.top{background:var(--layer);color:#fff;position:sticky;top:0;z-index:20}
+.topin{max-width:600px;margin:auto;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.4px}.ver{background:#ffffff33;border-radius:30px;padding:2px 9px;font-size:13px}
+.lang{margin-left:auto;display:flex;gap:3px;background:#ffffff24;padding:3px;border-radius:11px}
+.lang button,.mode button{background:transparent;border:0;color:#fff;border-radius:8px;font-weight:700;min-height:44px;padding:0 13px}
+.lang button.on,.mode button.on{background:#fff;color:var(--layer)}
+.mode{width:100%;display:flex;gap:4px;background:#ffffff24;padding:4px;border-radius:13px}.mode button{flex:1}
+.shell{max-width:600px;margin:0 auto;padding:16px 12px 130px}
+h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:-.4px}h2{font-size:18px;margin:22px 0 9px}
+.sub{color:var(--mut);font-size:14px}.hero{display:flex;gap:10px;align-items:center;margin-bottom:14px}.hero>div{flex:1}
+.back{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:11px;padding:0 14px;font-weight:700}
+.bigcard{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border-radius:18px;padding:15px;margin-bottom:11px;border:2px solid var(--line);background:#fff}
+.bigcard.todo{background:#fff4e6;border-color:#e9b46a}.bigcard.done{background:#eaf6ee;border-color:#87b69a}.bigcard.alert{background:#fdeceb;border-color:var(--red)}
+.bigcard .ic{font-size:34px;line-height:1}.bigcard .tx{flex:1}.bigcard b{display:block;font-size:18px;line-height:1.3}.bigcard small{display:block;font-size:14px;color:var(--mut);font-weight:600}
+.bigcard.todo small{color:var(--warn)}.bigcard.done small{color:var(--green)}.bigcard.alert small{color:var(--red)}
+.arr{font-size:26px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile{background:#fff;border:1.5px solid var(--line);border-radius:18px;min-height:138px;padding:14px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;box-shadow:0 3px 8px #1627190a}
+.tile .ic{font-size:36px;line-height:1.2}.tile b{font-size:18px;line-height:1.25}.tile small{font-size:14px;color:var(--mut)}.tile.on{border-color:var(--green);background:#eaf6ee}
+.tile.r{background:#fdeceb;border-color:#e6a29d}.tile.y{background:#fff4e6;border-color:#e9b46a;min-height:104px}
+.tag{font-size:13px;font-weight:700;border-radius:30px;padding:2px 9px;display:inline-block;background:#e9eef1;color:#475761}
+.tag.w{background:#e3eefa;color:#1c5a8f}.tag.me{background:#f6eddb;color:#74551f}.tag.ok{background:#dff1e7;color:var(--green)}.tag.bad{background:#fde3e1;color:var(--red)}.tag.wait{background:#ffeccd;color:#85500a}
+.step{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:9px;margin-bottom:8px}
+.step.d{background:#eaf6ee;border-color:#9bc7ae}.step.m{background:#fff4e6;border-color:#e9b46a}
+.tick{flex:none;width:52px;height:52px;border-radius:14px;border:2px solid #b9c5cb;background:#fff;font-size:25px;line-height:1}
+.step.d .tick{background:var(--green);border-color:var(--green);color:#fff}.step.m .tick{border-color:#e9b46a;background:#fff}
+.step .tx{flex:1}.step .tx b{display:block;font-size:17px;line-height:1.3}.step .tx small{font-size:14px;color:var(--mut);display:block}
+.more{flex:none;width:46px;height:52px;border:0;background:#eef2f4;border-radius:13px;font-size:20px;font-weight:800}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;box-shadow:0 -5px 20px #15291418;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.bottom>div{max-width:576px;margin:auto;display:flex;gap:9px}
+.btn{min-height:52px;padding:8px 15px;border:1px solid var(--line);border-radius:13px;background:#fff;font-weight:750}
+.btn.p{background:var(--green);border-color:var(--green);color:#fff}.btn.sos{background:var(--red);border-color:var(--red);color:#fff}.btn.b{background:var(--layer);border-color:var(--layer);color:#fff}
+.btn.f{flex:1}.btn.w{width:100%;margin-top:9px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px}
+.card p{margin:6px 0}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.over{position:fixed;inset:0;background:#15202888;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:600px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 15px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 4px;font-size:20px}.opts{display:grid;gap:9px;margin-top:13px}.opts.two{grid-template-columns:1fr 1fr}
+.opt{min-height:56px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 13px;text-align:left;font-weight:700;display:flex;gap:11px;align-items:center}
+.opt i{font-style:normal;font-size:24px;line-height:1}.opt small{display:block;font-weight:500;color:var(--mut);font-size:14px}.opt.on{border-color:var(--green);background:#eaf6ee}
+.note{border-radius:13px;background:#e9f1f8;color:#234a69;padding:11px 13px;margin:11px 0;font-size:15px}.note.warn{background:#fff4e6;color:#7d4d0a}.note.bad{background:#fdeceb;color:#8a1f18}
+.kids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.kid{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 2px;text-align:center;font-weight:700;font-size:14px;min-height:78px}.kid span{display:block;font-size:30px;line-height:1.2}.kid.on{border-color:var(--green);background:#eaf6ee}
+.line{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.line .g{flex:1}.line .tag{align-self:center;flex:none}.line .ic{font-size:21px}
+.prog{height:12px;border-radius:9px;background:#dfe5e8;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--green)}
+.inp{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:#fff}
+.grid{display:grid;grid-template-columns:58px repeat(4,minmax(0,1fr));gap:6px;font-size:14px;text-align:center}
+.grid>*{border-radius:10px;padding:9px 3px;font-weight:700}.grid .h{color:var(--mut);padding:2px}.grid .c{text-align:left;padding-left:2px}
+.g0{background:#dff1e7;color:var(--green)}.g1{background:#ffeccd;color:#85500a}.g2{background:#fde3e1;color:var(--red)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.num{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 5px;text-align:center}.num b{display:block;font-size:29px;line-height:1.15}.num small{font-size:13px;color:var(--mut);display:block;line-height:1.3}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:4px 9px;margin:11px 0;font-size:15px}.bar .t{grid-column:1/3;font-weight:650}.bar .b{background:#e7ecef;border-radius:8px;height:18px}.bar .b i{display:block;height:18px;border-radius:8px;background:#5c93c4}.bar .b i.x{background:#d9822b}.bar em{font-style:normal;font-weight:800;line-height:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#22303a;color:#fff;padding:11px 17px;border-radius:12px;z-index:80;font-weight:650;max-width:90vw;text-align:center;pointer-events:none}
+.gh{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}.gh b{flex:1;font-size:16px}.gh .btn{min-height:44px;padding:4px 13px;font-size:15px}
+.fix{background:#e9eef1;border-radius:15px;padding:12px 14px;margin:0 0 9px}.fix b{display:block;font-size:15px}.fix span{font-size:14px;color:#475761}
+.ord{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #a9c8e4;border-radius:15px;padding:7px 7px 7px 2px;margin-bottom:8px;user-select:none;-webkit-user-select:none}.ord.drag{background:#e3eefa;box-shadow:0 6px 18px #16293a33}
+.hd{flex:none;width:32px;height:52px;display:grid;place-items:center;font-size:22px;color:#7d8c95;touch-action:none;cursor:grab}
+.ord .ic{font-size:24px;line-height:1}.ord .tx{flex:1}.ord .tx b{display:block;font-size:16px;line-height:1.25}
+.sq{flex:none;width:44px;height:48px;border:1px solid var(--line);background:#f4f6f7;border-radius:12px;font-size:18px;font-weight:800}.sq:disabled{opacity:.3}
+.addb{width:100%;min-height:56px;border:2px dashed #9fb4c4;background:transparent;border-radius:15px;font-weight:700;margin-bottom:9px;color:#1c5a8f}
+.strip{font-size:19px;letter-spacing:1px;margin:7px 0 0}.strip i{font-style:normal;color:#9aa7ae;font-size:14px;margin:0 2px}
+.mon{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:11px}.mon button{min-height:48px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-weight:700}.mon button.in{background:#efe7fa;border-color:#b79ddd}.mon button.on{background:#5f3f96;border-color:#5f3f96;color:#fff}
+.grow{padding:11px 0;border-bottom:1px solid var(--line)}.grow:last-child{border:0}.grow .fr{color:var(--mut);font-size:15px}.grow .to{font-weight:700}.tag.v{background:#efe7fa;color:#5f3f96}
+.wk{display:grid;grid-template-columns:46px repeat(2,minmax(0,1fr));gap:6px 8px;align-items:stretch}
+.wk .hh{font-size:14px;font-weight:700;text-align:center;color:var(--mut);line-height:1.25}.wk .hh small{display:block;font-weight:500;font-size:13px}
+.wd{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1.2;border-radius:13px}.wd small{font-weight:600;font-size:13px;color:var(--mut)}.wd.now{background:var(--layer);color:#fff}.wd.now small{color:#fff}
+.wc{position:relative;min-height:84px;border:2px solid;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 4px;text-align:center}
+.wc em{font-style:normal;font-size:16px;line-height:1.25;white-space:nowrap;margin-top:1px}.wc.todo{background:#fff;border-style:dashed}.wc.todo em{opacity:.45}.wc.sent{opacity:.8}
+.wc b{font-size:24px;line-height:1.12;letter-spacing:-.4px}.wc span{font-size:17px;font-weight:700;line-height:1.2}
+.wc.now{box-shadow:0 0 0 3px var(--layer)}.wc i{position:absolute;top:5px;left:7px;font-style:normal;font-size:16px;line-height:1.2}
+.st{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:800;line-height:1;color:#fff}.st.todo{background:#c2660c}.st.ok{background:#1c7457}.st.sent{background:#66757f}.wc .st{position:absolute;top:5px;right:6px}
+.seg{display:flex;gap:3px;background:#e2e8eb;border-radius:12px;padding:3px;flex:none}.seg button{border:0;background:transparent;min-height:44px;padding:0 13px;border-radius:10px;font-weight:700}.seg button.on{background:#fff;color:var(--layer);box-shadow:0 1px 4px #1629331f}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:6px}.nav .sq{background:#fff}.nav div{flex:1;text-align:center;font-weight:700;line-height:1.25}.nav small{display:block;font-weight:700;font-size:14px}.nav small.w{color:#a4540a}.nav small.k{color:var(--green)}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cal .h{text-align:center;font-weight:700;font-size:14px;color:var(--mut)}
+.cd{border:1.5px solid var(--line);background:#fff;border-radius:13px;min-height:84px;padding:4px 3px;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center}.cd b{font-size:14px;line-height:1.3;color:var(--mut)}.cd.now{border-color:var(--layer);box-shadow:0 0 0 2px var(--layer)}.cd.now b{color:var(--layer)}
+.cd.hol{background:#e9eef1;align-items:center;justify-content:flex-start;color:#475761;font-size:13px;font-weight:700}.cd.nil{background:transparent;border-color:transparent}
+.cp{border-radius:8px;font-size:13px;font-weight:700;line-height:1.2;padding:4px 0;white-space:nowrap}.cp.todo{background:#fff;color:#a4540a;box-shadow:inset 0 0 0 1.5px #d9822b}.cp.ok{background:#1c7457;color:#fff}.cp.sent{background:#e4eaed;color:#54636c}
+.step .miss{color:#a4540a;font-weight:700}
+.stp{display:flex;align-items:center;gap:10px;margin:14px 0}.stp span{flex:1;font-weight:700}.stp b{font-size:30px;min-width:52px;text-align:center}.stp button{width:58px;height:56px;border-radius:15px;border:1.5px solid var(--line);background:#f4f6f7;font-size:26px;font-weight:800}
+.sE{background:#e6f0fa;border-color:#8fb9de;color:#1c5a8f}.sB{background:#fff1dd;border-color:#e6b46d;color:#85500a}.sM{background:#e4f4ea;border-color:#8fc3a5;color:#1c6a4f}.sC{background:#fbe8e6;border-color:#e2a39d;color:#99281f}
+.sS{background:#efe7fa;border-color:#b79ddd;color:#5f3f96}.wc.sS b{font-size:18px}.wc.sS span{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wc.sS.wait{background:#f7f4fb;border-color:#ded2ee}
+.cp.sup{background:#efe7fa;color:#5f3f96}.bigcard.call{background:#e3eefa;border-color:var(--layer)}.bigcard.call small{color:#1c5a8f}
+.job{display:flex;gap:13px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid #c9b6e6;border-radius:18px;padding:13px;margin-bottom:10px}.job .ic{font-size:34px;line-height:1}.job .tx{flex:1}.job b{display:block;font-size:18px;line-height:1.3}.job small{display:block;font-size:15px;color:#475761;line-height:1.4}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 13px}.pick button{min-height:46px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 13px;font-weight:700}.pick button.on{border-color:var(--layer);background:#e3eefa;color:#1c5a8f}.lbl{font-weight:700;font-size:15px}.wc.hol{grid-column:2/4;background:#e9eef1;border-color:#d3dce1;color:#475761;min-height:58px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}.duo .hh{text-align:center;font-size:14px;font-weight:700;color:var(--mut);margin-bottom:3px}.duo .wc{width:100%;min-height:92px}.duo .wc small{font-size:14px;font-weight:700;margin-top:3px;white-space:nowrap}
+.p14{background:#fff;border:2px solid #e9b46a;border-radius:18px;padding:12px;margin-bottom:12px}.p14.red{border-color:var(--red)}.p14.ok{border-color:#87b69a}
+.p14 .hd14{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px}.p14 .hd14 b{font-size:18px}.p14 .hd14 span{font-weight:800;font-size:16px;color:var(--warn);white-space:nowrap}.p14.red .hd14 span{color:var(--red)}.p14.ok .hd14 span{color:var(--green)}
+.p14 .rw{font-size:13px;font-weight:700;color:var(--mut);margin:7px 0 4px}.p5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.pd{min-height:54px;border:0;border-radius:11px;padding:4px 1px;font-size:13px;line-height:1.3;font-weight:600;text-align:center}.pd b{display:block;font-size:16px;font-weight:800}.pd.ok{background:#dff1e7;color:#14573f}.pd.no{background:#ffeccd;color:#85500a}.pd.bad{background:var(--red);color:#fff}.pd.hol{background:#e9eef1;color:#54636c}.pd.hol b{font-size:13px;line-height:21px}.pd.off{background:transparent;color:#9aa7ae}.pd.now{box-shadow:0 0 0 2.5px var(--layer)}
+.p14 .btn{margin-top:11px;font-size:17px;min-height:56px}
+@media(max-height:740px){.p14{padding:9px 11px}.p14 .rw{margin:4px 0 2px}.pd{min-height:48px}.p14 .btn{margin-top:8px;min-height:50px}.duo{margin-bottom:8px}.duo .wc{min-height:82px}}.drh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 5px}.drh b{font-size:18px}.drh span{font-weight:800;font-size:16px;color:var(--warn)}.drh.ok span{color:var(--green)}
+.tile.wide{grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;min-height:74px;padding:10px 15px;gap:13px}.tile.wide span.tx{flex:1}.tile.wide b,.tile.wide small{display:block}
+.st.late{background:var(--red)}.wc.late{background:#fdeceb;border-color:var(--red);border-style:dashed;color:#8a1f18}.cp.late{background:var(--red);color:#fff}
+.rp{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:62px}.rp .st{flex:none;width:28px;height:28px}.rp .g{flex:1}.rp b{display:block;font-size:16px;line-height:1.3}.rp small{font-size:14px;color:var(--mut)}.rp.late{background:#fdeceb;border-color:var(--red)}.rp.late small{color:var(--red);font-weight:700}
+.push{background:#22303a;color:#fff;border-radius:18px;padding:14px;margin-top:12px}.push b{display:block;font-size:16px}.push small{font-size:13px;color:#c6d1d8}.push p{margin:5px 0 0}
+.lg{display:flex;flex-wrap:wrap;gap:6px 11px;justify-content:center;margin-top:11px;font-size:14px;color:var(--mut)}.lg i{font-style:normal}.lg .st{width:19px;height:19px;font-size:12px;margin-right:5px}
+.foot{margin-top:24px;font-size:13px;color:var(--mut);text-align:center}.foot button{background:none;border:0;text-decoration:underline;min-height:44px}
+.msg{white-space:pre-wrap;background:#e7f6e4;border-radius:14px;padding:12px;margin:10px 0;font-size:15px}
+
+.net{background:#fff4e6;color:#7d4d0a;font-weight:700;font-size:14px;text-align:center;padding:8px 12px;border-bottom:1px solid #e9b46a}.net.bad{background:#fdeceb;color:#8a1f18;border-color:#e6a29d}.net button{border:0;background:none;text-decoration:underline;font-weight:800;min-height:32px;padding:0 6px}
+.ava{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e3eefa;color:#1c5a8f;font-weight:800;font-size:16px;flex:none}.kid .ava{margin:2px auto 3px;display:grid;font-size:17px;line-height:1}.kid{overflow:hidden;line-height:1.2;padding:8px 4px}
+.home{background:#ffffff24;border:0;color:#fff;border-radius:11px;min-width:44px;min-height:44px;font-size:20px;font-weight:800;text-decoration:none;display:grid;place-items:center}
+.load{min-height:60vh;display:grid;place-items:center;text-align:center;color:var(--mut);font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}.chips button{min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:5px 12px;font-weight:700}.chips button.on{border-color:var(--layer);background:#e3eefa;color:#1c5a8f}
+.wc.none{background:#eef1f3;border-color:#d3dce1;color:#54636c}.sL{background:#eef0fb;border-color:#aab2e2;color:#3a4694}.sL span{font-size:15px}.st.none{background:#9aa7ae}.pd.none{background:#eef1f3;color:#54636c}
+.btn:disabled{opacity:.5}
+.tick.lk{text-decoration:none;display:grid;place-items:center}
+
+.xb{min-height:46px;padding:6px 12px;flex:none}.tx .xb,.g .xb{margin-top:8px;width:100%}.xr{background:#e3eefa;border-color:#7fb0da;padding:12px 14px}.xr .ic{font-size:28px}.xr b{font-size:17px}
+.tb3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}.tb3 button{min-height:62px;border:1.5px solid var(--line);background:#fff;border-radius:14px;font-weight:750;font-size:16px;line-height:1.25;padding:4px}.tb3 button i{display:block;font-style:normal;font-size:21px;line-height:1.2}.tb3 button.on{background:var(--layer);border-color:var(--layer);color:#fff}
+.hero h1{overflow-wrap:anywhere}.xc{margin-top:0}
+
+/* 习题画法的样式，全部在 .exv 底下。由 build_exview.py 产生 */
+.exv .kai{font-family:'LXGW WenKai',KaiTi,'Kaiti SC',STKaiti,serif}
+.exv .board{background:#fdfefe;border:9px solid #b9c4ca;border-radius:12px;box-shadow:inset 0 0 0 2px #8f9ea6;padding:14px 13px;font-size:calc(20px*var(--z,1));line-height:1.45;color:#173a8c;font-weight:600;overflow-wrap:anywhere}
+.exv .board .t2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.exv .board .t2 span{border-bottom:1.5px solid #c9d5ea;padding:5px 7px}
+.exv .board .t2 span:nth-child(even){border-left:1.5px solid #c9d5ea}
+.exv .board .t2 .h{font-weight:800;border-bottom:3px solid #173a8c}
+.exv .board .hd2{margin:14px 0 4px;color:#53656f;font-size:14px;font-weight:700;border-top:2px dashed #c3ced4;padding-top:9px}
+.exv .board .a{color:#c02b1d}
+.exv .board .big{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:calc(38px*var(--z,1));line-height:1.3;font-weight:400}
+.exv .board .ln{padding:2px 0}
+.exv .board .cn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;font-size:calc(27px*var(--z,1));font-weight:400}
+.exv .board .cn i{font-style:normal;font-size:.7em}
+.exv .nb{--lh:calc(42px*var(--z,1));background:#fffef8 repeating-linear-gradient(transparent 0 calc(var(--lh) - 1.5px),#b9d3e6 calc(var(--lh) - 1.5px) var(--lh));border:1px solid #d9d3bd;border-left:12px solid #e7b04f;border-radius:4px 12px 12px 4px;padding:0 10px 0 0;font-size:calc(19px*var(--z,1));line-height:var(--lh);color:#2d3440;overflow:hidden}
+.exv .nb>div{border-left:2px solid #eba9a2;margin-left:22px;padding-left:9px;min-height:var(--lh)}
+.exv .nb .tt{font-weight:700;text-decoration:underline;text-underline-offset:5px}
+.exv .nb .dt{text-align:right;font-size:15px;color:#66757f}
+.exv .nb .w{color:#1c5a8f}
+.exv .nb .t2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));white-space:nowrap}
+.exv .nb .eg{white-space:nowrap;background:#fff1c9;border-radius:6px;padding:2px 6px;font-size:13px;color:#74551f;font-weight:700}
+.exv .sqb{background:#fffef8;border:1px solid #d9d3bd;border-left:12px solid #e7b04f;border-radius:4px 12px 12px 4px;padding:12px;overflow:hidden}
+.exv .sqb .r{display:flex}
+.exv .sqb .r+.r{margin-top:-1.5px}
+.exv .sqb .r.gp{margin-top:9px}
+.exv .sqb i{flex:none;width:44px;height:44px;border:1.5px solid #9cc3a6;margin-right:-1.5px;display:grid;place-items:center;font-style:normal;font-size:30px;line-height:1}
+.exv .tch{counter-reset:t}
+.exv .tch p{margin:0;padding:11px 0 11px 42px;border-bottom:1px solid var(--line);position:relative;font-size:calc(17px*var(--z,1));line-height:1.45}
+.exv .tch p:last-child{border:0}
+.exv .tch p::before{counter-increment:t;content:counter(t);position:absolute;left:0;top:10px;width:29px;height:29px;border-radius:50%;background:#e3eefa;color:#1c5a8f;font-weight:800;display:grid;place-items:center;font-size:15px}
+.exv .tch p.im{background:#fff4e6;border-radius:12px;padding-left:42px;font-weight:700;color:#7d4d0a;border:0}
+.exv .tch p.im::before{content:'!';left:6px;background:#e9b46a;color:#fff}
+.exv .nb .t2>*{overflow:hidden;text-overflow:ellipsis}
+.exv .nb .t2.h2{white-space:normal;font-size:.86em;line-height:calc(var(--lh)/2)}
+.exv .nb .t2.h2>*{min-height:var(--lh);display:flex;align-items:center}
+.exv .board .tt3{display:grid;border-bottom:1.5px solid #c9d5ea}
+.exv .board .tt3 span{padding:4px 7px;min-height:1.5em}
+.exv .board .tt3 span+span{border-left:1.5px solid #c9d5ea}
+.exv .board .tt3 .h{font-weight:800}
+.exv .board .tt3:has(.h){border-bottom:3px solid #173a8c}
+.exv .board .pl2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+.exv .board .pl2 span:last-child{color:#1c7457}
+.exv .board .gr2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(150px,var(--gw,0px))),1fr));gap:3px 14px}
+.exv .bl{display:inline-block;min-width:2em;text-align:center}
+.exv .board .bxl{display:flex;gap:12px;align-items:baseline;padding:2px 0}
+.exv .board .bxl span:first-child{font-size:1.7em;font-weight:400}
+.exv .board .bxl .a{font-size:.8em}
+.exv .cs{display:flex;flex-wrap:wrap;gap:2px 5px;font-weight:400;padding:5px 0}
+.exv .cs span{display:flex;flex-direction:column;align-items:center;font-size:1.25em;line-height:1.15}
+.exv .cs i{font:700 14px/22px Arial,sans-serif;width:26px;height:24px;border:1.5px solid #9bb1d6;border-radius:5px;color:#c02b1d;text-align:center}
+.exv .nb .csw{line-height:1.2;min-height:calc(var(--lh)*2);display:flex;align-items:center}
+.exv .nb .t2>span+span,.exv .nb .t2>b+b{border-left:1.5px solid #e3c7a0;padding-left:7px}
+.exv .tp{display:block;max-width:100%;max-height:150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;margin:0 0 10px}
+.exv .tag.un{background:#ffe3b8;color:#7d4300}
+.exv .tag.nw{background:#efe7fa;color:#5f3f96}
+.exv .tag.rl{background:#dff1f3;color:#0d5a66}
+.exv .board .tt3 span{overflow-wrap:break-word}
+@media(max-width:480px){.exv .board .tt3 span{padding:4px 5px}
+}
+.exv .nb .t2.h2>b{white-space:normal;text-overflow:clip;font-size:.92em}
+.exv .nb .t2>*{text-overflow:clip}
+.exv .nb .t2{white-space:normal}
+.exv .nb .t2>*{overflow-wrap:break-word}
+.exv .nb .t2>span+span{padding-left:5px}
+.exv .tch p,.exv .nb .tt,.exv .board .ln,.exv .nb>div{overflow-wrap:anywhere}
+.exv .nb .t2.h2{line-height:1.25}
+.exv .nb .t2.h2>b{padding-top:2px}
+.exv .nb .t2.h2>b{display:block}
+.exv .tag.ro{background:#dff1e7;color:#1b5f3c}
+.exv .mh3{font-weight:800;margin:12px 2px 7px;font-size:17px}
+.exv .tch.og p{padding-left:2px;font-size:calc(16px*var(--z,1));border:0;padding-top:4px;padding-bottom:4px}
+.exv .tch.og p::before{display:none}
+.exv .vp{margin:8px 0 8px 42px;font-size:calc(21px*var(--z,1));font-weight:700;background:#f6f9fb;border-radius:10px;padding:8px 14px;width:fit-content}
+.exv .vp>div{display:flex}
+.exv .vp i{font-style:normal;width:1em;height:1.35em;line-height:1.35;text-align:center}
+.exv .vp .hl{border-top:2.5px solid currentColor;height:3px}
+.exv .mx em{font-style:normal}
+.exv .mgd{display:grid;gap:12px 14px;margin-top:8px}
+.exv .mq{display:flex;gap:6px;align-items:flex-start;min-width:0}
+.exv .mq>em{flex:0 0 1.45em;font-style:normal;font-weight:700}
+.exv .mq>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:.3em .6em}
+.exv .nw{white-space:nowrap}
+.exv .mb{text-decoration:none;display:inline-block;min-width:var(--w);border-bottom:2px solid currentColor;text-align:center;min-height:1.35em;line-height:1.35;vertical-align:baseline}
+.exv .mq i,.exv .mmt i,.exv .vt i,.exv .fr i{font-style:normal}
+.exv .mv{display:flex;align-items:flex-start;gap:.3em 1em;flex-wrap:wrap}
+.exv .vt{display:inline-flex;flex-direction:column;align-self:flex-start;margin-left:.9em;line-height:1.3}
+.exv .vr{display:flex}
+.exv .vr i{width:.95em;height:1.3em;text-align:center}
+.exv .vr.vl{border-top:2px solid currentColor;border-bottom:2px solid currentColor;min-height:1.4em}
+.exv .vr.vl i{line-height:1.4}
+.exv .ul{border-bottom:.11em solid currentColor;font-weight:inherit;padding-bottom:.02em}
+.exv .un{font-size:1.35em;line-height:1.25;min-width:1.6em;font-weight:inherit}
+.exv .mf{display:flex;flex-wrap:wrap;gap:.3em .9em;align-items:flex-end}
+.exv .mf small{font-size:.72em;font-weight:600;opacity:.85}
+.exv .mc{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .7em}
+.exv .mo{display:inline-flex;flex-wrap:wrap;gap:.25em .7em}
+.exv .op{padding:.02em .5em;border:2px solid transparent;border-radius:1em;white-space:nowrap}
+.exv .op+.op{position:relative}
+.exv .op+.op::before{content:'/';position:absolute;left:-.6em;color:#8796a0;font-weight:400}
+.exv .rg{display:inline-grid;place-items:center;min-width:2.1em;height:2.1em;border:2px solid transparent;border-radius:50%;font-size:1.15em}
+.exv .yes{border:2px solid currentColor!important}
+.exv .tk{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid #5d6c76;border-radius:.3em;line-height:1;vertical-align:middle}
+.exv .sq1{display:inline-flex;flex-wrap:wrap;align-items:flex-end;gap:.25em .12em}
+.exv .sq1 i{min-width:1.95em;height:1.75em;line-height:1.75em;text-align:center}
+.exv .sq1 i.e{border:2px solid #7b8b96;border-radius:.28em;background:#fff;line-height:1.6em}
+.exv .sq1>b{font-weight:400;opacity:.55}
+.exv .sq1.gv{width:100%}
+.exv .sq1.gv i{border:1.5px dashed #a9b6bf;border-radius:.28em;line-height:1.6em;margin-right:.3em}
+.exv .mpk{display:inline-flex;flex-wrap:wrap;gap:.3em .55em;align-items:flex-end}
+.exv .mpk>span{display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:.12em .45em;border:2px solid transparent;border-radius:1em;min-width:1.9em;text-align:center}
+.exv .mpk.mwp i{font-size:.8em;line-height:1.2}
+.exv .mpk.mwp>span{border-radius:.7em;padding:.3em}
+.exv .mi,.exv .mtop{width:min(var(--mw),calc(var(--mh)*var(--r)));height:auto;aspect-ratio:var(--r);display:inline-block;vertical-align:middle}
+.exv .mi{--mw:4.4em;--mh:3.7em}
+.exv .ms{width:3.1em;height:3.1em;vertical-align:middle}
+.exv .ms.clk{width:5.4em}
+.exv .mp{display:flex;flex-wrap:wrap;gap:.35em;width:100%}
+.exv .mp.n1 .mi{--mw:min(100%,12em);--mh:6em}
+.exv .mg{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;width:100%}
+.exv .mg .g{display:flex;flex-wrap:wrap;gap:.15em;padding:.2em .3em;border:1.5px dashed #b4c0c8;border-radius:.5em;max-width:10.6em}
+.exv .mg .mi{--mw:1.9em;--mh:1.9em}
+.exv .mr5{display:flex;gap:.2em;width:100%}
+.exv .mr5>span{flex:0 1 3.2em;border:2px solid transparent;border-radius:50%;padding:.3em;display:grid;place-items:center;min-width:0}
+.exv .mr5 .mi{--mw:100%;--mh:2.6em}
+.exv .mpr{display:flex;flex-wrap:wrap;gap:.5em 1.1em}
+.exv .mpr>span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3em}
+.exv .mpr .mi{--mh:6em;--mw:6em}
+.exv .nl{display:grid;width:min(100%,20em);border-top:2.5px solid currentColor;margin:.5em 0 .1em}
+.exv .nl i{text-align:center;position:relative;padding-top:.45em;line-height:1.2}
+.exv .nl i::before{content:'';position:absolute;left:calc(50% - 1px);top:-.3em;height:.6em;border-left:2.5px solid currentColor}
+.exv .ma{flex:1 1 100%;min-height:1.6em;border-bottom:2px solid currentColor}
+.exv .tx{min-width:0;overflow-wrap:break-word}
+.exv .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;font-size:.82em;margin:0 .15em}
+.exv .fr i+i{border-top:1.5px solid currentColor}
+.exv .mmt em{white-space:nowrap}
+.exv .mmt>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.3em;align-items:center;padding:.25em 0}
+.exv .mmt>div>span{display:flex;align-items:center;gap:.45em}
+.exv .ml{min-width:0}
+.exv .dot{width:.5em;height:.5em;border-radius:50%;background:currentColor;flex:none}
+.exv .mmt>div>span:first-child .dot,.exv .mtr>span:first-child .dot{margin-left:auto}
+.exv .mbk{display:flex;flex-wrap:wrap;gap:.2em .9em;border:2px solid #a9b6bf;border-radius:.5em;padding:.25em .7em;margin:.35em 0;font-size:.88em}
+.exv .mtop{display:block;--mw:100%;--mh:230px;margin:6px 0}
+.exv .nb.mx{background:#fffef8;line-height:1.5;padding:0 10px 12px 0}
+.exv .nb.mx>div{min-height:0;padding-top:6px}
+.exv .nb.mx .mgd{gap:0 12px;margin-top:0}
+.exv .nb.mx .mq{border-bottom:1.5px solid #b9d3e6;padding:9px 0}
+.exv .nb.mx .mbk,.exv .nb.mx .mtop{margin-left:32px}
+.exv .mq.bs{align-items:baseline}
+.exv .mq.k-fld>em{padding-top:.2em}
+.exv .mmt .nw,.exv .mmt em{flex:none}
+.exv .mmt{font-size:.97em}
+.exv .mmt .mi{--mw:3.5em;--mh:3.4em}
+.exv .mmt .ms{width:2.9em;height:2.9em}
+.exv .mmt>div{grid-template-columns:minmax(0,1fr) auto;gap:.9em}
+.exv .mmt>div>span:last-child{min-width:5.2em}
+.exv .mmt .ml,.exv .ml span{overflow-wrap:normal;word-break:normal}
+.exv .mmt{font-size:.93em}
+.exv .mmt>div>span{gap:.38em}
+.exv .home{color:#fff;text-decoration:none;font-size:24px;font-weight:800;min-width:44px;min-height:44px;display:grid;place-items:center}
+.exv .hm,.exv .fl{display:inline-grid;place-items:center;text-decoration:none}
+.exv .fl{position:relative;cursor:pointer;width:100%}
+.exv .fl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.exv .fl:focus-within{outline:3px solid #f0a23a;outline-offset:2px}
+.exv .load h1{font-size:22px;color:var(--ink,#22303a);margin:8px 0}
+.exv .pdf{margin:4px 0 10px}
+.exv .pdf summary{min-height:44px;display:flex;align-items:center;color:var(--layer);font-weight:700;cursor:pointer}
+.exv img[src=""]{visibility:hidden}
+</style></head><body>
+<header class="top"><div class="topin"><a class="home" href="../index.html" aria-label="Academee home">←</a><span class="brand">LessonGo</span><span class="ver">v13</span><span class="lang" id="lang"></span><nav class="mode" id="mode" style="display:none"></nav></div></header><div id="net"></div>
+<main class="shell" id="app"></main><div id="bot"></div><div id="ov"></div><div id="ts" aria-live="polite"></div>
+<script>
+/* 习题画法 · 习题系统第 1 版 · 给 LessonGo 用。由 build_exview.py 产生，不要手改 */
+window.ExView=(()=>{'use strict';
+const S={lang:'zh',mode:'t',t:{z:1},opt:{fs:20}};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=(en,zh)=>S.lang==='zh'?zh:en;
+let NAMES={'{student1}':'Adam','{student2}':'Mia','{student}':'Adam','{student3}':'Leo','{student4}':'Hana'}; // 没有给名字时用的
+const nm=s=>String(s??'').replace(/\{student\d?\}/g,m=>NAMES[m]||'Adam').replace(/\u00a0/g,' ');
+const one=s=>nm(s).replace(/\s*\n\s*/g,' ').replace(/ {2,}/g,' ').trim();
+const SUB={ENG:['English','英文'],BM:['BM','国文'],MD:['Mandarin','华文'],MS:['Maths','数学']},su=s=>SUB[s]?T(...SUB[s]):s;
+const TY={'造句':'Sentences','填表':'Fill the table','笔顺':'Stroke order','笔顺＋数笔画':'Stroke order + count','笔顺练习':'Three-line writing','数笔画':'Count strokes','部首':'Radicals','构词':'Word building','构词后造句':'Words, then sentences','形似字构词后造句':'Look-alike characters','近反义词／同音字':'Opposites, same sounds','词类（动词／名词）':'Verbs and nouns','词根／词缀':'Root words + imbuhan','数词':'Number words','量词':'Measure words','单复数':'Singular & plural','冠词':'Articles','计算':'Sums','教学页':'Teaching page'},ty=e=>{const t=e.page==='teach'?'教学页':e.ex_type;return T(TY[t]||t,t)};
+/* 资料库回来的题 → 画面用的物件。可以一级一级加进来 */
+let BANK=[],PICS={},RT={},ROLES=[];
+function addBank(rows,pics){rows.forEach(e=>{const o={original_no:'',lesson_no:'',grammar:'',instruction:'',whiteboard:'',teach:'',teach_source:'',book_sample:'',week_role:'',...e,qs:e.questions||[]};o.unsure=o.qs.filter(q=>q.s).length;o.fresh=o.qs.filter(q=>q.x).length;o.hay=[o.original_no,o.grammar,o.instruction,o.ex_type,o.skill||'',o.role||'',...o.qs.map(x=>x.q+' '+x.a+' '+(x.t||''))].join(' ').toLowerCase();BANK.push(o);MAP[o.ex_code]=o});addPics(pics)}
+function addPics(p){for(const n in p||{}){PICS[n]=p[n][0];RT[n]=p[n][1]||1}}
+const MAP={},EX=c=>MAP[c];
+const isCn=e=>e.subject==='MD',cn=e=>isCn(e)?' kai':'';
+const role=(l,s,w)=>(ROLES.find(r=>r.level===l&&r.subject===s&&r.week===+w)||{}).role||'';
+const roleT=r=>r==='温习周'?T('Revision week','温习周'):r==='备用周'?T('Spare week','备用周'):r;
+/* 华文换行：一个词不断成两行（老虎、汽车）。很旧的手机没有分词，就照平常换行 */
+const ZHW=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('zh',{granularity:'word'}):null;
+const zhw=s=>{s=String(s??'');if(!ZHW)return esc(s);return s.split(/([\u3400-\u9fff]+)/).map((x,i)=>{if(!(i%2))return esc(x);const g=[];for(const{segment:w}of ZHW.segment(x)){const p=g[g.length-1];p&&p.length===1&&w.length===1?g[g.length-1]+=w:g.push(w)}const l=g[g.length-1];if(g.length>1&&(l.length===1||x.length<5)&&(g[g.length-2]+l).length<5)g.splice(-2,2,g[g.length-2]+l);return g.map(w=>w.length>1?`<nobr>${w}</nobr>`:w).join('')}).join('')},wdb=e=>isCn(e)?zhw:esc;
+const LINE=/（\u3000+）/,hasB=q=>/（[^）]*）/.test(q);
+/* 一张习题用哪一种格。印出来、白板、簿子都看它 */
+function form(e){if(e._f)return e._f;if(isM(e))return e._f='m';const t=e.ex_type,q=e.qs;let f='sen';
+ if(!q.length)f='none';else if(e.page==='teach')f='sen';else if(/^笔顺$|笔顺＋/.test(t))f='box';else if(t==='笔顺练习')f='l3';else if(t==='数笔画')f=q.every(x=>[...x.q].length===1)?'cnt':'cs';
+ else if(q.filter(x=>hasB(x.q)).length>q.length/2)f='inl';else if(/词类/.test(t))f='kn';else if(e.subject==='MS')f='eq';else if(/填表|词根|单复数|部首|冠词|数词/.test(t))f='tab';return e._f=f}
+const parts=a=>nm(a).split(' | ');
+function head(e){if(e._h!==undefined)return e._h;const I=one(e.instruction),p=I.split(' | '),n=Math.max(1,...e.qs.map(q=>parts(q.a).length)),f=form(e);let h=null,m;
+ if(f==='kn')h=['Kata Kerja','Kata Nama',''];else if(f==='tab'){if(n>1&&p.length===n)h=['',...p];else if(p.length===n+1)h=p;else if(m=I.match(/^Kata Dasar\s*\+\s*(Imbuhan.*)$/))h=['Kata Dasar','+ '+m[1]]}return e._h=h}
+const nA=e=>Math.max(1,...e.qs.map(q=>parts(q.a).length));
+const cols=e=>form(e)==='kn'?'minmax(0,1fr) minmax(0,1.15fr) minmax(0,2.3fr)':e.ex_type==='部首'?'minmax(0,1fr) minmax(0,3fr)':nA(e)>1?`minmax(0,1.5fr) repeat(${nA(e)},minmax(0,1fr))`:'minmax(0,1fr) minmax(0,1fr)';
+const cells=(e,q,on)=>{const l=form(e)==='kn'?nm(q.q).split(' ／ '):[nm(q.q)];return[...l.map(x=>[x,0]),...(on?parts(q.a):Array(nA(e)).fill('')).map(x=>[x,1])]};
+const strip=s=>nm(s).split('\n').map(x=>x.replace(/^\/\/\/.*?\/\/\//,'').replace(/^\s*[（(]草稿[）)]\s*/,'').trim()).filter(Boolean);
+const bookT=e=>{const m=nm(e.book_sample).split('\n').map(x=>x.trim()).find(x=>/^Making sentences/i.test(x));return m?m.split(/\(ask|\(choose/)[0].trim():''};
+const title=e=>isM(e)?mtitle(e):e.page==='teach'?(e.qs.length?one(e.instruction).replace(/ wk \d+.*$/,''):one(e.grammar)):one(e.instruction)||(e.ex_type==='笔顺练习'?'3-line writing':one(e.grammar));
+const rule=e=>{const g=nm(e.grammar).trim();return one(g).toLowerCase().replace(/\s/g,'')===title(e).toLowerCase().replace(/\s/g,'')?'':g};
+/* 提示：每题一样的不用重复，只有地方清单要给孩子看 */
+const wbank=e=>{if(e._b!==undefined)return e._b;const h=new Set(e.qs.map(q=>q.h||'').filter(x=>x.includes('；')));return e._b=h.size===1?[...h][0].split('；'):null};
+const exN=e=>/^（草稿）/.test(e.whiteboard)?(e.whiteboard.match(/→/g)||[]).length:0;
+const pic=e=>(e.pictures||[]).map(p=>PICS[p]).filter(Boolean);
+const brk=s=>esc(s).replace(/,(?=\S)/g,',<wbr>');
+const num=(q,c)=>[...nm(q.a).matchAll(/(.)=(\d+)/g)].map(m=>m[2]);
+/* 一题有两个数量词（一（ ）椰树五（ ）大树）：中间隔开，才看得出是两个 */
+const two=s=>s.replace(/([\u3400-\u9fff])([一二两三四五六七八九十])(?=（\u3000+）)/g,(m,a,b)=>'一二两三四五六七八九十'.includes(a)?m:a+'\u0001'+b);
+const fillB=(q,on,mk,w=esc)=>{const a=on?nm(q.a).split('、'):[];let i=0;const s=two(nm(q.q)),h=s.split(/(（[^）]*）)/).map(x=>{if(!/^（/.test(x))return w(x);if(LINE.test(x)){const v=a.length>1?a[i++]:on?nm(q.a):'';return mk(v)}const o=x.slice(1,-1).split('，');return '（'+o.map(v=>on&&nm(q.a).split('／').includes(v)?`<b class="ans">${w(v)}</b>`:w(v)).join('，')+'）'}).join('');return h.includes('\u0001')?h.split('\u0001').map(x=>`<span class="nw">${x}</span>`).join('\u3000<wbr>'):h};
+const ab=q=>{const m=nm(q.a).match(/^a\) (.*?) \/ b\) (.*)$/);return m?[m[1],m[2]]:null};
+const fills=q=>{const s=nm(q.q).replace(/[-\s]+$/,'');return !!s&&q.q!==q.a&&nm(q.a).startsWith(s)};
+
+const Q=(e,n)=>e.qs.find(q=>q.n===n);
+const vis=s=>[...s].reduce((a,c)=>a+(c>'\u2e80'?1:.53),0);
+/* ── 白板：原档有的照原档；原档没有分开印的，头两题做给孩子看 ── */
+function board(e,ord,ans){if(isM(e))return mboard(e,ord,ans);const f=form(e),L=strip(e.whiteboard),draft=/草稿/.test(e.whiteboard.slice(0,60)),n=exN(e),k=cn(e);let h='',note='';
+ if(!/^（草稿）/.test(e.whiteboard)&&L.length){const say=L.filter(l=>/^Teacher/.test(l)),body=L.filter(l=>!/^Teacher/.test(l)),pl=/^(.*?)\s*((?:\d+\)\s*)?(?:in|at|on) the .*)$/;note=say.map(s=>`<div class="note">${esc(s)}</div>`).join('');
+  const two=body.filter(l=>pl.test(l)).length>2;
+  if(body.some(l=>/ — /.test(l)))h=body.map(l=>{const[a,b]=l.split(' — ');if(!b){const p=l.split(' | ');return p.length>1?`<div class="tt3" style="font-size:.78em;grid-template-columns:1.5fr repeat(${p.length},minmax(0,1fr))"><span></span>${p.map(x=>`<span class="h">${brk(x)}</span>`).join('')}</div>`:`<div class="ln"><b>${esc(l)}</b></div>`}const c=b.split(' | ');return `<div class="tt3" style="font-size:.78em;grid-template-columns:1.5fr repeat(${c.length},minmax(0,1fr))"><span>${esc(a)}</span>${c.map(x=>`<span class="a">${ans?esc(x):''}</span>`).join('')}</div>`}).join('');
+  else h=body.map(l=>{const m=two&&l.match(pl);return m?`<div class="pl2"><span>${esc(m[1])}</span><span>${esc(m[2])}</span></div>`:`<div class="ln">${wdb(e)(l)}</div>`}).join('')}
+ else{const on=i=>ans||i<n,qs=ord.map(x=>Q(e,x)),H=head(e);if(!H)h+=`<div class="ln${k}"><b>${esc(title(e))}</b></div>`;
+  if(f==='tab'||f==='kn'){const g=`style="grid-template-columns:${cols(e)}${H&&H.length>2?';font-size:.78em':''}"`;if(H)h+=`<div class="tt3" ${g}>${H.map(x=>`<span class="h">${brk(x)}</span>`).join('')}</div>`;h+=qs.map((q,i)=>`<div class="tt3${k}" ${g}>${cells(e,q,on(i)).map(c=>`<span class="${c[1]?'a':''}">${esc(c[0])}</span>`).join('')}</div>`).join('')}
+  else if(f==='inl')h+=`<div class="${k} gr2" style="--gw:${(Math.max(...qs.map(q=>vis(two(one(q.q)).replace(/（\u3000+）/g,''))+(hasB(q.q)?4.1:0)))+1.7).toFixed(1)}em">${qs.map((q,i)=>`<div>${i+1}. ${fillB(q,on(i),v=>`（<span class="a bl">${esc(v)}</span>）`,wdb(e))}</div>`).join('')}</div>`;
+  else if(f==='box')h+=qs.map((q,i)=>`<div class="bxl"><span class="kai">${esc(q.q)}</span><span class="a">${on(i)?esc(q.a):''}</span></div>`).join('');
+  else if(f==='cnt')h+=`<div class="cn kai">${qs.map((q,i)=>`<span>${esc(q.q)} <i>＝ ${on(i)?`<span class="a">${esc(num(q)[0]||q.a)}</span>`:'___'} 画</i></span>`).join('')}</div>`;
+  else if(f==='cs')h+=qs.map((q,i)=>csHtml(q,on(i))).join('');
+  else h+=qs.map((q,i)=>`<div class="ln${k}">${f==='l3'?'':i+1+'. '}${wdb(e)(nm(q.q))}${on(i)&&q.a!==q.q?` <span class="a">${f==='eq'?'':'→ '}${wdb(e)(nm(q.a))}</span>`:''}</div>`).join('')}
+ return `<div class="board">${h}</div>${note}${draft?`<div class="sub" style="margin-top:7px"><span class="tag wait">${T('Draft','草稿')}</span> ${n?T('The original sheet has no board sample. The first 2 are done as examples.','原档没有白板样本，头 2 题先做给孩子看。'):T('Drafted, not from the original paper.','草拟的，不是原档。')}</div>`:''}`}
+const csHtml=(q,on)=>{const a=num(q);let i=0;return `<div class="cs kai">${[...nm(q.q)].map(c=>/[\u3400-\u9fff]/.test(c)?`<span>${esc(c)}<i>${on?esc(a[i++]??''):(i++,'')}</i></span>`:`<span class="p">${esc(c)}</span>`).join('')}</div>`};
+/* ── 簿子：孩子抄成什么样 ── */
+function book(e,ord,ans){if(isM(e))return mbook(e,ord,ans);const f=form(e),qs=ord.map(n=>Q(e,n)),n=Math.max(exN(e)?1:0,0),on=i=>ans||i<n,k=cn(e);
+ if(f==='none')return `<div class="card">${strip(e.book_sample).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`;
+ if(f==='box')return `<div class="sqb kai">${qs.map((q,i)=>`<div class="r${i?' gp':''}"><i>${esc(q.q)}</i>${'<i></i>'.repeat(14)}</div><div class="r">${'<i></i>'.repeat(15)}</div>`).join('')}</div>`;
+ const eg=`<span class="eg">${T('Example','例子')}</span>`,tt=(e.page==='teach'&&bookT(e))||title(e),H=head(e);let r='';
+ if(f==='tab'||f==='kn'){const g=`style="grid-template-columns:${cols(e)}${H&&H.length>5?';font-size:.68em':H&&H.length>2?';font-size:.8em':''}"`;r=(H?`<div class="t2 h2" ${g}>${H.map(x=>`<b>${brk(x)}</b>`).join('')}</div>`:`<div class="tt${k}">${esc(tt)}</div>`)+qs.map((q,i)=>`<div class="t2${k}" ${g}>${cells(e,q,on(i)).map(c=>`<span class="${c[1]?'w':''}">${c[0]?esc(c[0]):c[1]?'____':''}</span>`).join('')}</div>`).join('')}
+ else{r=`<div class="tt${k}">${esc(tt)}</div>`;
+  if(f==='inl')r+=qs.map((q,i)=>`<div class="${k}">${i+1}. ${fillB(q,on(i),v=>`（<span class="w">${esc(v)||'\u3000\u3000'}</span>）`,wdb(e))} ${i<n?eg:''}</div>`).join('');
+  else if(f==='cnt')r+=qs.map((q,i)=>`<div><span class="kai">${esc(q.q)}</span> ＝ <span class="w">${on(i)?esc(num(q)[0]||q.a):'____'}</span> 画 ${i<n?eg:''}</div>`).join('');
+  else if(f==='cs')r+=qs.map((q,i)=>`<div class="csw">${csHtml(q,on(i))}</div>`).join('');
+  else if(f==='l3')r+=qs.map(q=>`<div>${esc(q.q)}</div><div></div>`).join('');
+  else r+=qs.map((q,i)=>{const s=nm(q.q),x=ab(q),same=q.q===q.a;if(x)return `<div>${i+1}) ${esc(s)}</div><div>a) <span class="w">${on(i)?esc(x[0]):'__________'}</span></div><div>b) <span class="w">${on(i)?esc(x[1]):'__________'}</span></div>`;
+   if(same)return `<div>${i+1}. ${wdb(e)(s)}</div>`;if(f==='eq')return `<div>${i+1}. ${esc(s)} <span class="w">${on(i)?esc(nm(q.a)):'____'}</span></div>`;
+   if(on(i))return fills(q)?`<div>${i+1}. <span class="w">${esc(nm(q.a))}</span> ${i<n?eg:''}</div>`:`<div class="${k}">${i+1}. ${wdb(e)(s)} ${i<n?eg:''}</div><div class="w${k}" style="padding-left:30px">${wdb(e)(nm(q.a))}</div>`;
+   return fills(q)||!s?`<div>${i+1}. ${esc(s)} ____________</div>`:`<div class="${k}">${i+1}. ${wdb(e)(s)}</div><div style="padding-left:30px">____________________</div>`}).join('')}
+ return `<div class="nb"><div class="dt">${T('Date','日期')}：____</div>${r}<div></div></div>`}
+/* 怎样教分两块：上面是习题纸原来写的，下面是补的草稿。看 teach_source，不看标题 */
+const tp=e=>{const t=nm(e.teach).trim(),p=t.split('【怎样做（草稿）】'),L=s=>(s||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^（草稿教法/.test(x)),s=e.teach_source;return p.length>1?{org:L(p[0]),how:L(p[1])}:/^草稿$/.test(s)?{org:[],how:L(t)}:{org:L(t),how:[]}};
+function teach(e){if(isM(e))return mteach(e);const{org,how}=tp(e),P=pic(e),im=P.map(p=>`<img class="tp" src="${p}" alt="${T('Picture on the original sheet','原来习题纸上的图')}">`).join('');
+ if(!org.length&&!how.length)return `<div class="note warn">${T('No teaching notes yet.','还没有写怎样教。')}</div>${im}`;
+ const ln=l=>/^\*+/.test(l)?`<p class="im">${esc(l.replace(/^\*+\s*/,''))}</p>`:`<p>${esc(l)}</p>`;
+ return (org.length||im?`<div class="mh3">📄 ${T('On the original sheet','原来的习题纸')}${e.from?` <span class="tag w">${T('from','来自')} ${esc(e.from)}</span>`:''}</div>${org.length?`<div class="card tch og">${org.map(ln).join('')}</div>`:''}${im}`:'')+
+ (how.length?`<div class="mh3">👩‍🏫 ${T('How to do it','怎样做')} <span class="tag wait">${T('Draft','草稿')}</span></div><div class="card tch">${how.map(ln).join('')}</div><p class="sub">${org.length||im?'':T('The original sheet has no notes here. ','原来的纸这里没有写怎样教。')}${T('“How to do it” is a draft by Claude. No teacher has tried it yet.','「怎样做」是 Claude 草拟的，还没有老师试过。')}</p>`:'')}
+
+/* ══ 数学：每一种题型怎样画。白板 b、簿子 k、纸张 p 都用同一份 ══ */
+const isM=e=>e.subject==='MS';
+const BL=/＿+/g,noP=a=>nm(a).replace(/（.*$/,'').trim();
+const ACL={b:'a',k:'w',p:'ans'};
+const ENsk={'加法（要进位）':'Addition with carrying','减法（要借位）':'Subtraction with borrowing','加 1、2、3':'Add 1, 2, 3','减 1、2、3':'Take away 1, 2, 3','顺着数':'Counting on','倒着数':'Counting back','单数和双数':'Odd and even','数字的英文':'Number words','颜色和形状':'Colours and shapes','时间':'Time','十位和个位':'Tens and ones','比大小':'Bigger or smaller','大小、高矮、轻重、多少':'Big, tall, heavy, more','跳数和数轴':'Skip counting, number line','分数':'Fractions','中文应用题：减':'Chinese word problems: subtract','中文应用题：加':'Chinese word problems: add','数的组成':'Making numbers','立体图形':'Solid shapes','乘法':'Times table','排第几':'Position','最靠近的整十':'Nearest ten','满、半、空':'Full, half, empty','钱币':'Coins'};
+const sk=e=>T(ENsk[e.skill]||'Maths',e.skill);
+/* 系统自己画的图形 */
+const poly=(n,r=44,a0=-90)=>Array.from({length:n},(_,i)=>{const a=(a0+360*i/n)*Math.PI/180;return (50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)).toFixed(1)}).join(' ');
+const SH={circle:'<circle cx="50" cy="50" r="42"/>',whole:'<circle cx="50" cy="50" r="42" fill="#8a8a8a"/>',oval:'<ellipse cx="50" cy="50" rx="46" ry="29"/>',triangle:'<polygon points="50,8 94,88 6,88"/>',diamond:'<polygon points="50,4 84,50 50,96 16,50"/>',square:'<rect x="12" y="12" width="76" height="76"/>',rectangle:'<rect x="4" y="24" width="92" height="52"/>',star:`<polygon points="${Array.from({length:10},(_,i)=>{const r=i%2?18:46,a=(-90+36*i)*Math.PI/180;return (50+r*Math.cos(a)).toFixed(1)+','+(53+r*Math.sin(a)).toFixed(1)}).join(' ')}"/>`,heart:'<path d="M50 90 C18 64 6 46 8 30 C10 14 24 8 35 12 C43 15 48 22 50 28 C52 22 57 15 65 12 C76 8 90 14 92 30 C94 46 82 64 50 90Z"/>',cross:'<polygon points="36,8 64,8 64,36 92,36 92,64 64,64 64,92 36,92 36,64 8,64 8,36 36,36"/>',hexagon:`<polygon points="${poly(6,45,0)}"/>`,heptagon:`<polygon points="${poly(7)}"/>`,octagon:`<polygon points="${poly(8,45,22.5)}"/>`,decagon:`<polygon points="${poly(10,45,0)}"/>`,cylinder:'<path d="M22 20 V80 A28 11 0 0 0 78 80 V20"/><ellipse cx="50" cy="20" rx="28" ry="11"/><path d="M22 80 A28 11 0 0 1 78 80" fill="none" stroke-dasharray="4 4"/>'};
+const SEG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'],sg=(n,x)=>{const L={a:[3,0,17,0],b:[20,3,20,17],c:[20,23,20,37],d:[3,40,17,40],e:[0,23,0,37],f:[0,3,0,17],g:[3,20,17,20]};return [...SEG[n]].map(k=>{const[a,b,c,d]=L[k];return `<line x1="${x+a}" y1="${30+b}" x2="${x+c}" y2="${30+d}"/>`}).join('')};
+function shape(s){const[n,t]=s.split(' ');if(n==='digital_clock'){const[h,m]=t.split(':'),D=[...h].map(Number),w=D.length*30;return `<svg class="ms clk" xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect x="4" y="8" width="152" height="84" rx="12" fill="#e9eef1" stroke="#222" stroke-width="5"/><g stroke="#111" stroke-width="5.5" stroke-linecap="round">${D.map((d,i)=>sg(d,(D.length>1?17:40)+i*29)).join('')}<line x1="74" y1="41" x2="74" y2="41.5"/><line x1="74" y1="59" x2="74" y2="59.5"/>${sg(+m[0],88)}${sg(+m[1],118)}</g></svg>`}
+ return `<svg class="ms" xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="#fff" stroke="#222" stroke-width="3" stroke-linejoin="round">${SH[n]||''}</svg>`}
+const im=p=>p.startsWith('svg:')?shape(p.slice(4)):`<img class="mi" style="--r:${RT[p]}" src="${PICS[p]||''}" alt="">`;
+const fr=s=>esc(s).replace(/(\d+)\/(\d+)/g,'<span class="fr"><i>$1</i><i>$2</i></span>');
+/* 看题目是哪一种 */
+function mp(e,q){if(q._m)return q._m;const s=nm(q.q).trim(),a=nm(q.a).trim(),A=noP(a),m={s,a};let x;const S=k=>Object.assign(m,{k});
+ if(q.r)return q._m=S('match'),m.r=q.r,m.l=q.l||(x=s.split('→')[0].replace(BL,'').trim()),m;
+ if(q.d&&/→/.test(s))return q._m=S('match'),m.r='svg:'+q.d,m.l=s.split('→')[0].trim(),m;
+ q._m=m;const P=m.P=q.p||(q.d?['svg:'+q.d]:[]);
+ if(q.u){if(x=a.match(/^place value：(\w+)；digit value：(\d+)$/)){S('fld');m.F=[['Place value',x[1]],['Digit value',x[2]]];if(/Number Digit/.test(e.instruction))m.F.reverse();return m}
+  if(x=a.match(/^(\d+)（([a-z-]+)）$/))return S('fld'),m.F=[['Digit value',x[1]],['In word',x[2]]],m;
+  if(/^(tens|ones)$/.test(A)&&(/^Circle/.test(e.instruction)||/\//.test(s)))return S('ch'),m.pre=s.match(/^\d+/)[0],m.o=['tens','ones'],m.i=m.o.indexOf(A),m;
+  return S('fld'),m.F=[[/^\d+$/.test(A)?'Digit value':'Place value',A]],m}
+ if(/^(是|不是)$/.test(a))return S('tick'),m.on=a==='是',m;
+ if(/^\d+$/.test(s))return S('ring'),m.on=/^要圈/.test(a),m;
+ if(x=s.match(/^(.*?)\s*\( ([^()]*\/[^()]*) \)\s*(.*)$/)||(!/[()→]/.test(s)&&/^[^/]+ \/ [^/]+$/.test(s)&&[0,'',s,''])||(s==='1 , 1/2'&&[0,'',['1','1/2'],''])){m.o=Array.isArray(x[2])?x[2]:x[2].split(' / ').map(v=>v.trim());m.pre=x[1];m.post=x[3];
+  if(q.pair)return S('pair'),m.is=a.split('；').map(v=>m.o.indexOf(v.split('：')[1])),m;
+  const L=a.split('，');m.i=m.o.indexOf(noP(L[L.length-1]));m.v=L.length>1?[L[0]]:[];return S('ch')}
+ if(x=s.match(/^(.*?)\s*\[ ([\d ]+) \]$/))return S('line'),m.pre=x[1],m.n=x[2].split(' '),m;
+ if(x=s.match(/^(.*?)\s*\[ 5 in a row \]$/))return S('row'),m.pre=x[1],m.i=+(a.match(/由左数第 (\d)/)||[,0])[1]-1,m;
+ if(!s.match(BL)){let pre='',l=s;if(x=s.match(/^(.*?)\s*(?::|→)[\s\u3000]*(.+)$/)){pre=x[1]+(s.includes('→')?'':'：');l=x[2];if(s.includes('→'))pre+=' →'}
+  let I=l.split(' , ').map(v=>v.trim());if(q.k!=null&&P.length===2&&(I.length===1||/ 1$/.test(I[0])))I=I.length===1?['','']:['1','2'];
+  if(I.length>1&&(q.k!=null||/^[\d ,]+$/.test(l)||I.length>4)){m.pre=pre.replace('：',':');m.I=I;const V=a.split(', ');if(q.k==null&&V.length===I.length&&[...V].sort().join()===[...I].sort().join())return S('sort'),m.v=V,m;
+   m.i=q.k!=null?[].concat(q.k):I.map((v,i)=>V.includes(v)?i:-1).filter(i=>i>=0);return S('pick')}}
+ if(x=s.match(/^(?:(.*?)\s*:?[\s\u3000]+)??((?:\d+|＿+)(?: , (?:\d+|＿+))+)$/)){const C=x[2].split(' , '),n=C.filter(c=>/＿/.test(c)).length,V=a.split(', ');if(n&&n===V.length){m.pre=x[1]||'';m.C=C;m.v=V;return S('seq')}}
+ if(/^[\d a-z]+ [+−×] [\d a-z]+ =$/.test(s)){m.v=[A];return S(q.v?'v':'eq')}
+ if(/^＿+$/.test(s)){const L=a.split('，');if(L.length===2)return S('fld'),m.F=[['In word',L[0]],['Fraction',L[1]]],m;m.v=[A];return S('fill')}
+ const n=(s.match(BL)||[]).length;
+ if(n){let V=null;if(x=a.match(/^tens (\d+)，ones (\d+)/))V=[x[1],x[2]];else if(n===2){const t=s.split(/ : /).pop().split(/＿+/).map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').trim());V=(a.match(new RegExp('^'+t.join('\\s*(.+?)\\s*')+'$'))||[]).slice(1)}
+  else if(x=a.match(/＝ (\d+)$/)){V=[x[1]];m.work=a}else{const nx=(s.split(/＿+/)[1]||'').trim().split(' ')[0];V=[nx&&A.endsWith(' '+nx)?A.slice(0,-nx.length-1):A]}
+  m.v=V&&V.length===n?V:null;return S(m.work?'txt':'fill')}
+ return S('txt'),m}
+const vmax=e=>e._v??(e._v=Math.max(0,...e.qs.flatMap(q=>(mp(e,q).v||[]).concat((mp(e,q).F||[]).map(f=>f[1]))).filter(v=>!/^\d+$/.test(v)).map(vis)));
+/* 空格：同一张一样长，长短不会告诉孩子答案 */
+const bl=(e,v,on,w,num)=>{const d=/^[\d/]+$/.test(v||'')||num,n=d?2.4:Math.max(4.5,vmax(e)+.9);return `<u class="mb" style="--w:${n.toFixed(1)}em">${on&&v!=null?`<span class="${ACL[w]}">${fr(v)}</span>`:''}</u>`};
+const opts=(m,i,on,w)=>`<span class="mo">${m.o.map((o,j)=>`<span class="op${on&&j===i?' yes '+ACL[w]:''}">${fr(o)}</span>`).join('')}</span>`;
+const und=(s,u)=>[...s].map((c,i)=>i===u-1?`<b class="ul">${c}</b>`:c).join('');
+const vt=(m,on,w)=>{const[a,o,b]=m.s.split(' '),n=Math.max(a.length,b.length,m.v[0].length),r=(s,p,c)=>`<span class="vr${c||''}"><i>${p}</i>${[...s.padStart(n,' ')].map(x=>`<i>${x}</i>`).join('')}</span>`;return `<span class="vt">${r(a,'')}${r(b,o)}${r(on?m.v[0]:'','',' vl'+(on?' '+ACL[w]:''))}</span>`};
+const LET='ABCDEFGH';
+/* 一题 → 画面。on＝看答案 */
+function mh(e,q,on,w){const m=mp(e,q),c=ACL[w],P=m.P||[],B=(v,num)=>bl(e,v,on,w,num);let i=0;
+ const fill=s=>fr(s).replace(BL,()=>{const v=m.v&&m.v[i++];return B(v,v==null)}),pic=n=>P.length?`<span class="mp n${Math.min(P.length,8)}">${P.map(im).join('')}</span>`:'',line=`<span class="ma">${on?`<span class="${c}">${fr(m.a)}</span>`:''}</span>`;
+ switch(m.k){
+ case'v':return `<span class="mv"><span class="nw">${esc(m.s)} ${B(m.v[0],1)}</span>${vt(m,on,w)}</span>`;
+ case'eq':{const x=m.s.match(/^(\d+) \+ (\d+) =$/),G=x&&P.length>=+x[1]+ +x[2]?[+x[1],+x[2]]:null;return `${G?`<span class="mg">${G.map((n,j)=>`<span class="g">${P.slice(j?G[0]:0,j?G[0]+n:n).map(im).join('')}</span>`).join('<b>+</b>')}</span>`:pic()}<span class="nw">${esc(m.s)} ${B(m.v[0],/^\d+$/.test(m.v[0]))}</span>`}
+ case'ring':return `<span class="rg${on&&m.on?' yes '+c:''}">${m.s}</span>`;
+ case'tick':return `<span class="nw"><span class="tk${on?' '+c:''}">${on?(m.on?'✓':'✗'):''}</span> ${esc(m.s)}</span>`;
+ case'fld':return `${pic()}<span class="mf">${q.u?`<b class="un">${und(m.s.match(/^\d+/)[0],q.u)}</b>`:''}${m.F.map(f=>`<span class="nw"><small>${f[0]}</small> ${B(f[1],/^\d+$/.test(f[1]))}</span>`).join('')}</span>`;
+ case'ch':return `${pic()}<span class="mc">${m.pre?`<span class="${P.length?'':'nw'}">${q.u?und(m.pre,q.u):fill(m.pre)}</span>`:''}${opts(m,m.i,on,w)}</span>`;
+ case'pair':return `<span class="mpr">${P.map((p,j)=>`<span>${im(p)}${opts(m,m.is[j],on,w)}</span>`).join('')}</span>`;
+ case'line':return `<span class="tx">${esc(m.pre)}</span><span class="nl" style="grid-template-columns:repeat(${m.n.length},1fr)">${m.n.map(n=>`<i>${n}</i>`).join('')}</span><span class="nw">${B(m.a,1)}</span>`;
+ case'row':return `<span class="tx">${esc(m.pre)}</span><span class="mr5">${P.map((p,j)=>`<span class="${on&&j===m.i?'yes '+c:''}">${im(p)}</span>`).join('')}</span>`;
+ case'sort':return `${m.pre?`<span>${esc(m.pre)}</span>`:''}<span class="sq1 gv">${m.I.map(v=>`<i>${v}</i>`).join('')}</span><span class="sq1">${m.v.map(v=>`<i class="e">${on?`<span class="${c}">${v}</span>`:''}</i>`).join('<b>,</b>')}</span>`;
+ case'seq':return `${m.pre?`<span class="tx">${esc(m.pre)}</span>`:''}<span class="sq1">${m.C.map(v=>/＿/.test(v)?`<i class="e">${on?`<span class="${c}">${m.v[i++]}</span>`:''}</i>`:`<i>${v}</i>`).join('<b>,</b>')}</span>`;
+ case'pick':{const one=P.length===1&&m.I.length>2;return `${one?pic():''}${m.pre?`<span class="nw">${esc(m.pre)}</span>`:''}<span class="mpk${P.length>1?' mwp':''}">${m.I.map((v,j)=>`<span class="${on&&m.i.includes(j)?'yes '+c:''}">${P.length>1&&P[j]?im(P[j]):''}${v?`<i>${esc(v)}</i>`:''}</span>`).join('')}</span>`}
+ case'fill':return `${pic()}<span class="tx">${fill(m.s)}${on&&!m.v?` <span class="${c}">${fr(m.a)}</span>`:''}</span>`;
+ default:return `${pic()}<span class="tx">${fill(m.s)}</span>${line}`}}
+/* 连到：左边字（或图），右边图打乱 */
+const isMt=e=>isM(e)&&e.qs.length&&e.qs.every(q=>mp(e,q).k==='match');
+const perm=(e,Q)=>{const n=Q.length;if(Q.every(q=>q.pos)){return Q.map((q,i)=>i).sort((a,b)=>Q[a].pos-Q[b].pos)}return n===4?[2,0,3,1]:n===3?[1,2,0]:n===2?[1,0]:Q.map((_,i)=>(i+2)%n)}; // 右边第 i 格放哪一题的图
+function mt2(e,Q,on,w){const R=perm(e,Q);return Q.map((q,i)=>{const m=mp(e,q),k=R.indexOf(i);return [`<em>${i+1}.</em><span class="ml">${/^(svg:|m[0-9a-f]{8}$)/.test(m.l)?im(m.l):`<span>${esc(m.l)}</span>`}</span>${on?`<span class="nw ${ACL[w]}">→ ${LET[k]}</span>`:''}<b class="dot"></b>`,`<b class="dot"></b><i>${LET[i]}</i>${im(mp(e,Q[R[i]]).r)}`]})}
+const mbank=e=>{if(e._k!==undefined)return e._k;const r=(one(e.instruction).match(/^.*?\.\s+(.+)$/)||[])[1]||'',V=e.qs.flatMap(q=>['fill'].includes(mp(e,q).k)?mp(e,q).v||[]:[]);if(!r||!V.length||V.some(v=>!/[a-z]/.test(v)||!r.includes(v)))return e._k=null;return e._k=V.every(v=>!/ /.test(v))?r.split(' '):[...V].sort((a,b)=>r.indexOf(a)-r.indexOf(b))};
+const mtitle=e=>{let t=one(e.instruction).replace(/^(?:c|U|A) (?=[A-Z\u4e00-\u9fff])/,'').replace(/^Number Number/,'Number').replace(/[:：]$/,'');const m=t.match(/^(.*?\.)(\s+(?:\(.*\)|List down.*))?(?:\s|$)/);return m?m[1]+(m[2]||''):t};
+const bs=m=>(m.P||[]).length||m.k==='fld'?'':' bs';
+/* 一行排几题 */
+const mwid=(e,q)=>{const m=mp(e,q),P=m.P?.length||0,o=m.o?m.o.reduce((a,x)=>a+vis(x)+1.1,0):0,bw=Math.max(4.5,vmax(e)+.9);switch(m.k){case'v':case'eq':return Math.max(vis(m.s)+3.6,P>1?99:P?9:0);case'ring':return 3.4;case'tick':return vis(m.s)+2.4;case'ch':return P?Math.max(8.5,o+1):vis(m.pre.replace(BL,''))+((m.v||[]).length?2.6:0)+o+1.2;case'seq':return m.pre?99:m.C.length*2.35;case'sort':return m.I.length*2.35;case'pick':return P?99:/[a-z]/.test(m.I.join(''))?99:m.I.length*2.1+vis(m.pre)+1;case'fill':return Math.max(P?8.5:0,vis(m.s.replace(BL,''))+(m.v||[1]).reduce((a,v)=>a+(/^\d+$/.test(v)?2.6:bw+.3),0)+.3);case'fld':return P?9:99;default:return 99}};
+const MX={v:3,eq:3,ring:5,tick:2,ch:3,seq:2,sort:2,pick:2,fill:3,fld:2},mcol=(e,Q,W)=>Math.max(1,Math.min(...Q.map(q=>Math.min(MX[mp(e,q).k]||1,Math.floor((W+1)/(mwid(e,q)+1.9+1))))));
+const mhd=e=>{const b=mbank(e);return (e.top?`<img class="mtop" style="--r:${RT[e.top]}" src="${PICS[e.top]}" alt="">`:'')+(b?`<div class="mbk">${b.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')};
+const mgr=(e,Q,on,w,W)=>isMt(e)?`<div class="mmt">${mt2(e,Q,on,w).map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`:`<div class="mgd" style="grid-template-columns:repeat(${mcol(e,Q,W)},minmax(0,1fr))">${Q.map((q,i)=>`<div class="mq k-${mp(e,q).k}${bs(mp(e,q))}"><em>${i+1}.</em><div>${mh(e,q,on,w)}</div></div>`).join('')}</div>`;
+const mboard=(e,o,ans)=>`<div class="board mx"><div class="ln"><b>${esc(title(e))}</b></div>${mhd(e)}${mgr(e,o.map(n=>Q(e,n)),ans,'b',S.t.z>1&&S.mode==='t'?11:15.5)}</div>`;
+const mbook=(e,o,ans)=>`<div class="nb mx"><div class="dt">${T('Date','日期')}：____</div><div class="tt">${esc(title(e))}</div>${mhd(e)}${mgr(e,o.map(n=>Q(e,n)),ans,'k',S.t.z>1&&S.mode==='t'?10:14.5)}</div>${e.book_sample?`<div class="note">${esc(one(e.book_sample).replace(/^SAMPLE ON EXE BOOK：/,''))}</div>`:''}`;
+/* 怎样教：上面是原档教学页，下面是「怎样做」草稿，跟英国华同一个次序。直式（｜）照原样，不折行 */
+function mteach(e){const ps=n=>{const i=e.qs.findIndex(q=>q.n===+n);return i<0?n:i+1}, // 题库的题号会跳；画面从 1 排起，教法说的「第几题」跟着换
+ t=nm(e.teach).trim().replace(/第 ?([\d、]+) ?题/g,(_,s)=>'第 '+s.split('、').map(ps).join('、')+' 题'),dr=/草稿/.test(e.teach_source),sp=t.split('【怎样做（草稿）】'),LN=s=>s.split('\n').map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim()&&!/^（草稿教法/.test(x)).map(x=>x.replace(/^([A-Za-z]) (.+) \1$/,'$2'));
+ let how=sp.length>1?LN(sp[1]):/^原档教学页/.test(t)?[]:LN(t),org=sp.length>1?LN(sp[0]):/^原档教学页/.test(t)?LN(t):[];
+ const blk=(L,num)=>{let h='',v=[];const fl=()=>{if(v.length)h+=`<div class="vp">${v.map(x=>{const c=[...x.slice(1)];return /^—+$/.test(x.slice(1))?'<div class="hl"></div>':`<div>${c.map(y=>`<i>${y.normalize('NFKC').replace('-','−')}</i>`).join('')}</div>`}).join('')}</div>`;v=[]};L.forEach(l=>{if(/^｜/.test(l)){v.push(l);return}fl();h+=`<p>${esc(l)}</p>`});fl();return `<div class="card tch${num?'':' og'}">${h}</div>`};
+ const ot=org.length?(org[0].match(/「(.*)」/)||[,''])[1]:'';org=org.slice(1).map((x,i)=>!i&&/^[A-Za-z] /.test(x)&&x.slice(2).toLowerCase()===ot.toLowerCase()?x.slice(2):x).filter((x,i,a)=>x.toLowerCase().replace(/[^a-z]/g,'')!==(a[i-1]||' ').toLowerCase().replace(/[^a-z]/g,'')||/\d/.test(x));
+ return `<div class="sub" style="margin:0 2px 9px"><span class="tag ro">${roT(e.role)}</span> ${esc(sk(e))} · ${e.qs.length} ${T('questions','题')}</div>`+
+ (org.length?`<div class="mh3">📄 ${T('Original teaching page','原档教学页')}</div>${blk(org,0)}`:'')+
+ (how.length?`<div class="mh3">👩‍🏫 ${T('How to do it','怎样做')}${dr?` <span class="tag wait">${T('Draft','草稿')}</span>`:''}</div>${blk(how,1)}`:!org.length?`<div class="note warn">${T('No teaching notes yet.','还没有教法。')}</div>`:'')+
+ (dr&&how.length?`<p class="sub">${T('“How to do it” is a draft by Claude. No teacher has tried it yet.','「怎样做」是 Claude 草拟的，还没有老师试过。')}</p>`:'')}
+const roT=r=>r==='新教'?T('New','新教'):r==='温习'?T('Revision','温习'):r;
+const qt=q=>{const s=nm(q.q).trim();return q.t&&(q.u||/^＿+$/.test(s)||/^\( /.test(s)||q.d)?nm(q.t):s.replace(/＿+/g,'＿＿')};
+
+const ord=e=>e.qs.map(q=>q.n),it=e=>typeof e==='string'?MAP[e]:MAP[e.ex_code];
+return{use(d,o={}){S.lang=o.lang==='en'?'en':'zh';S.t.z=o.big?1.35:1;const N=o.names||[];if(N.length){const g=i=>N[i%N.length];NAMES={'{student}':g(0),'{student1}':g(0),'{student2}':g(1),'{student3}':g(2),'{student4}':g(3)}}
+  BANK=[];for(const k in MAP)delete MAP[k];addBank(d.ex||[],d.pics||{})},
+ list:()=>BANK,title:e=>title(it(e)),label:e=>{e=it(e);return String(isM(e)?e.order:e.original_no||T('Teach','教学'))},
+ sub:e=>{e=it(e);return (isM(e)?roT(e.role)+' · '+sk(e):ty(e))+(e.qs.length?' · '+e.qs.length+' '+T('questions','题'):'')},
+ hasAnswer:e=>{e=it(e);return e.qs.some(q=>q.a&&q.a!==q.q)||/ — /.test(e.whiteboard)},
+ teach:e=>teach(it(e)),board:(e,a)=>{e=it(e);return board(e,ord(e),!!a)},book:(e,a)=>{e=it(e);return book(e,ord(e),!!a)}}})();
+
+</script>
+<script>
+(()=>{'use strict';
+const APP_VERSION='v13';
+const SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFucHZxc3Z2c2dzYW50ZWtnZmJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNzg4MzIsImV4cCI6MjA5MTc1NDgzMn0.8rfv0BQpWNNSD8yrhHNwCOkcG9q5_uMD7B7z_Y324a0'; // public browser key, same as every other platform page; it opens nothing without a login
+const OS_APP='f5d35f86-aeb6-413f-b749-bc801bf01e1a';
+const HOME='../index.html';
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LSG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}, LSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const UI='lessongo_13_ui';
+let S=Object.assign({lang:'en',mode:'',view:'load',from:'home'},LSG(UI,{})); S.view='load';
+let D=null, UID='', Q=[], F=[], NET='', sheet=null, busy=false, LSBAD=false, sb=null;
+const L=()=>S.lang==='zh'?1:0, t=(e,z)=>L()?z:e, p=a=>a?a[L()]:'';
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
+// ---------- time (always Malaysia time)
+const TZ='Asia/Kuala_Lumpur', today=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ}), clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const dd=s=>new Date(s+'T12:00:00'), iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), addD=(s,n)=>{const d=dd(s);d.setDate(d.getDate()+n);return iso(d)}, mon=s=>addD(s,-((dd(s).getDay()+6)%7));
+const MNE=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DN=[['Mon','拜一'],['Tue','拜二'],['Wed','拜三'],['Thu','拜四'],['Fri','拜五'],['Sat','拜六'],['Sun','星期天']];
+const wd=s=>(dd(s).getDay()+6)%7, dm=s=>dd(s).getDate()+'/'+(dd(s).getMonth()+1), day=s=>t(DN[wd(s)][0]+' '+dd(s).getDate()+' '+MNE[dd(s).getMonth()],dm(s)+' '+DN[wd(s)][1]);
+const tm=x=>x?new Date(x).toLocaleTimeString('en-GB',{timeZone:TZ,hour:'numeric',minute:'2-digit'}):'', onD=x=>new Date(x).toLocaleDateString('en-CA',{timeZone:TZ});
+const p2=x=>x.length<5?'0'+x:x;
+// ---------- words
+const SUB={ENG:['English','英文','sE'],BM:['BM','国文','sB'],MS:['Maths','数学','sM'],MD:['Chinese','华文','sC']};
+const subN=s=>SUB[s]?p(SUB[s]):s.replace(/^LEVEL/,'Level'), subC=s=>SUB[s]?SUB[s][2]:'sL';
+const LIB=[['fc','🃏','Flash Card','闪卡','set'],['rb','📖','Reading Book','读本','page'],['sp','🔤','SpellGo · spelling','SpellGo · 听写','grp'],['wg','🅰️','WordGo · copy words','WordGo · 抄写','grp'],['hw','🏠','WordGo · homework','WordGo · 功课','grp'],['cp','✍️','CopyBoardGo · copy','CopyBoardGo · 抄白板','sen'],['ws','✏️','Worksheet / Workbook','练习纸 / 作业本','sh'],['ir','🧒','Individual Reading','个别阅读',''],['act','🎨','Activity','活动','act'],['song','🎵','Song / Action','唱歌 / 动作',''],['phon','👂','Phonics Game','拼音游戏',''],['mv','🤸','Movement Break','动一动',''],['show','🙋','Show & Tell','上台分享',''],['wash2','🚰','Washroom + Water','上厕所＋喝水',''],['rec','🍱','Recess / Mealtime','休息 / 吃饭',''],['cnt','🔢','Counting','数数','cnt'],['st','🖌️','Strokes','笔画','stk']];
+const BL=Object.fromEntries(LIB.map(b=>[b[0],b])), bl=b=>BL[b]||['x','📌',String(b),String(b),''];
+// first-day order when a teacher has none saved and the weekly plan is not in the system yet
+const DEF=(sub,cl)=>({ENG:/^SR/.test(cl)?['fc','rb','cp','act']:['fc','rb','act'],BM:['rb','fc','ws','act'],MS:['cnt','ws','act'],MD:['fc','st','act']})[sub]||['rb','fc','act'];
+// a step can carry its own name from the weekly content; it is data, so always escaped
+const nmB=s=>Array.isArray(s.n)&&s.n[0]?esc(L()?s.n[1]||s.n[0]:s.n[0]):t(bl(s.b)[2],bl(s.b)[3]), slug=s=>s.b+(Array.isArray(s.n)&&s.n[0]?'_'+String(s.n[0]).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,'').slice(0,24):''), lock=s=>s.k==='w'&&s.must===true;
+const FM={grp:(a,b)=>b?[`Groups ${a}–${b}`,`第 ${a}–${b} 组`]:[`Group ${a}`,`第 ${a} 组`],set:a=>[`Set ${a}`,`第 ${a} 组`],page:(a,b)=>!b||a===b?[`Page ${a}`,`第 ${a} 页`]:[`Page ${a} – ${b}`,`第 ${a} – ${b} 页`],cnt:a=>[`Count to ${a}`,`数到 ${a}`],sen:a=>[`${a} sentences`,`${a} 句`],sh:a=>[`Sheet ${a}`,`第 ${a} 张`],stk:(a,b)=>[`Strokes ${a} – ${b}`,`笔画 ${a} – ${b}`]};
+const LB={grp:[['Group','第几组']],set:[['Set','第几组']],page:[['From page','从第几页'],['To page','到第几页']],cnt:[['Count to','数到']],sen:[['Sentences','几句']],sh:[['Sheet','第几张']],stk:[['From stroke','从第几画'],['To stroke','到第几画']]};
+const ACTS=[['hunt','🔎','Word treasure hunt','找字寻宝'],['song','🎵','Action song','动作歌'],['match','🧩','Match and paste','配对贴纸'],['story','🎭','Act the story','演故事']];
+const vl=v=>{if(!v)return '';const a=v.ty==='act'?ACTS.find(x=>x[0]===v.a):0,b=v.ty==='act'?(a?t(a[2],a[3]):''):FM[v.ty]?p(FM[v.ty](v.a,v.b)):'';return [b,v.tx].filter(Boolean).join(' · ')};
+const nextV=v=>{if(!v||!FM[v.ty])return v?{...v}:v;const n={...v,tx:''},q=(v.b||v.a)-v.a+1;delete n.w;if(v.ty==='grp')delete n.b;if(v.ty==='page'||v.ty==='stk'){n.a=(v.b||v.a)+1;n.b=n.a+q-1}else if(v.ty==='cnt')n.a+=5;else if(v.ty==='sen')n.a=v.a;else n.a=(v.b||v.a)+1;return n};
+const TIP={fc:[['Turn your body, fold your arms, then start.','Every mouth must be reading. Check all children, not only the front row.','Praise the try, not only the right answer.'],['先叫孩子转好身体、收好手，才开始。','每张嘴都要读，要看全班，不是只看前排。','孩子肯试就称赞，不是答对才称赞。']],rb:[['Point at each word.','Read together 3 times, then pick children one by one.','Ask them to read it to Mum or Dad tonight.'],['一个字一个字指着读。','全班一起读 3 次，再点名读。','叫孩子今晚读给爸妈听。']],sp:[['Say each word twice, then use it in a short sentence.','Mark it in SpellTrack, not here.'],['每个字念两次，再放进一句短句。','分数记在 SpellTrack，不用在这里再记。']],cp:[['Finger space between words.','Walk around while they copy.'],['字和字中间留一个手指的空位。','孩子抄的时候，老师要走动看。']]};
+const SEEDS=[['⭐','Special task','特别任务','Give one child a job','给一个孩子当小帮手'],['👀','See and say','外面看到就说','Where will they see it outside?','在外面哪里会看到'],['👨‍👩‍👧','Teach parents','回家教爸妈','Child shows Mum and Dad','孩子表演给爸妈看'],['🏠','Do at home','回家自己做','One small thing alone','自己做一件小事'],['🔮','Tomorrow preview','明天预告','Make them want to come','让孩子想来学校']];
+const WHY={time:['⏰','Ran out of time','时间不够'],help:['🧒','Children need more help','孩子还不会'],event:['🎪','School event','学校活动'],mat:['📦','Material not ready','教材没备好']}, why=c=>WHY[c]?t(WHY[c][1],WHY[c][2]):esc(c||'');
+const TYPES={hurt:['🤕','Hurt','受伤'],sick:['🤒','Sick','生病'],miss:['🚸','Child missing','找不到孩子'],fight:['⚠️','Fight / danger','打架 / 危险'],learn:['📚','Learning stuck','学习卡住'],sad:['😢','Upset, crying','情绪 / 一直哭']};
+const JT={admin:['🗂️','Admin','文书'],event:['🎪','Event','活动'],art:['🎨','Creative art','美术布置'],guiding:['🧒','Weaker students','辅导弱的孩子'],book:['📚','Books','书本'],sorting:['📦','Materials','教材整理'],other:['🧩','Other','其他']};
+const TAG={r:['Routine','日常'],w:['This week','这周要教'],me:['Yours','你选的'],add:['Added by teacher','老师自己加的'],carry:['Catch up','先补这个']};
+const GL=[['',''],['Most got it','多数会'],['Half got it','一半会'],['Few got it','很少会']], FACE=['','😀','🙂','😟'];
+const DIC={S1:['🏫','School life','学校适应'],S2:['🗣️','Speaking','表达'],S3:['🙌','Joining in','学习投入'],S4:['🧭','Independence','独立与常规'],S5:['💛','Feelings','情绪'],S6:['🤝','Friends','朋友'],S7:['👂','Listening','听指令'],S8:['🧠','Way of learning','学习方式'],S9:['🎯','Focus','专注'],S10:['📚','Learning','学习'],S11:['🧦','Daily habits','生活习惯']};
+const AREAS=['S10','S2','S5','S6','S9','S11','S1','S3','S4','S7','S8'];
+const band=cl=>/^(BB|JR)/.test(cl)?'3-4':'5-6';
+// ---------- who and what
+const me=()=>D.me.code, nm=c=>c?(D.names[c]?D.names[c]+' ('+c+')':c):'', nmS=c=>D.names[c]||c||'';
+const kn=id=>{const k=D.kids[id];return k?k[0].split(/\s+/).slice(0,3).join(' '):t('Child','孩子')}, k1=id=>{const k=D.kids[id];return k?k[0].split(/\s+/)[0]:t('Child','孩子')}, ava=id=>`<span class="ava" aria-hidden="true">${esc((k1(id)[0]||'?').toUpperCase())}</span>`, kcl=id=>D.kids[id]?D.kids[id][1]:'';
+const sent=c=>D.sent.find(x=>x[0]===c), sl=c=>{const x=sent(c);return x?(L()?x[5]:x[6]||x[5]):''};
+const inDay=d=>D.days.find(x=>x[0]===d), open=d=>{const x=inDay(d);return !!x&&x[1]==='open'}, holN=d=>{const x=inDay(d);return x&&x[2]||''};
+let LS={};
+function index(){LS={};D.lessons.forEach(x=>{LS[x[0]]={k:x[0],d:x[0].slice(0,10),cl:x[1],slot:x[2],st:x[3],en:x[4],sub:x[5],owner:x[6],actor:x[7],cover:x[8]}});
+ D.wk={};let n=0;const y=(D.start>D.today?D.start:D.today).slice(0,4);[...new Set(D.days.map(x=>mon(x[0])))].forEach(m=>{if(m<mon(y+'-01-04')||D.days.filter(x=>x[1]==='open'&&mon(x[0])===m&&x[0]>=y+'-01-03').length<2)return;D.wk[m]=++n})}
+const wkN=d=>D.wk[mon(d)]||0, all=()=>Object.values(LS);
+const rep=k=>D.reports[k]||(D.reports[k]={ticks:{},log:[]}), tk=k=>S.ed&&S.ed.k===k?S.ed.ticks:rep(k).ticks||{}, inn=k=>!!(D.reports[k]&&D.reports[k].at);
+const same=l=>all().filter(x=>x.cl===l.cl&&x.sub===l.sub).sort((a,b)=>a.k<b.k?-1:1);
+const ordOf=l=>(D.orders.find(o=>o[0]===l.owner&&o[1]===l.cl&&o[2]===l.sub)||[])[3];
+const sortBy=(m,o)=>{const at=s=>{const i=o.findIndex(q=>q.id===s.id);if(i>=0)return i;let j=-1;o.forEach((q,k)=>{if(q.b===s.b)j=k});return j<0?50:j+.5};return [...m].sort((a,b)=>at(a)-at(b))};
+// every lesson of this class and subject in the same week, also the ones another teacher takes
+const sibs=l=>[...same(l).filter(x=>mon(x.d)===mon(l.d)),...(D.sib||[]).filter(x=>x[1]===l.cl&&x[2]===l.sub&&mon(x[0].slice(0,10))===mon(l.d)).map(x=>({k:x[0],d:x[0].slice(0,10),tk:x[3]}))].sort((a,b)=>a.k<b.k?-1:1);
+function content(l){const w=wkN(l.d),n=sibs(l).findIndex(x=>x.k===l.k)+1,at=k=>{const c=D.content.filter(x=>x[0]===k&&x[1]===l.sub&&x[2]===w);return c.find(x=>x[3]===n)||(c.length===1&&c[0][3]===1?c[0]:null)};return at(l.cl)||at(l.cl.split(' ')[0])}
+// spelling and copy words come straight from SpellGo and WordGo (read only)
+function auto(l){const W=D.words.filter(x=>x[1]===l.sub),lv=l.cl.split(' ')[0],wk=mon(l.d),sib=sibs(l),n=sib.findIndex(x=>x.k===l.k),o={},put=(b,g,w)=>{o[b]=o[b]||{g:[],w:[]};o[b].g.push(g);o[b].w.push(...(Array.isArray(w)?w:[w]))};
+ const hasC=D.words.some(x=>x[2]==='sp'&&x[0]===l.cl);W.filter(x=>x[2]==='sp').forEach(x=>{if(x[0]===l.cl){if(x[3]===l.d)put('sp',x[4],x[5])}else if(!hasC&&x[0].split(' ')[0]===lv&&mon(x[3])===wk&&n===(sib.some(y=>wd(y.d)===wd(x[3]))?sib.findIndex(y=>wd(y.d)===wd(x[3])):0)&&!o.sp)put('sp',x[4],x[5])});
+ const c=W.filter(x=>x[2]==='wg'&&x[0]===lv&&mon(x[3])===wk);c.forEach((x,i)=>{if(Math.min(i,sib.length-1)===n)put('wg',x[4],x[5])});
+ W.filter(x=>x[2]==='hw'&&x[0]===lv&&mon(x[3])===wk).forEach(x=>{const q=sib.findIndex(y=>y.d>=x[3]);if((q<0?0:q)===n)put('hw',x[4],x[5])});return o}
+function base(l){const pl=D.plans[l.k];if(pl)return pl.items;const cc=content(l),c=cc&&cc[4],o=ordOf(l);const sn={};let m=c?c.filter(x=>!isRef(x)).map(x=>({id:(sn[slug(x)]=(sn[slug(x)]||0)+1)>1?slug(x)+sn[slug(x)]:slug(x),b:x.b,k:'w',must:x.must!==false,v:x.v,...(x.url?{url:x.url}:{}),...(x.n?{n:x.n}:{}),...(x.ex?{ex:x.ex}:{})})):null;
+ if(!m)m=o?o.filter(x=>x.k!=='w'||x.id===x.b).map(x=>({id:x.id,b:x.b,k:x.k==='w'?'me':x.k})):DEF(l.sub,l.cl).map(b=>({id:b,b,k:'me'}));
+ else{const D0=DEF(l.sub,l.cl).filter(b=>b!=='act'&&!m.some(x=>x.b===b)&&!(o&&!o.some(q=>q.b===b)));m.unshift(...D0.map(b=>({id:b,b,k:'me',opt:1})));if(!m.some(x=>x.b==='act'))m.push({id:'act',b:'act',k:'me'})}
+ if(o&&c){o.forEach(x=>{if((x.k==='add'||x.k==='me')&&!m.some(y=>y.id===x.id))m.push({id:x.id,b:x.b,k:x.k})});m=sortBy(m,o)}
+ const A=auto(l);['sp','wg','hw'].forEach(b=>{const a=A[b];if(!a)return;const i=m.findIndex(x=>x.b===b),v={ty:'grp',a:a.g[0],...(a.g.length>1?{b:a.g[a.g.length-1]}:{}),w:a.w.slice(0,24)};if(i>=0)m[i]={...m[i],k:'w',must:b!=='hw',v};else{const j=m.findIndex(x=>x.b==='act');m.splice(j<0?m.length:j,0,{id:b,b,k:'w',must:b!=='hw',v})}});return o?sortBy(m,o):m}
+function mid(l){const c=D.defers.filter(d=>d.to_key===l.k&&d.kind==='post'||d.to_key===l.k&&d.kind==='post2'&&d.status!=='pending').map(d=>({id:'c_'+d.id,b:d.item.b,v:d.item.v,k:'carry',must:d.item.must,...(d.item.n?{n:d.item.n}:{}),...(d.item.ex?{ex:d.item.ex}:{}),...(d.item.url?{url:d.item.url}:{})}));
+ let m=base(l);const o=D.reports[l.k]&&D.reports[l.k].ord;if(o){o.forEach(x=>{if(!m.some(y=>y.id===x.id)&&!/^c_/.test(x.id))m=[...m,{id:x.id,b:x.b,k:'add'}]});m=sortBy(m.filter(y=>o.some(x=>x.id===y.id)||lock(y)),o)}
+ // both lessons of the week share one list: what the first lesson did is not asked again, what it left is not a debt
+ if(shr(l)){const sb=sibs(l),i=sb.findIndex(x=>x.k===l.k),me_=tk(l.k),pr=sb.slice(0,i).map(y=>y.tk||(D.reports[y.k]||{}).ticks||{}),q=x=>x.k==='w'&&!WB.includes(x.b);m=m.filter(x=>!q(x)||me_[x.id]||!pr.some(T=>T[x.id]&&T[x.id].s)).map(x=>q(x)&&i<sb.length-1?{...x,sh:1}:x)}
+ return [...c,...m]}
+const shr=l=>{const c=content(l);return !!c&&c[3]===1&&sibs(l).length>1&&!D.content.some(x=>x[0]===c[0]&&x[1]===c[1]&&x[2]===c[2]&&x[3]!==1)};
+const gone=l=>{if(!shr(l))return [];const a=mid(l).map(x=>x.id);return (D.plans[l.k]?D.plans[l.k].items:base(l)).filter(x=>x.k==='w'&&!WB.includes(x.b)&&!a.includes(x.id)&&sibs(l).some(y=>y.k<l.k&&((y.tk||(D.reports[y.k]||{}).ticks||{})[x.id]||{}).s==='d'))};
+const WB=['sp','wg','hw'], noW=()=>t('No words yet, write them yourself if you teach it','还没有字，要教的话先自己填'), need=s=>s.k!=='add'&&s.k!=='carry'&&!!bl(s.b)[4]&&!s.v&&!xn(s)&&!s.opt&&!WB.includes(s.b);
+function lastV(l,s0){const b=s0.b;const q=same(l).filter(x=>x.k<l.k);for(let i=q.length-1;i>=0;i--){const pl=D.plans[q[i].k],s=pl&&pl.items.find(x=>(s0.n?x.id===s0.id:x.b===b&&!x.n)&&x.v);if(s)return s.v}return null}
+function steps(l){const T=tk(l.k),fx=(id,g,i,n,d,k)=>({id,g,i,n,d,k,s:(T[id]||{}).s||'',x:(T[id]||{}).x});const mo=wd(l.d)===0;
+ const tr=D.turns.filter(x=>x[0]===l.cl&&x[2]===mon(l.d)).map(x=>x[1]);
+ return [fx('wash','s','🚰',['Washroom + Water','上厕所＋喝水'],['Every lesson','每一堂'],'r'),fx('att','s','✅',['Attendance','点名'],['Do it in AttendanceGo, then tick','在 AttendanceGo 点名，再打勾'],'r'),
+  ...(mo?[fx('hyg','s','🧼',['Hygiene check','卫生检查'],['Mondays only','只有星期一'],'r'),fx('book','s','🎒',['Collect books','收书'],['Mondays only','只有星期一'],'r')]:[]),
+  ...mid(l).map(x=>{const b=bl(x.b),q=T[x.id]||{};return {...x,g:'m',i:b[1],rn:x.n,n:Array.isArray(x.n)&&x.n[0]?[esc(x.n[0]),esc(x.n[1]||x.n[0])]:[b[2],b[3]],w:((q.x&&q.x.v)||x.v||{}).w,txt:vl(q.x&&q.x.v?q.x.v:x.v)||(WB.includes(x.b)?noW():''),s:q.s||'',need:need(x)}}),
+  fx('sum','e','🗣️',['Summarize','总结'],['Ask 2 children what they learned','问两个孩子今天学了什么'],'end'),fx('seed','e','🌱',['SEEDS · take home','SEEDS · 带回家'],['Pick the one you did','选你今天做了哪一项'],'seed'),
+  l.cover||!tr.length?{id:'love',g:'e',i:'⭐',n:['LOVE++ · 2 children','LOVE++ · 2 个孩子'],d:l.cover?['Not needed when you cover','代课不用做']:['No children to watch this week','这周没有要看的孩子'],k:'auto',s:'d'}
+   :fx('love','e','⭐',['LOVE++ · 2 children','LOVE++ · 2 个孩子'],[tr.map(k1).join(' and ')+' this week','这周是 '+tr.map(k1).join(' 和 ')],'love')]}
+const sd=s=>s.g==='m'?s.txt:s.d?p(s.d):'', doneN=l=>steps(l).filter(s=>s.s).length, totN=l=>steps(l).filter(s=>s.s||!s.sh).length;
+const over=l=>l.d<today()||(l.d===today()&&clock()>=p2(l.en));
+// todo / ok / sent / late / none(nobody taught it)
+const sta=l=>inn(l.k)?'sent':over(l)&&l.d<today()?(l.d<D.start?'none':l.actor?'late':'none'):D.plans[l.k]&&D.plans[l.k].ready?'ok':'todo';
+const SN={todo:['Not done','还没做'],ok:['Ready','做好了'],sent:['Taught, report in','教完，已交'],late:['Day Report missing','没交 Day Report'],none:['No lesson','没有上课']};
+const own=c=>all().filter(l=>l.owner===c), act=c=>all().filter(l=>l.actor===c), byT=(a,b)=>a.k.slice(0,10)+a.slot<b.k.slice(0,10)+b.slot?-1:1;
+const lateOf=c=>act(c).filter(l=>sta(l)==='late').sort(byT), todayOf=c=>act(c).filter(l=>l.d===today()).sort(byT);
+function P14(c){const f=today()<D.start?D.start:today(),near=addD(f,7),D1=D.days.filter(x=>x[0]>=f&&x[0]<=D.until&&x[1]!=='unknown').map(x=>{const h=x[1]!=='open',ls=h?[]:own(c).filter(l=>l.d===x[0]&&!over(l)).sort(byT);return {d:x[0],h,ls,no:ls.filter(l=>sta(l)==='todo'),near:x[0]<near}});
+ return {D:D1,all:D1.flatMap(x=>x.ls),no:D1.flatMap(x=>x.no),bad:D1.filter(x=>x.near).flatMap(x=>x.no),long:addD(f,14)<=D.until}}
+const uk=(d,c,q)=>`${d}|${c}|srk_s${q+1}`, freeK=k=>D.free.some(x=>x[0]===k), sup=k=>D.support[k]||{}, job=k=>{const j=sup(k).j;return j?D.jobs.find(x=>x.id===j):null}, jn=j=>j?(j.h==='#few'?t('Help the children who did not get it','帮还不会的孩子')+' · '+esc(j.n):esc(j.n)):'', jh=j=>j.h==='#few'?t('Few children got this lesson','这一堂很少孩子会'):esc(j.h);
+const cgT=k=>{const [d,c,q]=k.split('|'),x=D.free.find(y=>y[0]===k);return D.cgtask.find(y=>y[0]===d+'|'+c&&(!y[1]||!x||(p2(y[1])<p2(x[2])&&p2(y[1])>=p2(x[1]))))};
+const ust=k=>{const u=sup(k);return u.done||(cgT(k)&&k.slice(0,10)<today())?'sent':u.j||u.plan||cgT(k)?'ok':k.slice(0,10)<today()?'none':D.jobs.some(j=>j.w===mon(k.slice(0,10)))?'todo':'wait'};
+const pend=()=>D.defers.filter(d=>d.status==='pending'), kidW=()=>mon(today()<D.start?D.start:today());
+const myTurns=()=>{const cl=[...new Set(all().filter(l=>(l.owner===me()||l.actor===me())&&!l.cover&&mon(l.d)===kidW()).map(l=>l.cl))].sort();return D.turns.filter(x=>x[2]===kidW()&&cl.includes(x[0]))};
+const note=(s,w,k,l)=>D.notes.find(n=>n.s===s&&n.w===(w||kidW())&&n.k===(k||'turn')&&n.t===me()&&(n.l||'')===(l||''));
+const alA=()=>D.alerts.find(a=>a.st==='active'), alU=()=>D.alerts.find(a=>a.st==='active'&&!a.ack)||alA(), callA=()=>D.calls.find(c=>c.st==='active'), callMe=()=>D.calls.find(c=>c.st==='active'&&c.tries.some(x=>x.c===me()&&(x.r==='ring'||x.r==='come')));
+// ---------- queue: every tap is kept on the phone first, then sent. Same id again = counted once.
+const qk=()=>'lessongo_13_q_'+UID, ck=()=>'lessongo_13_d_'+UID, saveQ=()=>{if(!LSS(qk(),{q:Q,f:F})){LSBAD=true}};
+function redo(){index();Q.forEach(o=>{try{LOCAL[o.a]&&LOCAL[o.a](o.p,o)}catch(e){}});index()}
+function send(a,q){const o={u:uid(),a,p:q,t:Date.now()};if(a==='plan'){const w=Q.some(x=>x.a==='plan'&&x.p.key===q.key);o.p={...q,rev:(D.plans[q.key]||{}).rev||0};o.chain=w}
+ Q.push(o);saveQ();try{LOCAL[a]&&LOCAL[a](o.p,o)}catch(e){console.warn(e)}flush();return o}
+let flushT;
+async function flush(){if(busy||!Q.length||!sb)return;busy=true;let n=0;
+ while(Q.length){const o=Q[0];let r;try{r=await sb.rpc('lessongo_do',{p_action:o.a,p:o.p,p_uid:o.u})}catch(e){r={error:{message:String(e&&e.message||e)}}}
+  if(r.error){const m=r.error.message||'',c=String(r.error.code||''),au=/JWT|jwt|401|permission denied/.test(m+c);
+   if(!navigator.onLine||/fetch|network|load failed|timeout|abort|50\d|statement|gateway/i.test(m)||(!c&&!m)||c==='57014'||c==='40P01'||c==='40001'){NET='off';break}
+   if(au){NET='auth';break}
+   F.push({...o,e:m});Q.shift();saveQ();n++;NET='';continue}
+  NET='';Q.shift();n++;const R=r.data||{};
+  if(o.a==='plan'){if(R.conflict){D.conf={k:o.p.key,mine:o.p,srv:R.plan};D.plans[o.p.key]=R.plan;Q=Q.filter(x=>!(x.a==='plan'&&x.p.key===o.p.key));sheet={t:'conf'}}else if(R.plan){const nx=Q.find(x=>x.a==='plan'&&x.p.key===o.p.key);if(nx)nx.p.rev=R.plan.rev;else D.plans[o.p.key]=R.plan}}
+  if(R.full)toast(t('Another teacher just took that one. Please choose again.','刚刚有别的老师选了，请再选一样。'));
+  if(R.passed)toast(t('Someone has already handled it.','已经有人处理了。'));
+  saveQ()}
+ busy=false;clearTimeout(flushT);if(Q.length)flushT=setTimeout(flush,NET==='auth'?30000:5000);else if(n)reload();draw()}
+let loadN=0;
+async function reload(first){const n=++loadN;let r;try{r=await sb.rpc('lessongo_load',{})}catch(e){r={error:{message:String(e)}}}
+ if(n!==loadN||busy)return;
+ if(r.error||!r.data||typeof r.data!=='object'){NET=/JWT|jwt|401/.test((r.error||{}).message||'')?'auth':'off';if(first&&!D){S.view='fail';}return draw()}
+ NET=Q.length?NET:'';if(r.data.no){D=null;S.view='noacc';S.code=r.data.code;return draw()}
+ if(!r.data.lessons||!r.data.days){if(!D)S.view='fail';return draw()}   // half an answer is not an answer: keep what is on screen
+ const cf=D&&D.conf;D=r.data;if(cf)D.conf=cf;LSS(ck(),{at:Date.now(),d:D});redo();if(first||S.view==='load'||S.view==='fail')land();draw(1);xahead()}
+async function pulse(){if(!D||busy||Q.length||document.hidden)return;try{const r=await sb.rpc('lessongo_pulse',{});if(r.error){NET='off'}else{const o=NET;NET='';const s=JSON.stringify([D.alerts,D.calls]);if(r.data&&r.data.alerts){D.alerts=r.data.alerts;D.calls=r.data.calls}if(JSON.stringify([D.alerts,D.calls])!==s||o)return ring()}}catch(e){NET='off'}draw(1)}
+function ring(){const c=callMe();if(S.mode==='T'&&c&&c.tries.some(x=>x.c===me()&&x.r==='ring')&&S.view!=='tcall'){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}go('tcall');return}draw(1)}
+// what each tap changes on this phone at once (the server does the same)
+const setT=(k,id,v)=>{const r=rep(k);r.ticks={...r.ticks};if(v)r.ticks[id]=v;else delete r.ticks[id]};
+const nextL=l=>same(l).find(x=>x.d>l.d);
+const LOCAL={
+ plan:q=>{const o=D.plans[q.key]||{};D.plans[q.key]={items:q.items,ready:!!q.ready,rev:o.rev||0}},
+ order:q=>{D.orders=[...D.orders.filter(o=>!(o[0]===me()&&o[1]===q.cls&&o[2]===q.subj)),[me(),q.cls,q.subj,q.ids]]},
+ cover_order:q=>{rep(q.key).ord=q.ids},
+ tick:q=>setT(q.key,q.id,q.s?{s:q.s,...(q.x!=null?{x:q.x}:{})}:0),
+ unmark:q=>{setT(q.key,q.id);D.defers=D.defers.filter(d=>!(d.from_key===q.key&&d.step===q.id))},
+ post:(q,o)=>{const l=LS[q.key],n=nextL(l),old=D.defers.find(d=>'c_'+d.id===q.item.id),w=old?old.times+1:1;setT(q.key,q.item.id,{s:'post'});D.defers=[...D.defers.filter(d=>!(d.from_key===q.key&&d.step===q.item.id)),{id:o.u,kind:w>1?'post2':'post',from_key:q.key,to_key:n?n.k:null,item:q.item,step:q.item.id,reason:q.why,teacher:me(),class_code:l.cl,subject:l.sub,times:w,status:w>1?'pending':'active'}]},
+ skip:(q,o)=>{setT(q.key,q.item.id,{s:q.item.must?'wait':'skip'});const l=LS[q.key];D.defers=[...D.defers,{id:o.u,kind:'skip',from_key:q.key,to_key:null,item:q.item,step:q.item.id,reason:q.why,teacher:me(),class_code:l.cl,subject:l.sub,times:1,status:q.item.must?'pending':'completed'}]},
+ submit:(q,o)=>{const r=rep(q.key),was=r.at;r.ticks=q.ticks||r.ticks;r.got=q.got;if(!was){r.at=new Date(o.t).toISOString();r.late=today()>q.key.slice(0,10)}},
+ note:q=>{const n=note(q.student,kidW(),q.kind,q.lesson);if(n){n.x=q.codes;n.b=q.best;if(q.send)n.st='active'}else D.notes.push({id:uid(),s:q.student,c:kcl(q.student),t:me(),d:today(),w:kidW(),k:q.kind||'turn',l:q.lesson||'',x:q.codes||[],b:q.best||'',st:q.send?'active':'draft'})},
+ swap:q=>{D.turns=D.turns.filter(x=>x[1]!==q.student)},
+ alert:(q,o)=>{if(!D.alerts.some(a=>a.id===q.id))D.alerts=[{id:q.id,ty:q.type,lv:q.type==='learn'||q.type==='sad'?'y':'r',s:q.student,c:q.cls,by:me(),step:0,st:'active',at:new Date(o.t).toISOString(),loc:1},...D.alerts]},
+ alert_ack:q=>{const a=D.alerts.find(x=>x.id===q.id);if(a&&!a.ack)a.ack=me()}, alert_close:q=>{const a=D.alerts.find(x=>x.id===q.id);if(a){a.st='completed';a.how=q.how}}, alert_cancel:q=>{const a=D.alerts.find(x=>x.id===q.id);if(a)a.st='cancelled'},
+ call:(q,o)=>{D.calls=[{id:q.id,pl:q.place,jb:q.job,mn:q.min,by:me(),tries:[],st:'active',at:new Date(o.t).toISOString(),loc:1},...D.calls]}, come:q=>{const c=D.calls.find(x=>x.id===q.id),y=c&&c.tries.find(x=>x.c===me());if(y)y.r='come'}, busy:q=>{const c=D.calls.find(x=>x.id===q.id),y=c&&c.tries.find(x=>x.c===me());if(y)y.r='child'}, here:q=>{const c=D.calls.find(x=>x.id===q.id);if(c)c.st='completed'}, call_cancel:q=>{const c=D.calls.find(x=>x.id===q.id);if(c)c.st='cancelled'},
+ job:(q,o)=>{D.jobs=[...D.jobs,{id:o.u,w:mon(q.week),ty:q.ty,n:q.n,h:q.h,tot:q.tot||1,hard:q.hard,used:0}]}, job_del:q=>{D.jobs=D.jobs.filter(j=>j.id!==q.id)},
+ take:q=>{const u=D.support[q.key]||(D.support[q.key]={});if(u.j===q.job)return;const a=D.jobs.find(j=>j.id===u.j),b=D.jobs.find(j=>j.id===q.job);if(a)a.used--;if(b)b.used++;u.j=q.job;u.auto=false;D.defers=D.defers.filter(d=>!(d.kind==='plan'&&d.from_key===q.key&&d.status==='pending'))}, drop:q=>{const u=D.support[q.key],a=u&&D.jobs.find(j=>j.id===u.j);if(a)a.used--;if(u)u.j=null}, done:q=>{const u=D.support[q.key];if(u)u.done=true}, askplan:(q,o)=>{D.defers=[...D.defers,{id:o.u,kind:'plan',from_key:q.key,teacher:me(),status:'pending',item:{}}]},
+ thanks:q=>{const u=D.support[q.key];if(u)u.thx=me()}, decide:q=>{const d=D.defers.find(x=>x.id===q.id);if(d)d.status=q.ok?'completed':'active'},
+ reply:q=>{const r=D.reports[q.key];D.msgs=[{to:r&&r.by,k:'reply',l:q.key,x:[q.en,q.zh],by:me(),at:new Date().toISOString()},...D.msgs]}, visit:q=>{D.msgs=[{to:q.to,k:'visit',x:['',''],by:me(),at:new Date().toISOString()},...D.msgs]}, nudge:q=>{if(!D.reminded.includes(q.to))D.reminded=[...D.reminded,q.to]},
+ parent:q=>{D.parents=[...D.parents,[q.student,q.week,me(),new Date().toISOString()]]}, device:()=>{D.device=true}};
+
+// ---------- small pieces (same look as the trial)
+let tmr;const toast=m=>{$('ts').innerHTML=`<div class="toast">${m}</div>`;clearTimeout(tmr);tmr=setTimeout(()=>$('ts').innerHTML='',2400)};
+const go=(v,x)=>{Object.assign(S,{view:v},x||{});if(v!=='cls'&&v!=='ex')S.ed=null;sheet=null;$('ts').innerHTML='';draw();scrollTo(0,0)};
+const hero=(h,s,b)=>`<div class="hero">${b?`<button class="back" data-a="go:${b}" aria-label="${t('Back','返回')}">←</button>`:''}<div><h1>${h}</h1><div class="sub">${s}</div></div></div>`;
+const big=(ic,b,s,a,c)=>`<button class="bigcard ${c||''}" data-a="${a}"><span class="ic">${ic}</span><span class="tx"><b>${b}</b><small>${s}</small></span><span class="arr">›</span></button>`;
+const tile=(ic,b,s,a,c)=>`<button class="tile ${c||''}" data-a="${a}"><span class="ic">${ic}</span><b>${b}</b>${s?`<small>${s}</small>`:''}</button>`;
+const opt=(ic,b,s,a,on)=>`<button class="opt ${on?'on':''}" data-a="${a}"><i>${ic}</i><span>${b}${s?`<small>${s}</small>`:''}</span></button>`;
+const empty=x=>`<div class="card sub" style="text-align:center;padding:34px">${x}</div>`;
+const sg=x=>x==='none'?'':`<span class="st ${x}" role="img" aria-label="${p(SN[x])}">${x==='todo'?'✎':x==='late'?'!':'✓'}</span>`;
+const lgd=()=>`<div class="lg"><span>${sg('todo')}${p(SN.todo)}</span><span>${sg('ok')}${p(SN.ok)}</span><span>${sg('sent')}${t('In','已交')}</span><span>${sg('late')}${t('Missing','没交')}</span><span>🔁 ${t('Cover','代课')}</span></div>`;
+const wkT=d=>{const n=wkN(d);return n?t('Week '+n,`第 ${n} 周`):''};
+const greet=()=>{const h=+clock().slice(0,2);return h<12?t('Good morning','早安'):h<18?t('Good afternoon','午安'):t('Good evening','晚安')};
+const wcI=l=>{const m=steps(l).filter(s=>s.g==='m');return `<em aria-hidden="true">${m.slice(0,m.length>6?5:6).map(q=>q.i).join('')}${m.length>6?'+'+(m.length-5):''}</em>`};
+const c14=c=>{const P=P14(c),n=P.no.length,b=P.bad.length,l=P.no[0],ws=[...new Set(P.D.map(q=>mon(q.d)))],w0=mon(today()),f=ws[0];
+ if(!P.all.length)return '';
+ return `<div class="p14 ${b?'red':n?'':'ok'}"><div class="hd14"><b>📘 ${t('Lesson plans, next 14 days','未来 14 天的教案')}</b><span>${n?t(n+' to do',`还差 ${n} 堂`):'✓'}</span></div>`
+ +(n?b?`<div class="sub" style="color:var(--red);font-weight:700">${t(b+' within 7 days, do these first',`${b} 堂在 7 天内，先做`)}</div>`:'':`<div class="sub" style="color:var(--green);font-weight:700">${t('All 14 days are ready. Well done!','14 天都做好了，辛苦你了！')}</div>`)
+ +(P.long?`<div class="sub">${t('Holiday inside, so it looks further ahead.','中间有假期，所以多看几天。')}</div>`:'')
+ +ws.map(W=>`<div class="rw">${W===w0?t('This week','这个星期'):W===addD(w0,7)?t('Next week','下个星期'):t('Week of '+dm(W),`${dm(W)} 那个星期`)}</div><div class="p5">${[0,1,2,3,4].map(q=>{const d=addD(W,q),z=P.D.find(y=>y.d===d),lb=(L()?DN[q][1]:DN[q][0])+' '+dd(d).getDate();
+  if(!z)return `<div class="pd off">${lb}</div>`;if(z.h)return `<div class="pd hol">${lb}<b>${t('Holiday','放假')}</b></div>`;if(!z.ls.length)return `<div class="pd none">${lb}<b>–</b></div>`;const m=z.no.length;
+  return `<button class="pd ${!m?'ok':z.near?'bad':'no'} ${d===today()?'now':''}" data-a="day:${d}">${lb}<b>${m?t(m+' left','差 '+m):'✓'}</b></button>`}).join('')}</div>`).join('')
+ +(n?`<button class="btn b w" data-a="nextp">${t('Do next: ','做下一堂：')}${day(l.d)} · ${esc(l.cl)} ${subN(l.sub)}</button>`:'')+'</div>'};
+const noNet=()=>F.length?big('⚠️',t(F.length+' not saved',`${F.length} 笔没存进去`),t('Tap to see','按这里看'),'failed','alert'):'';
+const bell=()=>D.device||S.nobell===today()?'':`<div class="card"><b>🔔 ${t('Turn on phone alerts','开手机提醒')}</b><p class="sub">${S.mode==='T'?t('For: your Head needs you, and one reminder before going home.','主管叫你帮忙、放学前提醒一次，手机才会响。'):t('For: urgent calls from teachers. Without this your phone stays quiet.','老师按紧急，你的手机才会响。没开就不会响。')}</p><div class="row"><button class="btn b f" data-a="bell">${t('Turn on','开')}</button><button class="btn" data-a="nobell">${t('Later','等一下')}</button></div></div>`;
+const tabs=v=>`<div class="hero" style="margin-bottom:9px"><button class="back" data-a="go:home" aria-label="${t('Back','返回')}">←</button><div><h1>${v==='week'?t('My week','这个星期'):t('Calendar','教案日历')}</h1></div><span class="seg"><button class="${v==='week'?'on':''}" data-a="go:week">${t('Week','星期')}</button><button class="${v==='cal'?'on':''}" data-a="go:cal">${t('Month','日历')}</button></span></div>`;
+const cell=(d,q)=>{const s=`srk_s${q+1}`;return all().find(l=>l.d===d&&l.slot===s&&l.actor===me())||all().find(l=>l.d===d&&l.slot===s&&l.owner===me())||(freeK(uk(d,me(),q))||D.support[uk(d,me(),q)]?uk(d,me(),q):null)};
+const rng=()=>[D.days.find(x=>x[0]>=mon(D.start)&&x[0]>=D.lessons.reduce((a,x)=>x[0]<a?x[0]:a,'9').slice(0,10))?.[0]||D.start,D.days[D.days.length-1][0]];
+const V={
+load(){return `<div class="load">${t('Loading…','读取中…')}</div>`},
+fail(){return `<div class="load"><div><div style="font-size:44px">📡</div><h1>${t('Cannot reach the school system','连不到学校系统')}</h1><p>${t('Nothing has been changed.','没有任何资料被改动。')}</p><button class="btn b" data-a="again">${t('Try again','再试一次')}</button></div></div>`},
+login(){return `<div class="load"><div><div style="font-size:44px">🔑</div><h1>${t('Please log in first','请先登入')}</h1><p>${t('Log in on the Academee home page, then open LessonGo.','在 Academee 首页登入，再打开 LessonGo。')}</p><a class="btn b" style="display:inline-grid;place-items:center;text-decoration:none" href="${HOME}">${t('Go to the home page','去首页登入')}</a></div></div>`},
+noacc(){return `<div class="load"><div><div style="font-size:44px">🔒</div><h1>${t('LessonGo is not open for this login','这个登入没有开 LessonGo')}</h1><p>${t('Please ask your Head.','请问主管。')}</p></div></div>`},
+wait(){return `<div class="load"><div><div style="font-size:44px">🌱</div><h1>${t('Your turn is coming','快轮到你了')}</h1><p>${t('A few teachers are trying LessonGo first. Your Head will tell you when you start.','现在几位老师先试用，轮到你的时候主管会告诉你。')}</p></div></div>`},
+A_home(){const c=callMe();return hero(`${greet()}, ${esc(nmS(me()))}`,'SRK · '+day(today()))+(c?big('🙋',t('A Head needs you','主管要你帮忙'),esc(c.pl)+' · '+esc(c.jb),'go:tcall','call'):(D.me.role==='TEACHER'?empty('📅 '+t('No SRK class in ClassGo has your name yet. Please tell your Head.','ClassGo 课表里还没有你的 SRK 课，请告诉主管。')):empty('👍 '+t('Nothing needs you now. When every teacher is in class, a Head may call you here.','现在没有事。老师都在上课时，主管会在这里叫你。'))))+bell()},
+home(){const T=todayOf(me()),z=lateOf(me()),n=T.filter(l=>inn(l.k)).length,c=callMe(),a=D.alerts.find(x=>x.st==='active'&&x.by===me()),tr=myTurns(),kd=tr.filter(x=>{const q=note(x[1]);return q&&q.st==='active'}).length,ca=mineCarry().length,fb=D.msgs.filter(m=>m.to===me()),nw=fb.filter(m=>m.at>(S.fbseen||'')).length;
+ return hero(`${greet()}${t(', ','，')}${esc(nmS(me()))}`,[wkT(today()),day(today())].filter(Boolean).join(' · '))+noNet()
+ +(c&&c.tries.some(x=>x.c===me()&&x.r==='ring')?big('🙋',t('Your Head needs you','主管要你帮忙'),`${esc(c.pl)} · ${esc(c.jb)} · ${c.mn} ${t('min','分钟')}`,'go:tcall','call'):'')
+ +(a?big('🆘',p(TYPES[a.ty].slice(1))+(a.s?' · '+esc(k1(a.s)):''),alertLine(a),'go:status','alert'):'')
+ +(z.length?big('📝',t(`${z.length} Day Report missing`,`${z.length} 份 Day Report 没交`),`${day(z[0].d)} · ${esc(z[0].cl)} ${subN(z[0].sub)} · ${t('tap to hand in','按这里补交')}`,`open:${z[0].k}`,'alert'):'')
+ +(today()<D.start?`<div class="note">🗓️ ${t(`School starts ${day(D.start)}. You can do the lesson plans now.`,`${day(D.start)} 开课，现在可以先做教案。`)}</div>`:!open(today())?`<div class="note">🎉 ${t('No school today','今天没有上课')}${holN(today())?' · '+esc(holN(today())):''}</div>`
+  :T.length||[0,1].some(q=>typeof cell(today(),q)==='string')?`${T.length?'':'<!--'}<div class="drh ${n===T.length?'ok':''}"><b>📝 ${t('Today’s Day Report','今天的 Day Report')}</b><span>${n===T.length?'✓ ':''}${n}/${T.length}</span></div>${T.length?'':'-->'}<div class="duo">${[0,1].map(q=>cell(today(),q)).filter(l=>l&&(!l.k||l.actor===me())).map(l=>{if(!l.k){const j=job(l),x=ust(l);return `<div><div class="hh">${l.endsWith('srk_s1')?t('1st class','上一堂')+' 8:50':t('2nd class','下一堂')+' 10:35'}</div><button class="wc sS ${x}" data-a="usup:${l}"><b>${t('Support','支援节')}</b><span>${cgT(l)?esc(cgT(l)[2]):sup(l).plan?t('Lesson plan','做教案'):j?jn(j):x==='todo'?t('Choose a job','选一样工作'):t('No jobs yet','工作还没出')}</span><small>${j?(JT[j.ty]||JT.other)[0]:'🙋'}${sup(l).done?' ✓':''}</small></button></div>`}const N=steps(l).filter(q=>q.s&&q.k!=='auto').length;return `<div><div class="hh">${l.slot==='srk_s1'?t('1st class','上一堂'):t('2nd class','下一堂')} ${l.st}</div><button class="wc ${subC(l.sub)} ${inn(l.k)?'sent':''}" data-a="cls:${l.k}"><b>${esc(l.cl)}</b><span>${subN(l.sub)}</span><small>${inn(l.k)?'✓ '+t('Handed in','交了'):N?`${t('Ticked','打勾')} ${doneN(l)}/${totN(l)}`:t('Tap to start','按这里开始')}</small>${l.cover?`<i role="img" aria-label="${t('Cover for','代')} ${esc(nmS(l.owner))}">🔁</i>`:''}</button></div>`}).join('')}</div>`
+  :`<div class="note">${t('You have no SRK class today.','你今天没有 SRK 的课。')}</div>`)
+ +c14(me())+bell()
+ +`<div class="tiles"><button class="tile wide" data-a="go:mine"><span class="ic">📋</span><span class="tx"><b>${t('My Day Reports','我的 Day Report')}</b><small>${t('See or change what you handed in','看以前交的，也可以改')}</small></span><span class="arr">›</span></button>`
+ +tile('📅',t('My week','这个星期'),t('Classes and jobs','每天教什么、帮什么'),'go:week')+tile('⭐',t('2 children','2 个孩子'),tr.length?`${kd}/${tr.length} ${t('done this week','这周完成')}`:t('None this week','这周没有'),'go:kids')
+ +tile('⏭️',t('Postponed','延后的'),ca?`${ca} ${t('waiting','样等着补')}`:t('Nothing waiting','没有'),'go:carry')+tile('💬',t('From my Head','主管回我'),nw?t(nw+' new',`${nw} 个新的`):t('All read','都看过了'),'go:fb')+'</div>'},
+cls(){const l=LS[S.cls];if(!l)return V.home();const Sx=steps(l),n=Sx.filter(s=>s.s).length,R=D.reports[l.k]||{},sent=inn(l.k)&&!S.ed,pk=l.d<today(),ro=sent||l.actor!==me();
+ const left=Sx.filter(s=>s.sh&&!s.s),G=gone(l);
+ const one=s=>{const m=s.s==='post'||s.s==='skip'||s.s==='wait',nx=nextL(l),x=s.s==='post'?`⏭ ${t('Moved to','改到')} ${nx?day(nx.d):t('the next lesson','下一堂')}`:s.s==='wait'?`⏳ ${t('Skip: waiting for Head','跳过：等主管同意')}`:s.s==='skip'?`⏩ ${t('Skipped','已跳过')}`:s.k==='seed'&&s.x!=null?p(SEEDS[s.x].slice(1)):s.k==='love'&&s.x?(s.x==='later'?t('By Friday','星期五前'):t('Watched ','看了 ')+esc(k1(s.x))):esc(sd(s))||(s.g==='m'&&s.k!=='add'?t('No content written','没写内容'):'');
+  return `<div class="step ${s.s==='d'?'d':m?'m':''}"><button class="tick" ${ro||s.k==='auto'?'disabled':''} data-a="tick:${s.id}" aria-label="${t('Done','完成')} ${p(s.n)}">${s.s==='d'?'✓':m?(s.s==='post'?'⏭':'⏩'):s.i}</button><div class="tx"><b>${p(s.n)}</b><small>${x}</small>${s.w&&s.w.length?`<small style="color:var(--ink);font-weight:650">${esc(s.w.join(' · '))}</small>`:''}${s.url&&/^https:\/\//.test(s.url)?`<small><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">📎 ${t('Open the material','打开教材')}</a></small>`:''}${s.g==='m'&&(!xn(s)||lock(s)||s.k!=='w')?`<span class="tag ${s.k==='w'?'w':'me'}">${lock(s)?'🔒 ':s.k==='w'?'📚 ':''}${s.k==='w'?wkT(l.d):p(TAG[s.k])}</span>`:''}${xbt(s)}</div>${s.k==='auto'||ro?'':`<button class="more" data-a="more:${s.id}" aria-label="${t('More for','更多')} ${p(s.n)}">⋯</button>`}</div>`};
+ const st=Sx.filter(s=>s.g==='s'),sdn=st.every(s=>s.s),mi=Sx.filter(s=>s.g==='m');
+ return hero(`${esc(l.cl)} · ${subN(l.sub)}`,(pk?day(l.d)+' · ':'')+(sent?`✓ ${t('Day Report handed in','Day Report 已交')}`:S.ed?`✏️ ${t('Changing the Day Report','正在改 Day Report')}`:ro?esc(nm(l.actor)||t('No teacher','没有老师')):pk?t('Late Day Report: tick what you taught','补交 Day Report，教了的打勾'):`${l.st} – ${l.en} · ${t('your ticks are the Day Report','打勾就是 Day Report')}`),S.from)
+ +(sent?`<div class="card"><div class="line"><span class="ic">${FACE[R.got||1]}</span><div class="g"><b>${p(GL[R.got||1])}</b><div class="sub">${t('Steps done','做到的步骤')} ${Sx.filter(q=>q.s==='d').length}/${totN(l)}</div></div>${R.late?`<span class="tag bad">${t('Late','迟交')} ${dm(onD(R.at))}</span>`:`<span class="tag ok">${t('On time','准时交')}</span>`}</div>${logs(R)}</div>`:'')
+ +(l.cover&&l.actor===me()?`<div class="note">🔁 ${t(`You are covering for ${esc(nmS(l.owner))}. The steps are in the order ${esc(nmS(l.owner))} always uses. Just follow from top to bottom.`,`你在代 ${esc(nmS(l.owner))} 老师的课。步骤照平时的顺序排好，从上到下照着教就可以。`)} ${t('You hand in the Day Report for this class.','这一堂的 Day Report 也由你交。')}</div>`:'')
+ +(!sent&&!D.plans[l.k]?`<div class="note warn">✎ ${t('No lesson plan was made for this class. These are the usual steps.','这一堂没有做教案，先照平时的步骤教。')}</div>`:'')
+ +((content(l)||[])[5]?`<div class="note" style="font-weight:700">📚 ${wkT(l.d)} · ${esc(content(l)[5])}</div>`:'')
+ +`<div class="prog" style="margin:0 0 4px"><i style="width:${n/totN(l)*100}%"></i></div>`
+ +(sdn&&!S.openS?`<button class="step d" style="width:100%;text-align:left;margin-top:12px" data-a="openS"><span class="tick" style="display:grid;place-items:center">✓</span><span class="tx"><b>${t('Start of class done','上课前的都做好了')}</b><small>${st.map(s=>p(s.n)).join(' · ')}</small></span></button>`
+  :`<div class="gh"><b>🔒 ${t('Start · fixed','开头 · 固定')}</b>${ro||sdn?'':`<button class="btn" data-a="allS">✓ ${t('Tick all','全部打勾')}</button>`}</div>`+st.map(one).join(''))
+ +`<div class="gh"><b>↕️ ${l.cover?t(`Middle · ${esc(nmS(l.owner))}’s order`,`中间 · ${esc(nmS(l.owner))} 老师排的`):t('Middle · my order','中间 · 我排的')}</b>${ro||pk||S.ed?'':`<button class="btn" data-a="order:${l.k}">${t('Change','改顺序')}</button>`}</div>`+(exNote(l)?`<div class="note">${exNote(l)}</div>`:'')+refC(l)+mi.map(one).join('')
+ +(left.length&&!sent?`<div class="note">${t('Not enough time? What you leave unticked will be here again next lesson.','教不完没关系，没打勾的，下一堂还会在这里。')}</div>`:'')+(G.length?`<div class="fix"><b>✓ ${t('Done last lesson','上一堂教完了')}</b><span>${G.map(gn).join(' · ')}</span></div>`:'')
+ +`<div class="gh"><b>🔒 ${t('End · fixed','结尾 · 固定')}</b></div>`+Sx.filter(s=>s.g==='e').map(one).join('')},
+order(){const o=S.ord,l=LS[o.k],ty=s=>lock(s)?`🔒 ${t('Must teach','一定要教')}`:s.k==='w'?`📚 ${wkT(l.d)}`:p(TAG[s.k]),A0=steps(l),fx=(h,g)=>`<div class="fix"><b>🔒 ${h}</b><span>${A0.filter(s=>s.g===g).map(s=>p(s.n)).join(' › ')}</span></div>`;
+ return hero(t('My lesson order','我的上课顺序'),`${esc(l.cl)} · ${subN(l.sub)} · ${day(l.d)}`,o.back)
+ +fx(t('Start · same for everyone','开头 · 每位老师一样'),'s')+`<div class="sub" style="margin:10px 2px 8px">${t('Hold ⠿ and drag, or tap the arrows.','按住 ⠿ 拖，或按箭头。')}</div><div id="ol">`
+ +o.m.map((s,i)=>{const b=bl(s.b),nn=nmB(s);return `<div class="ord" data-id="${s.id}"><span class="hd" aria-hidden="true">⠿</span><span class="ic">${b[1]}</span><div class="tx"><b>${nn}</b>${s.v&&s.v.tx?`<small style="display:block;color:var(--mut)">${esc(vl(s.v))}</small>`:''}<span class="tag ${s.k==='w'?'w':'me'}">${ty(s)}</span></div><button class="sq" data-a="mv:${i},-1" ${i?'':'disabled'} aria-label="${t('Up','上移')} ${nn}">▲</button><button class="sq" data-a="mv:${i},1" ${i<o.m.length-1?'':'disabled'} aria-label="${t('Down','下移')} ${nn}">▼</button><button class="sq" data-a="rm:${i}" aria-label="${t('Remove','拿掉')} ${nn}">${lock(s)||s.k==='carry'?'🔒':'✕'}</button></div>`}).join('')
+ +`</div><button class="addb" data-a="lib">＋ ${t('Add a step','加一个步骤')}</button>`+fx(t('End · same for everyone','结尾 · 每位老师一样'),'e')
+ +`<div class="note">${t('🔒 in the middle: you can move it, but not remove it. Cannot teach it? Use Skip in class.','中间有 🔒 的：可以换位置，不能拿掉。教不了，上课时按 Skip。')}</div>`},
+week(){const w=S.wk||mon(today()<D.start?D.start:today()),[r0,r1]=rng(),ds=[0,1,2,3,4].map(i=>addD(w,i)),C=ds.map(d=>[0,1].map(q=>cell(d,q))),ls=C.flat().filter(x=>x&&x.k),n=ls.filter(l=>l.owner===me()&&sta(l)==='todo').length,z=ls.filter(l=>l.actor===me()&&sta(l)==='late').length,su=C.flat().filter(x=>typeof x==='string'&&ust(x)==='todo').length;
+ const sc=k=>{const x=ust(k),j=job(k),u=sup(k),cg=cgT(k);return `<button class="wc sS ${x}" data-a="usup:${k}"><b>${t('Support','支援节')}</b><span>${cg?esc(cg[2]):u.plan?t('Lesson plan (OK)','做教案，已同意'):j?jn(j):x==='todo'?t('Choose a job','选一样工作'):x==='wait'?t('No jobs yet','工作还没出'):t('No job','没有工作')}</span><em aria-hidden="true">${j?(JT[j.ty]||JT.other)[0]:'🙋'}</em>${x==='wait'||x==='none'?'':sg(x)}</button>`};
+ const c=l=>{const x=sta(l),aw=l.owner===me()&&l.actor!==me();return `<button class="wc ${x==='none'?'none':subC(l.sub)} ${x} ${l.d===today()?'now':''}" data-a="open:${l.k}"><b>${esc(l.cl)}</b><span>${subN(l.sub)}</span>${wcI(l)}${x==='late'&&aw?'':sg(x)}${l.cover?`<i role="img" aria-label="${aw?esc(nmS(l.actor))+t(' covers',' 代你'):t('You cover','你代课')}">🔁</i>`:''}</button>`};
+ return tabs('week')+`<div class="nav"><button class="sq" data-a="wk:-7" ${addD(w,-3)>=mon(r0)?'':'disabled'} aria-label="${t('Previous week','上个星期')}">‹</button><div>${[wkT(w),dm(w)+' – '+dm(ds[4])].filter(Boolean).join(' · ')}<small class="${n||z?'w':'k'}">${z?`<span style="color:var(--red)">${t(z+' Day Report missing',`${z} 份 Day Report 没交`)}</span>`:n?`${n} ${t('lesson plans not done','堂教案还没做')}`:ls.length?t('All done','全部做好'):''}${su?` · ${su} ${t('support slot to choose','节支援还没选')}`:''}</small></div><button class="sq" data-a="wk:7" ${addD(w,7)<=r1?'':'disabled'} aria-label="${t('Next week','下个星期')}">›</button></div>`
+ +`<div class="wk"><span></span><div class="hh">${t('1st class','上一堂')}<small>8:50</small></div><div class="hh">${t('2nd class','下一堂')}<small>10:35</small></div>`
+ +ds.map((d,i)=>`<div class="wd ${d===today()?'now':''}">${p(DN[i])}<small>${d===today()?t('Today','今天'):dm(d)}</small></div>`+(!inDay(d)||!open(d)?`<div class="wc hol"><span>${inDay(d)?'🎉 '+t('Holiday','放假')+(holN(d)?' · '+esc(holN(d)):''):'–'}</span></div>`:C[i].map(x=>!x?`<div class="wc none" style="min-height:60px"><span style="font-weight:600;font-size:14px">${t('Not in SRK','不在 SRK')}</span></div>`:x.k?c(x):sc(x)).join(''))).join('')+'</div>'+lgd()},
+cal(){const m=S.mo||(today()<D.start?D.start:today()).slice(0,7),f=m+'-01',ds=[];for(let d=f;d.slice(0,7)===m;d=addD(d,1))if(wd(d)<5)ds.push(d);const ws=[...new Set(ds.filter(d=>d>=D.start&&inDay(d)).map(mon))],ls=ds.flatMap(d=>own(me()).filter(l=>l.d===d&&l.d>=D.start)),dn=ls.filter(l=>sta(l)!=='todo').length,[r0,r1]=rng();
+ const mv=n=>{const d=dd(f);d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
+ return tabs('cal')+`<div class="nav"><button class="sq" data-a="mo:${mv(-1)}" ${m>r0.slice(0,7)?'':'disabled'} aria-label="${t('Previous month','上个月')}">‹</button><div>${t(MNE[+m.slice(5)-1]+' '+m.slice(0,4),`${m.slice(0,4)} 年 ${+m.slice(5)} 月`)}<small class="k">${t('Plans done','教案做好')} ${dn}/${ls.length}</small></div><button class="sq" data-a="mo:${mv(1)}" ${m<r1.slice(0,7)?'':'disabled'} aria-label="${t('Next month','下个月')}">›</button></div>`
+ +`<div class="cal">${DN.slice(0,5).map(d=>`<div class="h">${p(d)}</div>`).join('')}${ws.map(w=>[0,1,2,3,4].map(i=>{const d=addD(w,i),n=dd(d).getDate();if(d.slice(0,7)!==m||d<D.start||!inDay(d))return '<div class="cd nil"></div>';if(!open(d))return `<div class="cd hol"><b>${n}</b>🎉<br>${t('Holiday','放假')}</div>`;const ks=[0,1].map(q=>cell(d,q)).filter(Boolean);
+  return `<button class="cd ${d===today()?'now':''}" data-a="day:${d}" aria-label="${dm(d)}"><b>${n}</b>${ks.map(k=>{if(!k.k){const z=ust(k);return `<span class="cp ${z==='wait'||z==='none'?'sup':z}">${z==='wait'||z==='none'?'':z==='todo'?'✎ ':'✓ '}${t('Help','支援')}</span>`}const z=sta(k);return `<span class="cp ${z==='none'?'sent':z}">${z==='todo'?'✎':z==='late'?'!':z==='none'?'–':'✓'} ${esc(k.cl)}</span>`}).join('')}</button>`}).join('')).join('')}</div>`+lgd()+`<div class="sub" style="text-align:center;margin-top:8px">${t('Tap a day to fill in its lesson plan.','按哪一天，就填那一天的教案。')}</div>`},
+sup(){const k=S.sk,[d,,s]=k.split('|'),x=ust(k),u=sup(k),j=job(k),cg=cgT(k),pn=pend().some(q=>q.kind==='plan'&&q.from_key===k),off=offers(k);
+ const jb=(q,a)=>`<button class="job" ${a?`data-a="${a}"`:'disabled'}><span class="ic">${(JT[q.ty]||JT.other)[0]}</span><span class="tx"><b>${jn(q)}</b><small>${jh(q)}</small>${q.hard?`<span class="tag wait">${t('Harder one, everyone takes turns','比较辛苦，大家轮流')}</span>`:''}</span><span class="arr">${a?'›':''}</span></button>`;
+ return hero(t('Support slot','支援节'),`${day(d)} · ${s==='srk_s1'?t('1st class','上一堂'):t('2nd class','下一堂')}`,S.from)
+ +(cg?`<div class="card"><b>${esc(cg[2])}</b><p class="sub">${t('Given to you in ClassGo.','主管在 ClassGo 派给你的。')}</p></div>`
+ :x==='wait'?`<div class="card">${t('The Head writes the jobs for each week on Friday. Then you choose one here.','主管拜五会写好下星期要帮的事，到时你在这里选一样。')}</div>`
+ :x==='none'&&!j?`<div class="card sub">${t('No job was recorded for this slot.','这一节没有记录工作。')}</div>`
+ :u.plan?`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${t('Your Head agreed. Use this slot for your lesson plan.','主管同意了，这一节可以做教案。')}</div>`
+ :!j?`<h2 style="margin-top:4px">${t('Choose one to help with','选一样来帮忙')}</h2>${off.length?off.map(q=>jb(q,'take:'+q.id)).join(''):empty(t('All jobs this week are taken. Please ask your Head how to help.','这星期的工作都有人做了，问主管要帮什么。'))}<div class="note">${t('Each one fits in one slot. Not chosen when the slot starts? The system gives you one.','每一样都是一节做得完。到时间还没选，系统会给你一样。')}</div>`
+  +(pn?`<div class="note warn">⏳ ${t('Asked your Head. Until the Head agrees, help first.','已经问主管。主管还没同意之前，先帮忙。')}</div>`:`<button class="btn w" data-a="askplan">${t('Lesson plan really not finished? Ask the Head','教案真的赶不完？问主管')}</button>`)
+ :(u.auto?`<div class="note warn">${t('Nothing was chosen in time, so the system gave you this one.','时间到了还没选，系统给了你这一样。')}</div>`:'')+jb(j)
+  +(u.done?`<div class="bigcard done"><span class="ic">💚</span><span class="tx"><b>${t('Done. Thank you!','做完了，谢谢你！')}</b><small>${t('You can rest until the next class.','下一堂之前，可以休息一下。')}</small></span></div>${u.thx?`<div class="card"><b>👏 ${esc(nmS(u.thx))}</b><p>${t('Thank you, this really helped.','谢谢你，真的帮到了。')}</p></div>`:''}`
+   :d>=today()?`<button class="btn w" data-a="chg">${t('Choose another one','换一样')}</button>`:''))+helped()},
+tcall(){const c=callMe()||D.calls.find(x=>x.id===S.call0),x=c&&c.tries.find(y=>y.c===me());if(!c||!x)return hero(t('Need help','要人帮忙'),'',hm())+empty('👍 '+t('Nobody is calling you now.','现在没有人叫你。'));S.call0=c.id;
+ return hero(t('Your Head needs you','主管要你帮忙'),`${esc(nmS(c.by))} · ${tm(x.at||c.at)}`,hm())
+ +(c.st==='completed'&&x.r==='come'?`<div class="bigcard done"><span class="ic">💚</span><span class="tx"><b>${t('Thank you for coming','谢谢你来帮忙')}</b><small>${t('This is kept in your record.','这次帮忙有留记录。')}</small></span></div>`
+ :c.st!=='active'?`<div class="card">${t('It is settled. No need to come.','已经处理好了，不用过去。')}</div>`
+ :x.r==='ring'?`<div class="card" style="border:2px solid var(--layer)"><div class="line"><span class="ic">📍</span><div class="g"><b style="font-size:22px">${esc(c.pl)}</b></div></div><div class="line"><span class="ic">🙋</span><div class="g"><b>${esc(c.jb)}</b></div></div><div class="line"><span class="ic">⏱️</span><div class="g"><b>${c.mn} ${t('minutes','分钟')}</b></div></div></div><button class="btn b w" style="min-height:78px;font-size:22px" data-a="come">🏃 ${t('I’m coming','我来了')}</button><div class="note">${t('Leave your job and go now. Finish it after you come back.','手上的工作先停，现在就过去，回来再做。')}</div>${D.me.teach||D.me.mgmt?`<button class="btn w" data-a="busy">🧒 ${t('I am minding a child right now','我手上正顾着孩子')}</button>`:''}`
+ :x.r==='come'?`<div class="bigcard done"><span class="ic">🏃</span><span class="tx"><b>${t('Go to','请到')} ${esc(c.pl)}</b><small>${t('Your Head can see you are coming.','主管看到你要来了。')}</small></span></div>`
+ :`<div class="card">${t('Another person is going. Carry on with what you were doing.','已经叫了别的老师，你继续做手上的事。')}</div>`)},
+mine(){const A0=act(me()).filter(l=>l.d>=D.start&&(l.d<today()||l.d===today())).sort(byT).reverse(),ws=[...new Set(A0.map(l=>mon(l.d)))],n=A0.filter(l=>inn(l.k)).length,z=lateOf(me()).length;
+ const row=l=>{const R=D.reports[l.k]||{},x=inn(l.k)?'sent':l.d<today()?'late':'todo';return `<button class="rp ${x==='late'?'late':''}" data-a="rep:${l.k}">${sg(x)}<span class="g"><b>${l.d===today()?t('Today','今天'):day(l.d)} · ${esc(l.cl)} ${subN(l.sub)}${l.cover?' 🔁':''}</b><small>${x==='late'?t('Missing, tap to hand in','没交，按这里补交'):x==='todo'?t('Not handed in yet','还没交'):`${FACE[R.got||1]} ${p(GL[R.got||1])}${R.late?` · <span style="color:var(--red)">${t('late','迟交')}</span>`:''}${(R.log||[]).length?` · ${t('changed '+R.log.length+'×',`改过 ${R.log.length} 次`)}`:''}`}</small></span><span class="arr">›</span></button>`};
+ return hero(t('My Day Reports','我的 Day Report'),`${t(n+' handed in, last 4 weeks',`最近 4 个星期交了 ${n} 份`)}${z?` · <b style="color:var(--red)">${t(z+' missing',`${z} 份没交`)}</b>`:''}`,'home')
+ +(A0.length?ws.map(w=>`<h2>${w===mon(today())?t('This week','这个星期'):[wkT(w),dm(w)].filter(Boolean).join(' · ')}</h2>`+A0.filter(l=>mon(l.d)===w).map(row).join('')).join(''):empty(t('Your Day Reports will show here.','你交的 Day Report 会在这里。')))
+ +`<div class="note">${t('You can change a Day Report after handing it in. The change is kept on record.','交了还可以改，改了什么会留记录。')}</div>`},
+les(){const l=LS[S.cls];if(!l)return V.home();const Sx=steps(l),m=Sx.filter(s=>s.g==='m'),nd=m.filter(s=>s.need),pl=D.plans[l.k],rd=pl&&pl.ready,can=l.owner===me(),mi=nd.some(s=>!s.rn&&s.b!=='act'&&lastV(l,{b:s.b,id:s.id})),cw=m.some(s=>s.k==='carry'),fx=(h,g)=>`<div class="fix"><b>🔒 ${h}</b><span>${Sx.filter(s=>s.g===g).map(s=>p(s.n)).join(' › ')}</span></div>`,sent=inn(l.k),hasC=!!content(l),xno=exNote(l),G=gone(l),tp=(content(l)||[])[5];
+ return hero(`${esc(l.cl)} · ${subN(l.sub)}`,`${day(l.d)} · ${l.slot==='srk_s1'?t('1st class','上一堂'):t('2nd class','下一堂')}`,S.from)
+ +(tp?`<div class="note" style="font-weight:700">📚 ${wkT(l.d)} · ${esc(tp)}</div>`:'')
+ +(l.actor!==me()&&can?`<div class="note">🔁 ${l.actor?t(`${esc(nmS(l.actor))} covers this one. Your plan is what ${esc(nmS(l.actor))} follows.`,`这一堂 ${esc(nmS(l.actor))} 老师代你，会照你的教案教。`):t('You are away on this day.','这天你请假。')}</div>`:'')
+ +(!can?`<div class="note">🔁 ${t(`You cover for ${esc(nmS(l.owner))} on this day. The plan is made by ${esc(nmS(l.owner))}.`,`这天你代 ${esc(nmS(l.owner))} 老师，教案由 ${esc(nmS(l.owner))} 做。`)}${pl?'':' '+t('Not made yet.','现在还没做。')}</div>`
+ :sent?`<div class="note">✓ ${t('Taught. The Day Report is in.','已经教完，Day Report 也交了。')}</div>`:rd?`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${t('This lesson plan is ready. You can still change it.','这堂教案做好了，要改还是可以改。')}</div>`
+ :nd.length?`<div class="note ${hasC&&!xno?'':'warn'}">${xno?xno:hasC?t('The weekly content is filled. Choose the rest.','这周的课程填好了，剩下的你选。'):t('The weekly content is not in the system yet. Fill it in here, it takes a few taps.','这一周的课程还没进系统，先在这里填，按几下就好。')}${mi?`<button class="btn w" data-a="fill">⚡ ${t('Continue from last lesson','接着上一堂，一次填好')}</button>`:''}</div>`:`<div class="note">${xno?xno+' ':''}${t('Everything is filled. Have a look, then tap “Plan ready”.','都填好了。看一眼，没问题就按「教案做好了」。')}</div>`)
+ +(cw?`<div class="note warn">⏭ ${t('Postponed steps are placed first.','上次延后的，已经排在最前面。')}</div>`:'')
+ +(sent||!can?'':`<div class="row" style="flex-wrap:nowrap;margin:0 0 11px"><button class="btn f" data-a="order:${l.k}">↕️ ${t('Change order','改顺序')}</button><button class="btn f" data-a="copy">📋 ${t('Copy to','复制去')}</button></div>`)
+ +fx(t('Start · fixed','开头 · 固定'),'s')+refC(l)+m.map(s=>{const lv=s.need&&lastV(l,{b:s.b,id:s.id,n:s.rn});return `<div class="step ${s.need?'m':''}"><span class="tick" style="display:grid;place-items:center;border-color:transparent;background:transparent">${s.i}</span><div class="tx"><b>${p(s.n)}</b><small class="${s.need?'miss':''}">${s.need?'✎ '+t('Not filled yet','还没填'):esc(sd(s))||(s.k==='add'?p(TAG.add):'')}</small>${s.w&&s.w.length?`<small style="color:var(--ink);font-weight:650">${esc(s.w.join(' · '))}</small>`:''}${s.url&&/^https:\/\//.test(s.url)?`<small><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">📎 ${t('Open the material','打开教材')}</a></small>`:''}${lv?`<small>${t('Last time','上一堂')}: ${esc(vl(lv))}</small>`:''}</div>${xn(s)?xbt(s):sent||s.k==='carry'||!can?'':`<button class="btn ${s.need?'b':''}" data-a="ed:${s.id}">${s.need?t('Fill','填'):t('Edit','改')}</button>`}</div>`}).join('')+(G.length?`<div class="fix"><b>✓ ${t('Done last lesson','上一堂教完了')}</b><span>${G.map(gn).join(' · ')}</span></div>`:'')+(shr(l)?`<div class="note">${t('Both lessons this week share this list. Teach what you can, the rest stays for the next lesson.','这一科，这星期两堂用同一份。能教多少教多少，没教完的下一堂还会在。')}</div>`:'')+fx(t('End · fixed','结尾 · 固定'),'e')
+ +(ordOf(l)&&can?`<div class="note">✓ ${t('Your saved order is used every week. A cover teacher sees the same order.','你存的顺序每个星期都用，代课老师看到的也一样。')}</div>`:'')},
+kids(){const T=myTurns(),cl=[...new Set(T.map(x=>x[0]))];return hero(t('2 children this week','这周的 2 个孩子'),t('Each class: the system picks whoever waited longest','每班两个，系统选最久没轮到的'),'home')
+ +(T.length?cl.map(c=>`<h2>${esc(c)}</h2>`+T.filter(x=>x[0]===c).map(x=>{const n=note(x[1]);return `<button class="bigcard ${n&&n.st==='active'?'done':'todo'}" data-a="child:${x[1]}">${ava(x[1])}<span class="tx"><b>${esc(kn(x[1]))}</b><small>${n&&n.st==='active'?`✓ ${t('Sent to Head','已送主管')}`:`${n?n.x.length:0} ${t('things noticed','样观察')} · ${t('finish by Fri','星期五前完成')}`}</small></span><span class="arr">›</span></button>`}).join('')+`<div class="sub">${(n=>t(`${n} children: everyone gets a turn every ${Math.ceil(n/2)} weeks.`,`${n} 个孩子，每 ${Math.ceil(n/2)} 个星期全班轮完一次。`))(Object.values(D.kids).filter(k=>k[1]===c).length)}</div>`).join(''):empty(t('No children to watch this week.','这周没有要看的孩子。')))
+ +`<div class="note">${t('Absent? Tap the child and swap.','孩子没来，点进去可以换人。')}</div>`},
+child(){const s=S.child,n=note(s)||{x:[],b:'',st:''},bd=band(kcl(s)),ot=D.notes.filter(q=>q.s===s&&q.t!==me()&&q.st==='active'&&q.k==='turn'&&q.w>=addD(kidW(),-28)),A0=AREAS.map(c=>[c,D.sent.filter(q=>q[2]===c&&q[1]===bd)]).filter(x=>x[1].length);
+ return hero(esc(kn(s)),`${esc(kcl(s))} · ${t('Tap what you saw. No writing needed.','看到什么就点什么，不用写字。')}`,S.ret||'kids')
+ +(ot.length?`<div class="card"><b>${t('Other teachers saw','其他老师看到')}</b>${ot.flatMap(q=>q.x.map(c=>[q,c])).slice(0,6).map(([q,c])=>`<div class="line"><span class="ic">💬</span><div class="g">${esc(sl(c))}<div class="sub">${esc(nmS(q.t))} · ${dm(q.d)}</div></div></div>`).join('')}</div>`:'')
+ +`<div class="tiles">${A0.map(([c,q])=>{const k=q.filter(x=>n.x.includes(x[0])).length,d=DIC[c]||['📌',c,c];return tile(d[0],t(d[1],d[2]),k?`✓ ${k}`:'',`area:${c}`,k?'on':'')}).join('')}</div>`
+ +`<div class="sub" style="margin-top:12px">📒 ${t('What you tap is kept all year for this child’s PTM.','你点的会留一整年，变成这个孩子的 PTM 资料。')}</div><h2>${t('Best moment (if any)','最棒的一刻（有才写）')}</h2><input class="inp" id="best" maxlength="120" value="${esc(S.best!=null?S.best:n.b)}" placeholder="${t('One short line, or speak with your keyboard mic','一句话，或按键盘的麦克风用讲的')}" aria-label="${t('Best moment','最棒的一刻')}">`
+ +(n.st==='active'?`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${t('Sent. You can still add more.','已经送了，还可以再加。')}</div>`:`<button class="btn w" data-a="absent">${t('Absent this week, swap child','这周没来，换一个孩子')}</button>`)},
+carry(){const C=mineCarry();return hero(t('Postponed','延后的'),t('They are placed first in the next lesson.','下一堂课会自动排在最前面。'),'home')
+ +(C.length?C.map(c=>`<div class="card"><b>${esc(c.class_code)} · ${subN(c.subject)} · ${nmB(c.item)}</b><div class="sub">${esc(vl(c.item.v))}${c.reason?` · ${why(c.reason)}`:''}</div><p><span class="tag wait">${c.status==='pending'?`⏳ ${t('Postponed twice, the Head decides','延后两次，等主管决定')}`:c.decision==='spare'?`📦 ${t('In the catch-up week','放进补课周')}`:`⏭ ${c.to_key?day(c.to_key.slice(0,10)):t('next lesson','下一堂')}`}</span></p></div>`).join('')+`<div class="note warn">${t('If the same item is postponed twice, the Head is asked to move it into the spare week.','同一样延后两次，系统会请主管把它移去预留的补课周。')}</div>`:empty('👍 '+t('Nothing waiting','没有东西要补')))},
+fb(){const M=D.msgs.filter(m=>m.to===me());return hero(t('From my Head','主管回我'),t('Every Day Report is looked at.','你交的 Day Report，主管看得到。'),'home')
+ +(M.length?M.map(m=>`<div class="card"><b>${m.k==='thanks'?'👏':m.k==='visit'?'🤝':'💬'} ${esc(p(m.x))}</b><div class="sub">${esc(nmS(m.by))}${m.l&&LS[m.l]?` · ${esc(LS[m.l].cl)} ${subN(LS[m.l].sub)} ${dm(m.l.slice(0,10))}`:''} · ${day(onD(m.at))}</div></div>`).join(''):empty(t('No messages yet','还没有讯息')))},
+sos(){return hero(t('What happened?','发生什么事？'),t('Tap once. Then tap the child. That is all.','点一下，再点孩子，就送出了。'),hm())
+ +`<h2 style="margin-top:4px;color:var(--red)">${t('Now: Heads’ phones ring','马上：主管手机会响')}</h2><div class="tiles">${['hurt','sick','miss','fight'].map(k=>tile(TYPES[k][0],p(TYPES[k].slice(1)),'',`type:${k}`,'r')).join('')}</div>`
+ +`<h2>${t('Today: Head replies before school ends','今天内：放学前主管会回')}</h2><div class="tiles">${['learn','sad'].map(k=>tile(TYPES[k][0],p(TYPES[k].slice(1)),'',`type:${k}`,'y')).join('')}</div>`},
+status(){const a=D.alerts.find(x=>x.id===S.al)||D.alerts.find(x=>x.st==='active'&&x.by===me());if(!a)return V.home();const red=a.lv==='r',un=a.loc&&Q.some(o=>o.a==='alert'&&o.p.id===a.id),bad=F.some(o=>o.a==='alert'&&o.p.id===a.id),R=i=>(D.ring['l'+i]||[]),who=i=>R(i).map(x=>nmS(x[0])).join(' + '),quiet=R(1).filter(x=>!x[1]).map(x=>nmS(x[0]));
+ const ln=(ic,x,s)=>`<div class="line"><span class="ic">${ic}</span><div class="g"><b>${x}</b><div class="sub">${s||''}</div></div></div>`;
+ return hero(`${TYPES[a.ty][0]} ${p(TYPES[a.ty].slice(1))}`,`${a.s?esc(kn(a.s)):t('Whole class / not sure','全班 / 不确定')} · ${esc(a.c||'')}`,'home')
+ +(un||bad?`<div class="note bad"><b style="font-size:18px">📡 ${t('NOT SENT YET. No connection.','还没送出！手机没有网络。')}</b><br>${t('Call out or phone the Head now. This page keeps trying.','现在就喊人，或直接打电话给主管。这里会一直试着送。')}</div>`
+ :a.st!=='active'?`<div class="bigcard done"><span class="ic">✓</span><span class="tx"><b>${a.st==='cancelled'?t('Cancelled','已取消'):t('Closed','已处理')}</b><small>${esc(a.how||'')}</small></span></div>`
+ :a.ack?`<div class="bigcard done"><span class="ic">🏃</span><span class="tx"><b>${esc(nmS(a.ack))} ${red?t('is coming','正在过来'):t('will reply today','今天会处理')}</b><small>${t('Stay with the child','请陪着孩子')}</small></span></div>`:`<div class="note bad"><b>${red?t('Stay with the child. Do not message the parents, the Head will.','请陪着孩子。不要自己联络家长，主管会做。'):t('Sent. Carry on with your class.','已送出，继续上课就可以。')}</b></div>`)
+ +(un||bad?'':`<div class="card">${ln('✓',t('Sent','送出')+' '+tm(a.at),'')}${ln(a.ack?'✓':'🔔',esc(who(1)),a.ack&&!a.step?t('Answered','已回应'):red?t('Phones ringing now','手机正在响'):t('In their list for today','在他们今天的清单里'))}${!a.ack&&red&&quiet.length?ln('📵',esc(quiet.join(' + ')),t('Phone alerts are off. Call this person directly.','没开手机提醒，请直接打电话。')):''}${a.step>0?ln(a.ack&&a.step===1?'✓':'🔔',esc(who(2)),t('No answer after 3 minutes','3 分钟没人接，自动转')):''}${a.step>1?ln('🔔',esc(who(3)),t('No answer after 5 more minutes','再 5 分钟没人接，自动转')):''}</div>`)
+ +(a.ack||a.st!=='active'?'':`<button class="btn w" data-a="cancel:${a.id}">↩️ ${t('Pressed by mistake, cancel','按错了，取消')}</button><div class="sub" style="text-align:center;margin-top:6px">${t('The Head still sees it was cancelled','主管还是会看到取消')}</div>`)},
+};
+const hm=()=>S.mode==='M'?'M_home':S.mode==='O'?'O_home':S.mode==='A'?'A_home':'home';
+const mineCarry=()=>D.defers.filter(d=>d.teacher===me()&&(d.kind==='post'||d.kind==='post2')&&(d.status==='active'||d.status==='pending'||(d.decision==='spare'&&d.status==='archived'))&&(d.status!=='active'||!d.to_key||!inn(d.to_key)));
+const logs=R=>(R.log||[]).map(q=>`<div class="line"><span class="ic">✏️</span><div class="g"><b>${t('Changed on','改过')} ${dm(onD(q.at))} ${tm(q.at)}</b><div class="sub">${q.d?q.d.map(x=>x.n!=null?`${t('ticks','打勾')} ${x.n} → ${x.to}`:`${p(GL[x.g||1])} → ${p(GL[x.to])}`).join(t(', ','，')):esc(q.step||'')}</div></div></div>`).join('');
+const alertLine=a=>a.loc&&Q.some(o=>o.a==='alert')?t('Not sent yet, no connection','还没送出，没有网络'):a.ack?`${esc(nmS(a.ack))} ${t('answered','已回应')}`:t('Waiting for an answer','等主管回应');
+const helped=()=>{const h=Object.entries(D.helped);return h.length?`<h2>${t('Everyone helped this month','这个月大家帮了几节')}</h2><div class="card"><div class="line"><div class="g">${h.map(x=>`${esc(nmS(x[0]))} ${x[1]}`).join(' · ')}</div></div></div>`:''};
+const offers=k=>{const [d,c]=k.split('|'),hd=Object.entries(D.support).some(([q,u])=>q.split('|')[1]===c&&q>addD(d,-30)&&(D.jobs.find(j=>j.id===u.j)||{}).hard),ds=j=>Object.entries(D.support).some(([q,u])=>q.split('|')[1]===c&&u.j===j.id);return D.jobs.filter(j=>j.w===mon(d)&&j.used<j.tot).map((j,i)=>[j,(j.hard&&hd?100:0)+(ds(j)?50:0)+(j.au?0:10)+i/100]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0])};
+
+// ---------- questions: owned by the exercise system (exercisego_sheets, read only). Who may see what is checked there. A copy stays on the phone so a class works without a connection.
+const XS={e:{},p:{},st:{},at:{}}, XOLD=12*36e5, XV=window.ExView;
+let xdb;const xopen=()=>xdb||(xdb=new Promise((ok,no)=>{try{const r=indexedDB.open('lessongo_13_ex',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+async function xread(ks){try{const d=await xopen(),s=d.transaction('k').objectStore('k');return await Promise.all(ks.map(k=>new Promise(ok=>{const r=s.get(UID+'|'+k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})))}catch(e){return ks.map(()=>null)}}
+async function xsave(rows){try{const d=await xopen(),s=d.transaction('k','readwrite').objectStore('k');rows.forEach(([k,v])=>v==null?s.delete(UID+'|'+k):s.put(v,UID+'|'+k))}catch(e){}}
+// brings the sheets in: memory, then phone, then the school system. An old copy is shown at once and refreshed behind.
+async function xget(cs,force){const miss=cs.filter(c=>!XS.e[c]);
+ if(miss.length){const r=await xread(miss.map(c=>'e|'+c)),ps=new Set();r.forEach((x,i)=>{if(x&&x.e){XS.e[miss[i]]=x.e;XS.at[miss[i]]=x.at;XS.st[miss[i]]='ok';x.p.forEach(n=>XS.p[n]||ps.add(n))}});
+  const q=[...ps],v=await xread(q.map(n=>'p|'+n));v.forEach((x,i)=>{if(x)XS.p[q[i]]=x;else r.forEach((y,j)=>{if(y&&y.p.includes(q[i])){delete XS.e[miss[j]];delete XS.st[miss[j]]}})})}
+ const ask=[...new Set(cs.filter(c=>force||!XS.e[c]||Date.now()-(XS.at[c]||0)>XOLD))];let ch=miss.some(c=>XS.e[c]);
+ for(let i=0;i<ask.length;i+=20){const a=ask.slice(i,i+20);let r;try{r=await sb.rpc('exercisego_sheets',{p_ids:a})}catch(e){r={error:{message:String(e&&e.message||e)}}}
+  const d=r.data,er=r.error,w=er?(/PGRST202|Could not find the function|does not exist/i.test((er.code||'')+' '+er.message)?'off':/JWT|jwt|401|42501|permission denied/.test((er.code||'')+' '+er.message)?'auth':'fail'):!d||typeof d!=='object'?'fail':!d.ok?(d.why==='level'?'level':d.why==='empty'?'off':'fail'):'';
+  if(w){if(w==='auth')NET='auth';a.forEach(c=>{if(!XS.e[c]||w==='level'){if(w==='level'&&XS.e[c]){delete XS.e[c];xsave([['e|'+c,null]])}XS.st[c]=w}});ch=true;if(w!=='level')break;continue}
+  const P=d.pics||{},sv=[];Object.keys(P).forEach(n=>{XS.p[n]=P[n];sv.push(['p|'+n,P[n]])});
+  (d.ex||[]).forEach(e=>{const j=JSON.stringify(e),c=e.ex_code;XS.e[c]=e;XS.at[c]=Date.now();XS.st[c]='ok';sv.push(['e|'+c,{at:Date.now(),e,p:Object.keys(P).filter(n=>j.includes('"'+n+'"'))}])});
+  a.forEach(c=>{if(!(d.ex||[]).some(e=>e.ex_code===c)){delete XS.e[c];XS.st[c]='gone';sv.push(['e|'+c,null])}});xsave(sv);ch=true}
+ if(ch){XK='';if(S.view==='ex')draw(1)}}
+// quietly brings in the next 5 school days, once an hour, so the questions are there when the classroom has no connection
+let xpt=0;async function xahead(){if(!D||!D.me.teach||NET==='off'||Date.now()-xpt<36e5)return;xpt=Date.now();const f=today()<D.start?D.start:today(),ls=all().filter(l=>(l.actor===me()||l.owner===me())&&l.d>=f&&l.d<=addD(f,6)&&!inn(l.k)),cs=[...new Set(ls.flatMap(l=>[...refs(l),...mid(l)].flatMap(x=>x.ex||[])))];if(cs.length)await xget(cs);if(cs.some(c=>XS.st[c]==='fail'))xpt=Date.now()-33e5}
+const xn=s=>s.ex&&s.ex.length||0, xbt=s=>xn(s)?`<button class="btn b xb" data-a="ex:${s.id}">✏️ ${t('See the questions','看题目')}${xn(s)>1?` · ${t(xn(s)+' sheets',xn(s)+' 张')}`:''}</button>`:'';
+const isRef=x=>!!(x.ex&&x.ex.length)&&x.ex.every(c=>/\.0$/.test(c));
+const refs=l=>((content(l)||[])[4]||[]).filter(isRef);
+const refC=l=>refs(l).map((x,i)=>`<button class="bigcard xr" data-a="exr:${i}"><span class="ic">👩‍🏫</span><span class="tx"><b>${nmB(x)}</b><small>${esc(vl(x.v))||t('For the teacher only','只给老师看')}</small></span><span class="arr">›</span></button>`).join('');
+// a week or a subject with no questions is said out loud, never left blank
+function exNote(l){const c=content(l),w=wkN(l.d),lv=l.cl.split(' ')[0],W=t('Week '+w,`第 ${w} 周`),hx=q=>(q[4]||[]).some(y=>y.ex&&!isRef(y));if(c&&hx(c)||!w)return '';if(!SUB[l.sub])return t(`No questions for Friday Level yet. Fill it in yourself first.`,'拜五的 Level 还没有习题，先自己填。');
+ const r=c&&c[6];if(r==='温习周')return t(`${W} is a revision week. There are no sheets.`,`${W}是温习周，没有习题。`);if(r==='备用周')return t(`${W} is a spare week. There are no sheets.`,`${W}是备用周，没有习题。`);
+ return D.content.some(x=>x[0].split(' ')[0]===lv&&x[1]===l.sub&&hx(x))?t(`${W} has no sheets for ${subN(l.sub)}.`,`${W}的${subN(l.sub)}没有习题。`):t(`The ${esc(lv)} ${subN(l.sub)} questions are not in the system yet. Fill it in yourself first.`,`${esc(lv)} 的${subN(l.sub)}习题还没放进系统，先自己填。`)}
+let XK='';const xnames=cl=>[...new Set(kidsOf(cl).sort((a,b)=>kn(a)<kn(b)?-1:1).map(k1))].slice(0,4);
+V.ex=()=>{const x=S.x,l=LS[x&&x.k];if(!l)return V[hm()]();const c=x.cs[x.i],e0=XS.e[c],ok=x.cs.filter(q=>XS.e[q]),key=x.k+'|'+ok.join()+'|'+S.lang+(S.z||1),sub=`${esc(l.cl)} · ${subN(l.sub)} · ${wkT(l.d)}`;
+ if(key!==XK){const nn=xnames(l.cl);XV.use({ex:ok.map(q=>JSON.parse(JSON.stringify(XS.e[q]))),pics:XS.p},{lang:S.lang,big:(S.z||1)>1,names:nn.length?nn:['____','____','____','____']});XK=key}
+ if(l.sub==='MD'&&!$('kf')){const f=document.createElement('link');f.id='kf';f.rel='stylesheet';f.href='https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css';document.head.appendChild(f)}
+ const ls=XV.list(),e=ls.find(q=>q.ex_code===c),lb=q=>{const z=ls.find(y=>y.ex_code===q);return z?l.sub==='MS'?t('Sheet '+XV.label(z),`第 ${XV.label(z)} 张`):esc(XV.label(z)):'…'};
+ const ch=x.cs.length>1?`<div class="chips xc">${x.cs.map((q,i)=>`<button data-a="xi:${i}" class="${i===x.i?'on':''}">${lb(q)}</button>`).join('')}</div>`:'';
+ if(!e){const s=XS.st[c];return hero(x.n,sub,x.back)+ch+(!s?`<div class="load">${t('Loading…','读取中…')}</div>`:`<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">${s==='fail'||s==='auth'?'📡':'📄'}</div><p><b>${s==='off'?t('The questions are not in the system yet.','习题还没放进系统。'):s==='level'?t('This is not a level you teach.','这不是你教的级。'):s==='gone'?t('This sheet has been put away. Please ask your Head.','这一张收起来了，请问主管。'):s==='auth'?t('Please log in again.','请重新登入。'):t('Cannot read the questions.','习题读不到。')}</b></p>${s==='fail'?`<p class="sub">${t('Nothing has been changed. Sheets you opened before still work without a connection.','没有任何资料被改动。以前打开过的，没有网络也看得到。')}</p><button class="btn b w" data-a="xagain">${t('Try again','再试一次')}</button>`:''}</div>`)}
+ const tb=xtab(),a=XV.hasAnswer(e);return hero(`<span style="font-size:20px">${esc(XV.title(e))}</span>`,sub+' · '+lb(c),x.back)+ch
+ +`<div class="tb3">${tb.map((b,i)=>`<button data-a="xt:${i}" class="${x.tab===i?'on':''}"><i>${b[0]}</i>${b[1]}</button>`).join('')}</div><div class="exv" style="--z:${S.z||1}">${x.tab===0?XV.teach(e):x.tab===1?XV.board(e,!!x.ans):XV.book(e,!!x.ans)}</div>`
+ +(x.tab?`<div class="row" style="margin-top:12px">${a?`<button class="btn f" data-a="xa">${x.ans?t('Hide answers','收起答案'):t('Show answers','看答案')}</button>`:''}<button class="btn f" data-a="xz">${(S.z||1)>1?t('Smaller letters','字小一点'):t('Bigger letters','字大一点')}</button></div>`:'')};
+const xtab=()=>[['👩‍🏫',t('How to teach','怎样教')],['🖍️',t('On the board','抄上白板')],['📓',t('In the book','孩子抄簿子')]];
+const xnext=()=>{const x=S.x;if(!x||!XS.e[x.cs[x.i]])return `<button class="btn f" data-a="go:${x?x.back:hm()}">${t('Back to the lesson','回去这一堂')}</button>`;return x.tab<2?`<button class="btn b f" data-a="xt:${x.tab+1}">${t('Next: ','下一步：')}${xtab()[x.tab+1][1]}</button>`:x.i<x.cs.length-1?`<button class="btn b f" data-a="xi:${x.i+1}">${t('Next sheet','下一张习题')}</button>`:`<button class="btn p f" data-a="go:${x.back}">${t('Back to the lesson','回去这一堂')}</button>`};
+const gn=x=>{const m=String((x.v||{}).tx||'').match(/第 \d+ 张|^\d+[a-z]?\b/);return nmB(x)+(m?' '+esc(m[0]):'')};
+
+// ---------- management and owner
+const TS=()=>[...new Set(all().flatMap(l=>[l.owner,l.actor]).filter(Boolean))].sort(), CS=()=>{const o=['SR','IN','JR','BB'];return [...new Set(all().map(l=>l.cl))].sort((a,b)=>o.indexOf(a.slice(0,2))-o.indexOf(b.slice(0,2))||(a<b?-1:1))};
+const allLate=()=>all().filter(l=>sta(l)==='late').sort(byT), tdL=()=>all().filter(l=>l.d===today()&&l.actor).sort(byT);
+const plT=()=>TS().map(c=>[c,P14(c)]).filter(x=>x[1].all.length).sort((a,b)=>b[1].bad.length-a[1].bad.length||b[1].no.length-a[1].no.length);
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const pmK=()=>{const o=[];[kidW(),addD(kidW(),-7)].forEach(w=>[...new Set(D.notes.filter(n=>n.w===w&&n.st==='active'&&n.k==='turn').map(n=>n.s))].forEach(s=>o.push({s,w,st:D.parents.some(x=>x[0]===s&&x[1]===w)})));return o};
+function pmsg(x){const N=D.notes.filter(n=>n.s===x.s&&n.w===x.w&&n.st==='active'),cs=[...new Set(N.flatMap(n=>n.x))].map(sent).filter(Boolean),g=cs.filter(q=>q[4]===2),h=cs.filter(q=>q[4]<2),b=N.map(n=>n.b).filter(Boolean),z=S.pl?S.pl==='zh':L(),tx=q=>z?q[5]:q[6]||q[5],n=k1(x.s);
+ const G=g.slice(0,3).map(tx);return {txt:z?`您好，跟您分享 ${n} 这周的情况 😊\n${G.length?'我们看到：\n'+G.map(q=>'• '+q).join('\n'):n+' 这周继续稳定进步。'}${b.length?`\n最棒的一刻：${b[0]}`:''}\n谢谢您的配合 🌱`:`Hi, a little update on ${n} 😊\n${G.length?'This week we noticed:\n'+G.map(q=>'• '+q).join('\n'):n+' is making steady progress.'}${b.length?`\nBest moment: ${b[0]}`:''}\nThank you for your support 🌱`,hid:h.map(q=>L()?q[5]:q[6]||q[5]).join('；')}}
+const ms=l=>{const m=steps(l).filter(s=>s.g==='m');return [m.filter(s=>s.s==='d').length,m.length]};
+Object.assign(V,{
+M_home(){const T=tdL(),n=T.filter(l=>inn(l.k)).length,old=allLate().length,ask=pend().length,P=plT(),no=P.filter(x=>x[1].no.length).length,bd=P.filter(x=>x[1].bad.length).length,a=alU(),pn=pmK().filter(x=>!x.st).length,ds=D.free.filter(x=>x[0].slice(0,10)>=today()&&ust(x[0])==='todo').length,late3=clock()>='15:00'&&n<T.length,c=callA(),cm=callMe();
+ const seen=new Set(D.notes.filter(x=>x.k==='turn'&&x.st==='active').map(x=>x.s)).size,kt=Object.keys(D.kids).length,bh=D.defers.filter(d=>d.status==='pending'&&d.kind==='post2').length;
+ return hero(`${greet()}${t(', ','，')}${esc(nmS(me()))}`,['SRK',wkT(today()),day(today())].filter(Boolean).join(' · '))+noNet()
+ +(cm&&cm.by!==me()?big('🙋',t('Another Head needs you','另一位主管要你帮忙'),esc(cm.pl)+' · '+esc(cm.jb),'go:tcall','call'):'')
+ +(a?big('🆘',`${p(TYPES[a.ty].slice(1))}${a.s?' · '+esc(k1(a.s)):''} · ${esc(a.c||'')}`,a.ack?`${esc(nmS(a.ack))} ${t('answered. Tap to close it.','已回应，处理完按这里')}`:t(`${esc(nmS(a.by))} needs you now`,`${esc(nmS(a.by))} 老师需要你`),'go:M_alert','alert'):'')
+ +(c&&c.by===me()?big('🙋',t('Calling for help','正在叫人'),`${esc(c.pl)} · ${esc(c.jb)}`,'go:M_call','call'):'')
+ +(T.length||old?big('📝',`${t('Day Reports today','今天的 Day Report')} ${n}/${T.length}`,`${n===T.length?t('All in','全部交了'):`${T.length-n} ${t('not in yet','份还没交')}`}${old?` · ${t(old+' missing from before',`前几天漏 ${old} 份`)}`:''}`,'go:M_rep',late3||old?'alert':n===T.length?'done':'todo'):big('📝',t('Day Reports','Day Report'),today()<D.start?t(`Start on ${day(D.start)}`,`${day(D.start)} 开始`):t('No lessons today','今天没有课'),'go:M_rep'))
+ +big('✋',t('Waiting for your OK','等你同意'),ask?`${ask} ${t('requests','个申请')}`:t('Nothing waiting','没有'),'go:M_ask',ask?'todo':'done')
+ +big('📘',t('Lesson plans, next 14 days','未来 14 天的教案'),no?`${no} ${t('teachers not ready','位老师还没做好')}${bd?` · ${bd} ${t('within 7 days','位在 7 天内')}`:''}`:P.length?t('Everyone is ready','全部做好了'):t('No SRK classes found in ClassGo for these days','ClassGo 这几天没有 SRK 的课'),'go:M_plan',bd?'alert':no?'todo':P.length?'done':'todo')+bell()
+ +`<div class="tiles" style="margin-top:14px">`+tile('🗺️',t('Class progress','各班进度'),bh?t(bh+' to decide',`${bh} 样要你决定`):t('On track','都跟得上'),'go:M_map')+tile('👩‍🏫',t('Teachers','老师'),(q=>q?t(q+' needs support',`${q} 位需要帮忙`):t('All fine','都很好'))(TS().filter(x=>tst(x).help).length),'go:M_tea')
+ +tile('👨‍👩‍👧',t('Tell parents','告诉家长'),pn?`${pn} ${t('drafts ready','份草稿备好')}`:t('No drafts','没有草稿'),'go:M_par')+tile('⭐',t('Children seen','孩子轮到了吗'),t(`${seen} of ${kt}`,`${kt} 人看了 ${seen} 人`),'go:M_cov')+tile('🙋',t('Support slots','支援节'),ds?t(ds+' not chosen yet',`${ds} 节还没选`):t('This week','这个星期'),'go:M_sup')+tile('📒',t('PTM pages','PTM 资料'),t('Builds up all year','一整年自己累积'),'go:M_ptm')+'</div>'},
+M_alert(){const a=D.alerts.find(x=>x.id===S.al)||alU();if(!a||(a.st!=='active'&&a.id!==S.al))return hero(t('Urgent','紧急'),'','M_home')+empty('👍 '+t('Nothing urgent now','现在没有紧急的事'))+oldA();
+ return hero(`${TYPES[a.ty][0]} ${p(TYPES[a.ty].slice(1))}`,`${a.s?esc(kn(a.s))+' · ':''}${esc(a.c||'')} · ${esc(nmS(a.by))} · ${tm(a.at)}`,'M_home')
+ +(a.st!=='active'?`<div class="bigcard done"><span class="ic">✓</span><span class="tx"><b>${a.st==='cancelled'?t('Pressed by mistake, cancelled','老师按错，已取消'):t('Closed','已处理')}</b><small>${esc(a.how||'')}</small></span></div>`:!a.ack?`<button class="btn sos w" style="min-height:76px;font-size:20px" data-a="ack:${a.id}">🏃 ${a.lv==='r'?t('I’m coming','我马上来'):t('I’ll handle it today','我今天处理')}</button><div class="note">${t('One tap stops it for everyone and tells the teacher.','按一下，就不会再往上转，老师也会看到你来。')}</div>`
+ :`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${esc(nmS(a.ack))} ${t('answered','已回应')} ${tm(a.aat)}</div><h2>${t('What was done?','怎样处理了？')}</h2><div class="opts">${[['🩹','First aid, back in class','简单护理，回到班上'],['📞','Parents called','已联络家长'],['🏠','Sent home / to clinic','回家 / 去诊所'],['💬','Talked with the child','跟孩子谈过'],['👌','Settled with the teacher','跟老师处理好了']].map(o=>opt(o[0],t(o[1],o[2]),'',`close:${a.id}|${t(o[1],o[2])}`)).join('')}</div>${a.lv==='r'?`<div class="note warn">${t('Injury or illness: please also write it in MiscGo.','受伤或生病，请也记进 MiscGo。')}</div>`:''}`)+oldA(a.id)},
+M_rep(){const T=tdL(),n=T.filter(l=>inn(l.k)).length,O=allLate();const rm=c=>D.reminded.includes(c)?`<span class="tag ok">✓ ${t('Reminded','已提醒')}</span>`:`<button class="btn" data-a="nudge:${c}">${t('Remind','提醒')}</button>`;
+ const ln=l=>{const R=D.reports[l.k]||{},s=inn(l.k),d=doneN(l),al=steps(l).filter(x=>x.k==='auto').length;return `<div class="line"${s?` data-a="mrep:${l.k}" role="button" tabindex="0" style="cursor:pointer"`:''}><span class="ic">${s?FACE[R.got||1]:d>al?'🟠':'⚪'}</span><div class="g"><b>${esc(l.cl)} · ${subN(l.sub)}</b><div class="sub">${esc(nmS(l.actor))}${l.cover?' 🔁':''} · ${s?`${p(GL[R.got||1])} · ${tm(R.at)}`:d>al?t('teaching now','正在上课'):t('not started','还没开始')}</div></div>${s?'<span class="arr">›</span>':over(l)?rm(l.actor):''}</div>`};
+ return hero(t('Day Reports today','今天的 Day Report'),`${n}/${T.length} · ${t('The Day Report writes itself from the ticks.','老师打勾，Day Report 就自动写好。')}`,'M_home')
+ +(O.length?`<div class="card" style="border:2px solid var(--red)"><b>${t('Missing from the days before','前几天漏交的')} · ${O.length}</b>${O.slice(0,12).map(l=>`<div class="line"><span class="ic">🔴</span><div class="g"><b>${esc(nmS(l.actor))}</b><div class="sub">${day(l.d)} · ${esc(l.cl)} · ${subN(l.sub)}</div></div>${rm(l.actor)}</div>`).join('')}</div>`:'')
+ +(T.length?`<div class="card">${T.map(ln).join('')}</div>`:empty(t('No lessons today','今天没有课')))
+ +recent()+`<div class="sub">${t(`The system reminds the teacher once at ${D.remind}. Not in by 3 pm: it turns red here.`,`${D.remind} 系统提醒老师一次，下午 3 点还没交，这里就变红。`)}</div>`},
+M_one(){const l=LS[S.cls],R=l&&D.reports[l.k];if(!l||!R)return V.M_rep();const Sx=steps(l),f=D.msgs.filter(m=>m.k==='reply'&&m.l===l.k),mn=D.notes.filter(x=>x.l===l.k&&x.k==='mention');
+ return hero(`${esc(l.cl)} · ${subN(l.sub)}`,`${day(l.d)} · ${esc(nm(R.by||l.actor))}${l.cover?' 🔁':''}`,'M_rep')
+ +`<div class="card"><div class="line"><span class="ic">${FACE[R.got||1]}</span><div class="g"><b>${p(GL[R.got||1])}</b><div class="sub">${t('Steps done','做到的步骤')} ${Sx.filter(s=>s.s==='d').length}/${totN(l)}</div></div>${R.late?`<span class="tag bad">${t('Late','迟交')} ${dm(onD(R.at))}</span>`:`<span class="tag ok">${t('On time','准时交')}</span>`}</div>${logs(R)}</div>`
+ +`<div class="card">${Sx.map(s=>`<div class="line"><span class="ic">${s.i}</span><div class="g"><b>${p(s.n)}</b><div class="sub">${esc(s.g==='m'?s.txt:s.k==='seed'&&s.x!=null?p(SEEDS[s.x].slice(1)):'')}</div>${xbt(s)}</div><span class="tag ${s.s==='d'?'ok':s.s?'wait':''}">${s.s==='d'?'✓':s.s==='post'?t('Postponed','延后'):s.s==='skip'?t('Skipped','跳过'):s.s==='wait'?t('Asked to skip','申请跳过'):s.sh?t('Next lesson','下一堂'):'–'}</span></div>`).join('')}</div>`
+ +mn.map(x=>`<div class="card">${ava(x.s)} <b>${esc(kn(x.s))}</b><p>${x.x.map(c=>esc(sl(c))).join('；')}</p></div>`).join('')
+ +(f.length?`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${esc(p(f[0].x))} · ${esc(nmS(f[0].by))}</div>`:`<div class="row"><button class="btn f" data-a="fb:Great class. Thank you.|教得很好，谢谢你。">👍 ${t('Great','很好')}</button><button class="btn f" data-a="fb:Let us talk after school.|放学后我们谈一下。">💬 ${t('Talk later','放学谈')}</button></div><input class="inp" id="fbx" maxlength="200" style="margin-top:9px" value="${esc(S.fbx||'')}" placeholder="${t('Or write one line','或写一句')}" aria-label="${t('Reply','回老师')}"><button class="btn b w" data-a="fbs">${t('Send','送出')}</button>`)},
+M_ask(){const A0=pend();return hero(t('Waiting for your OK','等你同意'),t('Only must-teach steps come here.','跳过一定要教的步骤、延后两次，或支援节想做教案，才会来这里。'),'M_home')
+ +(A0.length?A0.map(a=>{const pl=a.kind==='plan',tw=a.kind==='post2',k=a.from_key.split('|');return `<div class="card"><b>${pl?t('Support slot for the lesson plan','支援节想用来做教案'):`${esc(a.class_code)} · ${subN(a.subject)} · ${nmB(a.item)}`}</b><div class="sub">${esc(nmS(a.teacher))} · ${day(k[0])}${pl?` · ${k[2]==='srk_s1'?t('1st class','上一堂'):t('2nd class','下一堂')}`:`${a.item.v?' · '+esc(vl(a.item.v)):''} · ${tw?t('postponed twice','延后了两次'):why(a.reason)}`}</div><div class="row" style="margin-top:11px"><button class="btn p f" data-a="ok:${a.id}">${pl?t('OK, this once','可以，这一次'):tw?t('Put in the catch-up week','放进补课周'):t('OK to skip','可以跳过')}</button><button class="btn f" data-a="no:${a.id}">${pl?t('Help first','先帮忙'):t('Teach it next lesson','下一堂补教')}</button></div></div>`}).join(''):empty('👍 '+t('Nothing waiting','没有东西等你')))},
+M_plan(){const P=plT();return hero(t('Lesson plans, next 14 days','未来 14 天的教案'),`${dm(today()<D.start?D.start:today())} – ${dm(D.until)} · ${t('red means within 7 days','红色是 7 天内还没做')}`,'M_home')
+ +(P.length?`<div class="card">${P.map(([c,x])=>{const b=x.all.length,a=b-x.no.length,bad=x.bad.length;return `<div style="margin:16px 0"><div class="row"><b style="flex:1">${esc(nm(c))}</b>${a===b?`<span class="tag ok">✓ ${t('Ready','做好了')}</span>`:`<span class="tag ${bad?'bad':'wait'}">${t(b-a+' to do',`还差 ${b-a} 堂`)}</span>`}</div><div class="prog"><i style="width:${pct(a,b)}%${a===b?'':bad?';background:var(--red)':';background:#d9822b'}"></i></div>${a===b?'':`<div class="row" style="margin-top:7px"><span class="sub" style="flex:1;${bad?'color:var(--red);font-weight:700':''}">${bad?t(bad+' within 7 days',`${bad} 堂在 7 天内`):''}</span>${D.reminded.includes(c)?`<span class="tag ok">✓ ${t('Reminded','已提醒')}</span>`:`<button class="btn" data-a="nudge:${c}">${t('Remind','提醒')}</button>`}</div>`}</div>`}).join('')}</div>`:empty(t('No lessons in the next days','这几天没有课')))+`<div class="note">${t('Before going home the system reminds the teacher by itself. You only need to look at the red ones.','放学前系统自己先提醒老师，你只要看红色的。')}</div>`},
+M_map(){const SJ=['ENG','BM','MD','MS'],bh=(c,s)=>D.defers.filter(d=>d.class_code===c&&d.subject===s&&(d.kind==='post'||d.kind==='post2')&&(d.status==='active'||d.status==='pending'||(d.status==='archived'&&d.decision==='spare'))&&!(d.to_key&&inn(d.to_key))),B=D.defers.filter(d=>d.status==='archived'&&d.decision==='spare');
+ return hero(t('Class progress','各班进度'),D.content.length?t('Compared with the weekly plan','跟每周计划比'):t('Counts what was postponed and not taught yet','数一数延后了还没补的'),'M_home')
+ +`<div class="card"><div class="grid"><span></span>${SJ.map(s=>`<span class="h">${s}</span>`).join('')}${CS().map(c=>`<span class="c">${esc(c)}</span>`+SJ.map(s=>{const h=all().some(l=>l.cl===c&&l.sub===s),n=bh(c,s).length;return h?`<span class="g${Math.min(n,2)}">${n?'-'+n:'✓'}</span>`:'<span style="color:#9aa7ae">–</span>'}).join('')).join('')}</div></div>`
+ +(D.content.length?'':`<div class="note warn">${t('The weekly plan (SR / IN / JR Week) is not in the system yet, so this page cannot tell if a class is ahead or behind the plan.','周计划（SR / IN / JR Week）还没进系统，所以这里还不能跟计划比快慢。')}</div>`)
+ +`<h2>${t('Catch-up week list','补课周要补的')}</h2>`+(B.length?`<div class="card">${B.map(d=>`<div class="line"><span class="ic">${bl(d.item.b)[1]}</span><div class="g"><b>${esc(d.class_code)} · ${subN(d.subject)} · ${nmB(d.item)}</b><div class="sub">${esc(vl(d.item.v))} · ${esc(nmS(d.teacher))}</div></div></div>`).join('')}</div>`:empty(t('Nothing','没有')))},
+M_tea(){const T=TS().map(c=>[c,tst(c)]).sort((a,b)=>b[1].help-a[1].help);return hero(t('Teachers','老师'),t('Who needs support? Last 4 weeks.','谁需要帮忙？看最近 4 个星期。'),'M_home')
+ +T.map(([c,x])=>`<div class="card"><div class="row"><b style="flex:1">${esc(nm(c))}</b>${!x.n?`<span class="tag">${t('No lessons yet','还没有课')}</span>`:x.help?`<span class="tag wait">${t('Needs support','需要帮忙')}</span>`:x.n<4?`<span class="tag">${t('Just started','刚开始')}</span>`:`<span class="tag ok">${t('On track','很好')}</span>`}</div>${x.n?`<div class="sub">${t('Day Reports on time','准时交 Day Report')} ${x.on}/${x.n}${x.q?` · ${t('steps done','步骤做到')} ${x.st}%`:''} · ${t('postponed','延后')} ${x.po}</div>`:''}${x.help?`${x.miss?`<p>${t('Most often left out: ','最常漏的是：')}${x.miss}</p>`:''}${D.msgs.some(m=>m.k==='visit'&&m.to===c&&onD(m.at)>=mon(today()))?`<span class="tag ok">✓ ${t('Visit told to the teacher','已告诉老师会去巡班')}</span>`:`<button class="btn b w" data-a="visit:${c}">${t('Plan a class visit','安排巡班')}</button>`}`:''}</div>`).join('')},
+M_par(){const P=pmK();return hero(t('Tell parents','告诉家长'),t('Written from what teachers tapped. Nothing goes out before you OK it.','照老师点的观察写好。你没同意，就不会给家长。'),'M_home')
+ +`<div class="chips">${[['zh','中文'],['en','English']].map(x=>`<button class="${(S.pl||S.lang)===x[0]?'on':''}" data-a="pl:${x[0]}">${x[1]}</button>`).join('')}</div>`
+ +(P.length?P.map((x,i)=>{const m=pmsg(x);return `<div class="card"><b>${esc(kn(x.s))} · ${esc(kcl(x.s))}</b><div class="msg">${esc(m.txt)}</div>${m.hid?`<div class="note warn">🔒 ${t('Kept inside, not in the message','只有内部看到，没写进去')}: ${esc(m.hid)}</div>`:''}${x.st?`<span class="tag ok">✓ ${t('Approved and copied','已同意并复制')}</span>`:`<button class="btn p w" data-a="par:${x.s}|${x.w}">${t('OK and copy','同意并复制')}</button>`}</div>`}).join(''):empty(t('When teachers send what they saw, drafts appear here.','老师送出观察后，草稿会出现在这里。')))},
+M_cov(){const seen=new Set(D.notes.filter(x=>x.k==='turn'&&x.st==='active').map(x=>x.s));return hero(t('Children seen','孩子轮到了吗'),t('2 children per class each week, nobody missed','每班每周 2 个，不会漏掉谁'),'M_home')
+ +`<div class="card">${CS().map(c=>{const K=Object.entries(D.kids).filter(x=>x[1][1]===c).map(x=>x[0]),n=K.filter(x=>seen.has(x)).length;return `<div style="margin:12px 0"><div class="row"><b style="flex:1">${esc(c)}</b><span class="sub">${n}/${K.length} · ${t(`about ${Math.ceil(K.length/2)} weeks for everyone`,`全班轮完要 ${Math.ceil(K.length/2)} 个星期`)}</span></div><div class="prog"><i style="width:${pct(n,K.length)}%"></i></div></div>`}).join('')}</div>`
+ +`<h2>${t('This week','这个星期')}</h2><div class="card">${D.turns.filter(x=>x[2]===kidW()).map(x=>{const n=D.notes.filter(y=>y.s===x[1]&&y.w===kidW()&&y.st==='active'&&y.k==='turn').length;return `<div class="line">${ava(x[1])}<div class="g"><b>${esc(kn(x[1]))}</b><div class="sub">${esc(x[0])}</div></div><span class="tag ${n?'ok':'wait'}">${n?`✓ ${n} ${t('teachers','位老师')}`:t('Not yet','还没')}</span></div>`}).join('')||t('None','没有')}</div>`},
+M_sup(){const w=S.jw||mon(today()<D.start?D.start:today()),J=D.jobs.filter(j=>j.w===w),F0=D.free.filter(x=>mon(x[0].slice(0,10))===w),c=callA();
+ return hero(t('Support slots','支援节'),t('Teachers without a class help here','没有课的老师，在这里帮忙'),'M_home')
+ +(c?big('🙋',t('Calling for help','正在叫人'),`${esc(c.pl)} · ${esc(c.jb)}`,'go:M_call','call'):'')
+ +`<div class="chips">${[0,7].map(n=>{const d=addD(mon(today()<D.start?D.start:today()),n);return `<button class="${w===d?'on':''}" data-a="jw:${d}">${n?t('Next week','下个星期'):t('This week','这个星期')} ${dm(d)}</button>`}).join('')}</div>`
+ +`<h2 style="margin-top:4px">${t('Jobs for this week','这星期要帮的事')}</h2><div class="card">${J.map(q=>`<div class="line"><span class="ic">${(JT[q.ty]||JT.other)[0]}</span><div class="g"><b>${jn(q)}</b><div class="sub">${jh(q)}</div>${q.au?`<span class="tag w">${t('Added by the system','系统自己加的')}</span>`:''}</div>${q.used?`<span class="tag ${q.used>=q.tot?'ok':''}">${q.used>=q.tot?'✓ '+t('Taken','有人做'):`${q.used}/${q.tot}`}</span>`:`<button class="sq" data-a="jdel:${q.id}" aria-label="${t('Remove','拿掉')} ${jn(q)}">✕</button>`}</div>`).join('')||`<div class="sub">${t('No jobs yet. Teachers cannot choose until you add some.','还没有工作。你加了，老师才有得选。')}</div>`}<button class="addb" style="margin:10px 0 0" data-a="newjob">＋ ${t('Add a job','加一样')}</button></div><div class="sub">${t('Write them once a week, on Friday. No need to assign people.','一星期写一次，拜五写。不用一个一个派人。')}</div>`
+ +(F0.length?`<h2>${t('Who is helping with what','谁在帮什么')}</h2><div class="card">${F0.sort((a,b)=>a[0].slice(0,10)+a[0].split('|')[2]<b[0].slice(0,10)+b[0].split('|')[2]?-1:1).map(x=>{const k=x[0],[d,tc,s]=k.split('|'),u=sup(k),j=job(k),z=ust(k),cg=cgT(k);return `<div class="line"><span class="ic">👩‍🏫</span><div class="g"><b>${esc(nmS(tc))}</b><div class="sub">${day(d)} ${s==='srk_s1'?t('1st class','上一堂'):t('2nd class','下一堂')} · ${cg?esc(cg[2]):u.plan?t('Lesson plan, you agreed','做教案，你同意的'):j?jn(j):z==='none'?t('No record','没有记录'):t('Not chosen yet','还没选')}</div></div>${u.done?(u.thx?`<span class="tag ok">👏 ${t('Thanked','谢过了')}</span>`:`<button class="btn" data-a="thx:${k}">👏 ${t('Thank','谢谢')}</button>`):j||cg?`<span class="tag w">${t('Chosen','选好')}</span>`:z==='todo'?`<span class="tag wait">${t('Waiting','等选')}</span>`:''}</div>`}).join('')}</div>`:'')+helped()+`<div class="note">${t('Saved for the year. There is no ranking and no marks.','会留记录，但不排名、不扣分。')}</div>`},
+M_call(){const c=callA()||D.calls.find(x=>x.id===S.cid);if(!c)return V.M_sup();S.cid=c.id;const la=c.tries[c.tries.length-1]||{},un=c.loc&&Q.some(o=>o.a==='call'&&o.p.id===c.id),W={ring:['🔔','Phone ringing','手机正在响'],come:['🏃','Is coming','正在过来'],none:['🔴','No answer in 3 minutes, recorded','3 分钟没按，已留记录'],child:['🧒','Minding a child','正顾着孩子']};
+ return hero(t('Calling for help','要人帮忙'),`${esc(c.pl)} · ${esc(c.jb)} · ${c.mn} ${t('min','分钟')}`,'M_home')
+ +(un?`<div class="note bad"><b>📡 ${t('NOT SENT YET. No connection. Please phone someone.','还没送出，没有网络，请直接打电话找人。')}</b></div>`:'')
+ +`<div class="card">${c.tries.map(x=>x.r==='nobody'?`<div class="line"><span class="ic">⚠️</span><div class="g"><b>${t('Nobody else is free','没有别的人有空')}</b><div class="sub">${t('Please phone someone directly.','请直接打电话找人。')}</div></div></div>`:`<div class="line"><span class="ic">${c.st==='completed'&&x.r==='come'?'✅':W[x.r][0]}</span><div class="g"><b>${esc(nm(x.c))}</b><div class="sub">${c.st==='completed'&&x.r==='come'?t('Arrived','到了'):t(W[x.r][1],W[x.r][2])}${x.r==='child'&&x.s?' · '+esc(k1(x.s)):''} · ${tm(x.at)}</div></div>${x.r==='none'?`<span class="tag bad">${t('Phone them','直接打电话')}</span>`:''}</div>`).join('')||`<div class="sub">${t('Looking for someone…','正在找人…')}</div>`}</div>`
+ +(c.st!=='active'?`<div class="note" style="background:#e4f4ea;color:#1c5f48">✓ ${t('Closed. Saved with the time and the reason.','完成了。时间和原因都有记录。')}</div>`:(la.r==='come'?`<button class="btn p w" style="min-height:66px;font-size:20px" data-a="here:${c.id}">✓ ${t('Arrived','到了')}</button>`:'')+`<button class="btn w" data-a="ccancel:${c.id}">${t('No longer needed','不用了，取消')}</button>`)
+ +`<div class="note">${t('Only teachers at school with no class in this slot are called, one by one, in turn.','只叫在学校、这一节没课的老师，一位一位轮流叫。')}</div>`},
+M_ptm(){const K=Object.entries(D.kids),c=S.pc||CS()[0],ks=K.filter(x=>x[1][1]===c).sort((a,b)=>a[1][0]<b[1][0]?-1:1);
+ if(!S.pk||!D.kids[S.pk])return hero(t('PTM pages','PTM 资料'),t('Choose a child','选一个孩子'),'M_home')+`<div class="chips">${CS().map(x=>`<button class="${x===c?'on':''}" data-a="pc:${x}">${esc(x)}</button>`).join('')}</div><div class="kids" style="grid-template-columns:repeat(3,minmax(0,1fr))">${ks.map(([id])=>`<button class="kid" data-a="pk:${id}">${ava(id)}${esc(k1(id))}<small style="display:block;color:var(--mut)">${D.notes.filter(n=>n.s===id&&n.st==='active').length||''}</small></button>`).join('')}</div>`;
+ const id=S.pk,N=D.notes.filter(n=>n.s===id&&n.st==='active').sort((a,b)=>a.d<b.d?-1:1),ev=N.flatMap(n=>n.x.map(q=>({c:q,t:n.t,d:n.d,q:sent(q)}))).filter(x=>x.q),ar=AREAS.map(a=>[a,ev.filter(e=>e.q[2]===a)]).filter(x=>x[1].length),grow=ar.map(([a,e])=>{const f=e.find(x=>x.q[4]<2),g=f&&[...e].reverse().find(x=>x.q[4]===2&&x.d>f.d);return g?[a,f,g]:0}).filter(Boolean),two=ar.map(([a,e])=>{const g=e.filter(x=>x.q[4]===2);return new Set(g.map(x=>x.t)).size>=2?[a,g]:0}).filter(Boolean),help=ar.map(([a,e])=>{const x=e[e.length-1];return x.q[4]===0?[a,x]:0}).filter(Boolean),best=N.filter(n=>n.b),al=D.alerts.filter(a=>a.s===id),none=`<div class="sub" style="padding:8px 0">${t('Nothing yet','还没有')}</div>`,I=a=>(DIC[a]||['📌'])[0],card=(h,tag,b)=>`<div class="card"><div class="row"><b style="flex:1">${h}</b>${tag}</div>${b}</div>`;
+ return hero(esc(kn(id)),`${esc(kcl(id))} · ${t('this year so far','今年到现在')}`,'M_ptm0')
+ +`<div class="nums"><div class="num"><b>${ev.length}</b><small>${t('things teachers saw','样老师看到的')}</small></div><div class="num"><b>${new Set(ev.map(e=>e.t)).size}</b><small>${t('teachers','位老师')}</small></div><div class="num"><b>${ar.length}</b><small>${t('areas covered','个方面有资料')}</small></div></div><div style="height:11px"></div>`
+ +card('🌱 '+t('How this child has grown','孩子的改变'),`<span class="tag v">${t('Tell parents','讲给家长听')}</span>`,grow.length?grow.map(z=>`<div class="grow"><div class="fr">${I(z[0])} ${dm(z[1].d)} · ${esc(sl(z[1].c))}</div><div class="to">→ ${dm(z[2].d)} · ${esc(sl(z[2].c))}</div></div>`).join(''):none)
+ +card('🌟 '+t('Seen by 2 teachers or more','两位以上老师都看到'),`<span class="tag ok">${t('Can go on the card','可以写进报告')}</span>`,two.length?two.map(g=>`<div class="line"><span class="ic">${I(g[0])}</span><div class="g">${esc(sl(g[1][g[1].length-1].c))}<div class="sub">${[...new Set(g[1].map(x=>nmS(x.t)))].map(esc).join('、')}</div></div></div>`).join(''):none)
+ +card('📸 '+t('Best moments','最棒的一刻'),`<span class="tag v">${t('Tell parents','讲给家长听')}</span>`,best.length?best.map(b=>`<div class="line"><span class="tag">${dm(b.d)}</span><div class="g">${esc(b.b)}<div class="sub">${esc(nmS(b.t))}</div></div></div>`).join(''):none)
+ +card('👨‍👩‍👧 '+t('What parents already know','家长已经知道的'),'',`<p>${D.parents.filter(x=>x[0]===id).length} ${t('messages approved this year','则讯息，今年同意过')}</p>`)
+ +`<div class="card" style="background:#f3f4f5"><b>🔒 ${t('Only inside','只留内部')}</b>${help.map(z=>`<div class="line"><span class="ic">${I(z[0])}</span><div class="g">${esc(sl(z[1].c))}<div class="sub">${t('Head decides how to say it','主管决定怎样讲')}</div></div></div>`).join('')}${al.map(a=>`<div class="line"><span class="ic">${TYPES[a.ty][0]}</span><div class="g">${p(TYPES[a.ty].slice(1))} · ${dm(onD(a.at))}<div class="sub">${t('Say it face to face, never printed.','只当面讲，不印出来。')}</div></div></div>`).join('')}${help.length||al.length?'':none}</div>`},
+O_home(){const W=S.or!=='4',f=W?mon(today()):addD(today(),-28),R=all().filter(l=>l.d>=f&&l.d<=today()&&inn(l.k)),q=R.map(ms).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]),pi=R.flatMap(l=>(D.plans[l.k]||{items:[]}).items),au=pi.filter(x=>x.k==='w').length,al=D.alerts.filter(a=>onD(a.at)>=f&&a.lv==='r'&&a.aat),av=al.length?Math.round(al.reduce((a,x)=>a+(new Date(x.aat)-new Date(x.at))/6e4,0)/al.length*10)/10:null;
+ const lsn={};R.forEach(l=>{const m=steps(l).filter(s=>s.g==='m'&&s.txt&&s.b!=='act').slice(0,1)[0];if(!m)return;const k=`${l.cl.split(' ')[0]} · ${subN(l.sub)} · ${p(m.n)} ${m.txt}`;(lsn[k]=lsn[k]||[]).push(D.reports[l.k].got)});const hard=Object.entries(lsn).map(([k,g])=>[k,pct(g.filter(x=>x===1).length,g.length),g.length]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+ const SU=Object.entries(D.support).filter(([k,u])=>k.slice(0,10)>=f&&u.done),jc={};SU.forEach(([k,u])=>{const j=D.jobs.find(x=>x.id===u.j),n=j?t((JT[j.ty]||JT.other)[1],(JT[j.ty]||JT.other)[2]):t('Other','其他');jc[n]=(jc[n]||0)+1});const cv=all().filter(l=>l.cover&&l.d>=f&&l.d<=today()).length;if(cv)jc[t('Cover','代课')]=cv;
+ const CA=D.calls.filter(c=>onD(c.at)>=f),cb={};CA.forEach(c=>cb[c.by]=(cb[c.by]||0)+1);const ar=CA.filter(c=>c.here),am=ar.length?Math.round(ar.reduce((a,c)=>a+(new Date(c.here)-new Date(c.at))/6e4,0)/ar.length):null,wy={};D.defers.filter(d=>(d.kind==='post'||d.kind==='post2')&&d.from_key.slice(0,10)>=f&&d.reason).forEach(d=>wy[d.reason]=(wy[d.reason]||0)+1);
+ const bars=(E,mx,cl)=>E.map(b=>`<div class="bar"><span class="t">${b[0]}</span><span class="b"><i style="width:${b[1]/mx*100}%${cl?';background:'+cl:''}"></i></span><em>${b[1]}</em></div>`).join(''),mxo=o=>Math.max(1,...Object.values(o)),T=tdL(),P=plT(),kt=Object.keys(D.kids).length,seen=new Set(D.notes.filter(x=>x.st==='active').map(x=>x.s)).size,hp=TS().filter(c=>tst(c).help),pa=new Set(D.parents.filter(x=>onD(x[3])>=f).map(x=>x[0])).size,pw=pmK().filter(x=>!x.st&&x.w<kidW()).length,nd=x=>`<div class="sub" style="padding:6px 0">${x||t('No data yet','还没有资料')}</div>`,ln=(i,b,s)=>`<div class="line"><span class="ic">${i}</span><div class="g"><b>${b}</b><div class="sub">${s}</div></div></div>`;
+ return hero(t('Hello, Boss','老板好'),`SRK · ${W?[wkT(today()),t('in one page','一页看完')].filter(Boolean).join(' · '):t('Last 4 weeks','最近 4 个星期')}`)
+ +`<div class="chips">${[['w',t('This week','这个星期')],['4',t('Last 4 weeks','最近 4 个星期')]].map(x=>`<button class="${(W?'w':'4')===x[0]?'on':''}" data-a="or:${x[0]}">${x[1]}</button>`).join('')}</div>`
+ +`<div class="nums"><div class="num"><b>${q[1]?pct(q[0],q[1])+'%':'–'}</b><small>${t('taught as planned (goal 80%)','照教案教到（目标 80%）')}</small></div><div class="num"><b>${pi.length?pct(au,pi.length)+'%':'–'}</b><small>${t('filled in by the system','系统自动填好')}</small></div><div class="num"><b>${av==null?'–':av+t(' min',' 分')}</b><small>${t('urgent answered (goal 3)','紧急回应（目标 3 分钟内）')}</small></div></div>`
+ +(D.content.length?'':`<div class="note warn">${t('The weekly plan is not in the system yet, so teachers fill the content by hand.','周计划还没进系统，所以内容还是老师自己填，「自动填好」会是 0。')}</div>`)
+ +`<h2>${t('Which lesson is too hard?','哪一课太难？')}</h2><div class="card"><div class="sub">${t('Share of classes where most children got it','多数孩子学会的班，占几成')}</div>${hard.length?hard.map(b=>`<div class="bar"><span class="t">${esc(b[0])} <small class="sub">(${b[2]})</small></span><span class="b"><i class="${b[1]<70?'x':''}" style="width:${b[1]}%"></i></span><em>${b[1]}%</em></div>`).join(''):nd()}</div>`
+ +`<h2>${t('Support slots','支援节')}</h2><div class="card">${Object.keys(jc).length?bars(Object.entries(jc).sort((a,b)=>b[1]-a[1]),mxo(jc),'#8f72c2'):nd()}${ln('🙋',t('“Need help” pressed','「要人帮忙」按了几次'),Object.keys(cb).length?Object.entries(cb).map(x=>`${esc(nmS(x[0]))} ${x[1]}`).join(' · ')+(am!=null?` · ${t(`someone arrived in ${am} minutes on average`,`平均 ${am} 分钟有人到`)}`:''):t('None','没有'))}</div>`
+ +`<h2>${t('Why lessons were postponed','为什么延后')}</h2><div class="card">${Object.keys(wy).length?bars(Object.entries(wy).sort((a,b)=>b[1]-a[1]).map(x=>[why(x[0]),x[1]]),mxo(wy)):nd()}</div>`
+ +`<h2>${t('Needs your eye','要你看一眼')}</h2><div class="card">${ln('📝',`${t('Day Reports today','今天的 Day Report')} ${T.filter(l=>inn(l.k)).length}/${T.length}`,t(allLate().length+' missing from the days before',`前几天漏 ${allLate().length} 份`))}${ln('📘',t(`Next 14 days: ${P.filter(x=>!x[1].no.length).length} of ${P.length} teachers have their plans ready`,`未来 14 天的教案：${P.length} 位老师，${P.filter(x=>!x[1].no.length).length} 位做好`),t(P.filter(x=>x[1].bad.length).length+' with lessons missing within 7 days',`${P.filter(x=>x[1].bad.length).length} 位在 7 天内还有没做的`))}${ln('👩‍🏫',hp.length?t(hp.length+' teacher needs support',`${hp.length} 位老师需要帮忙`):t('No teacher needs support','没有老师需要特别帮忙'),hp.map(nmS).map(esc).join('、'))}${ln('👨‍👩‍👧',t(`${pa} families heard from us`,`告诉了 ${pa} 个家庭`),pw?t(pw+' drafts from last week still waiting',`上星期还有 ${pw} 份草稿没看`):'')}${ln('📒',t(`PTM: ${seen} of ${kt} children have records`,`PTM 资料：${kt} 个孩子，${seen} 个已经有`),'')}</div>`}
+});
+V.M_ptm0=()=>{S.pk='';S.view='M_ptm';return V.M_ptm()};
+const oldA=x=>{const O=D.alerts.filter(a=>a.id!==x&&a.st!=='active').slice(0,8),A1=D.alerts.filter(a=>a.id!==x&&a.st==='active');return A1.map(a=>big('🆘',`${p(TYPES[a.ty].slice(1))}${a.s?' · '+esc(k1(a.s)):''}`,`${esc(nmS(a.by))} · ${tm(a.at)}`,`al:${a.id}`,'alert')).join('')+(O.length?`<h2>${t('Before','之前的')}</h2><div class="card">${O.map(a=>`<div class="line"><span class="ic">${TYPES[a.ty][0]}</span><div class="g"><b>${p(TYPES[a.ty].slice(1))}${a.s?' · '+esc(k1(a.s)):''}</b><div class="sub">${day(onD(a.at))} ${tm(a.at)} · ${esc(nmS(a.by))} · ${a.st==='cancelled'?t('cancelled','已取消'):esc(a.how||'')}</div></div></div>`).join('')}</div>`:'')};
+const recent=()=>{const O=all().filter(l=>l.d<today()&&l.d>=addD(today(),-7)&&inn(l.k)).sort(byT).reverse().slice(0,20);return O.length?`<h2>${t('Last 7 days','最近 7 天')}</h2>`+O.map(l=>{const R=D.reports[l.k];return `<button class="rp" data-a="mrep:${l.k}"><span class="ic" style="font-size:24px">${FACE[R.got||1]}</span><span class="g"><b>${day(l.d)} · ${esc(l.cl)} ${subN(l.sub)}</b><small>${esc(nmS(R.by))}${R.late?` · <span style="color:var(--red)">${t('late','迟交')}</span>`:''}</small></span><span class="arr">›</span></button>`}).join(''):''};
+function tst(c){const A0=act(c).filter(l=>l.d>=D.start&&(l.d<today()||inn(l.k))),n=A0.length,on=A0.filter(l=>inn(l.k)&&!D.reports[l.k].late).length,q=A0.filter(l=>inn(l.k)).map(l=>steps(l)).map(s=>[s.filter(x=>x.s==='d').length,s.length]).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]),st=pct(q[0],q[1]),po=D.defers.filter(d=>d.teacher===c&&(d.kind==='post'||d.kind==='post2')).length,m={};A0.filter(l=>inn(l.k)).forEach(l=>steps(l).filter(s=>s.s!=='d').forEach(s=>{const k=p(s.n);m[k]=(m[k]||0)+1}));return {n,on,st,po,q:q[1],help:n>=4&&(on/n<.7||(q[1]&&st<70))?1:0,miss:Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(t(', ','、'))}}
+
+// ---------- sheets
+const PL=()=>[...[['Front gate','前门'],['Hall','礼堂'],['Office','办公室']].map(x=>x[0]+' · '+x[1]),...CS()], JB=[['Receive parents','接待家长'],['Carry things','搬东西'],['Watch a class','帮忙看班'],['Set up','布置场地']].map(x=>x[0]+' · '+x[1]);
+const kidGrid=(ids,a,on)=>`<div class="kids" style="grid-template-columns:repeat(3,minmax(0,1fr))">${ids.sort((x,y)=>kn(x)<kn(y)?-1:1).map(id=>`<button class="kid ${on&&on(id)?'on':''}" data-a="${a}:${id}">${ava(id)}${esc(k1(id))}<small style="display:block;color:var(--mut);font-weight:600">${esc(kn(id).split(' ').slice(1,2).join(' '))}</small></button>`).join('')}</div>`;
+const kidsOf=c=>Object.keys(D.kids).filter(id=>D.kids[id][1]===c);
+const stp=id=>steps(LS[S.cls]).find(s=>s.id===id);
+const SH={
+more(){const s=stp(sheet.i),m=s.g==='m',f=steps(LS[S.cls]).find(q=>q.g==='m'&&!q.s);return `<h2>${s.i} ${p(s.n)}</h2><div class="sub">${esc(sd(s))}</div><div class="opts">${m&&!s.s&&f&&f.id!==s.id&&LS[S.cls].d===today()?opt('⬆️',t('Teach this next','先教这个'),t('Moves up, today only','移到前面，只有今天'),'nextup'):''}${m&&!S.ed?opt('⏭️',t('Postpone','延后'),t('Teach it next lesson','下一堂再教'),'why:post'):''}${!S.ed?opt('⏩',t('Skip','跳过'),s.must?t('Must-teach step, the Head has to OK','一定要教的，要主管同意'):t('Not teaching it','不教了'),m?'why:skip':'skipfix'):''}${m&&s.k!=='carry'&&bl(s.b)[4]?opt('✏️',t('Change content','改内容'),t('What you really taught today','写今天真的教到哪里'),'ed:'+s.id):''}${s.id==='att'?`<a class="opt" style="text-decoration:none;color:inherit" href="../OPR/AttendanceGo.html"><i>↗️</i><span>${t('Open AttendanceGo','打开 AttendanceGo')}</span></a>`:''}${TIP[s.b]?opt('💡',t('How to teach this','怎样教'),t('SRK teaching steps','SRK 教学步骤'),'tip'):''}</div>`},
+lib(){const u=S.ord.m.map(s=>s.b);return `<h2>＋ ${t('Add a step','加一个步骤')}</h2><div class="sub">${t('It goes to the end of the middle part. Move it after.','会加在中间的最后面，再移去你要的位置。')}</div><div class="opts two">${LIB.map(b=>u.includes(b[0])?`<button class="opt" disabled style="opacity:.45"><i>${b[1]}</i><span>${t(b[2],b[3])}<small>✓ ${t('Already in','已经有')}</small></span></button>`:opt(b[1],t(b[2],b[3]),'',`add:${b[0]}`)).join('')}</div>`},
+love(){const l=LS[S.cls],T=D.turns.filter(x=>x[0]===l.cl&&x[2]===mon(l.d)).map(x=>x[1]);return `<h2>⭐ ${t('Who did you watch today?','今天看了谁？')}</h2><div class="opts">${T.map(n=>`<button class="opt" data-a="lk:${n}">${ava(n)}<span>${esc(kn(n))}<small>${t('Tap what you saw','点你看到的')}</small></span></button>`).join('')}${opt('📅',t('Not today','今天没有'),t('Finish by Friday','星期五前完成就可以'),'lk:later')}</div>`},
+tip(){const s=stp(sheet.i);return `<h2>💡 ${p(s.n)}</h2>${TIP[s.b][L()].map((x,i)=>`<div class="line"><span class="ic">${i+1}</span><div class="g">${x}</div></div>`).join('')}<button class="btn p w" data-a="x">OK</button>`},
+why(){return `<h2>${sheet.w==='post'?t('Why postpone?','为什么延后？'):t('Why skip?','为什么跳过？')}</h2><div class="opts">${Object.entries(WHY).map(([k,o])=>opt(o[0],t(o[1],o[2]),'',`reason:${k}`)).join('')}</div>`},
+fin(){const l=LS[S.cls],r=steps(l).filter(s=>!s.s&&!s.sh),pk=l.d<today(),nx=nextL(l),rm=r.some(s=>s.g==='m')&&!S.ed;return r.length&&!sheet.sk?`<h2>${r.length} ${t('steps are not ticked','样还没打勾')}</h2><div class="sub">${r.map(s=>p(s.n)).join(' · ')}</div><div class="opts">${opt('✅',t('I did them all','其实都做了'),'','allok')}${rm?opt('⏭️',t('Move the middle steps to next lesson','中间没教的，移去下一堂'),nx?day(nx.d):'','allpost'):''}${opt('⏩',pk?t('Not done that day','那天没做'):t('Not done today','今天没做'),t('Leave them unticked','照实留空'),'left')}</div>`
+ :`<h2>${pk?t('How many got it that day?','那天有多少孩子会？'):t('How many got it today?','今天有多少孩子会？')}</h2><div class="sub">${t('One tap, and the Day Report is in.','点一下，Day Report 就交了。')}</div><div class="opts">${opt('😀',t('Most of them','多数会'),'','got:1')}${opt('🙂',t('About half','一半会'),'','got:2')}${opt('😟',t('Only a few','很少会'),t('The Head will see this lesson is hard','主管会知道这课比较难'),'got:3')}${S.ed?'':opt('🌟',t('Mention a child first','先提一个孩子'),t('Good news or needs help','好消息或需要帮忙'),'men')}</div>`},
+men(){const l=LS[S.cls];return `<h2>${t('Which child?','哪个孩子？')}</h2>${kidGrid(kidsOf(l.cl),'mk',id=>D.notes.some(n=>n.s===id&&n.l===l.k))}<button class="btn w" data-a="finb">${t('Back','返回')}</button>`},
+mk(){const bd=band(LS[S.cls].cl),q=['S10','S2','S5','S6'].flatMap(c=>{const a=D.sent.filter(x=>x[2]===c&&x[1]===bd);return [a.find(x=>x[4]===2),a.find(x=>x[4]===0)]}).filter(Boolean).sort((a,b)=>b[4]-a[4]);return `<h2>${esc(kn(sheet.k))}</h2><div class="sub">${t('Tap one. It also goes into this child’s PTM.','点一样，也会进这个孩子的 PTM 资料。')}</div><div class="opts">${q.map(x=>opt(x[4]?'🌟':'⚠️',esc(sl(x[0])),x[4]?'':t('Needs help','需要帮忙'),`mg:${x[0]}`)).join('')}</div>`},
+seed(){return `<h2>🌱 ${t('Which SEEDS did you do?','今天做了哪一项 SEEDS？')}</h2><div class="sub">${t('1 or 2 a week. All five in a month.','一周 1 – 2 项，一个月五项都做到。')}</div><div class="opts">${SEEDS.map((s,i)=>opt(s[0],t(s[1],s[2]),t(s[3],s[4]),`seed:${i}`)).join('')}</div>`},
+pick(){const l=LS[S.cls],s=stp(sheet.i);return `<h2>🎨 ${t('Choose activity','选活动')}</h2><div class="sub">${esc(l.cl)} · ${day(l.d)}</div><div class="opts">${ACTS.map(a=>opt(a[1],t(a[2],a[3]),'',`act:${a[0]}`,s.v&&s.v.a===a[0])).join('')}</div><input class="inp" id="edtx" maxlength="80" style="margin-top:9px" value="${esc(sheet.v.tx||'')}" placeholder="${t('Or write your own','或写你自己的')}" aria-label="${t('Your own activity','自己的活动')}"><button class="btn p w" data-a="edok">${t('Save','存')}</button>`},
+call(){const x=sheet,ch=(k,a,f)=>`<div class="pick">${a.map(q=>`<button class="${x[k]===q?'on':''}" data-a="cs:${k}|${esc(q)}">${f?f(q):esc(q)}</button>`).join('')}</div>`;return `<h2>🙋 ${t('Need help now','要人帮忙')}</h2><div class="sub" style="margin-bottom:12px">${t('A child is hurt or in danger? Go now, or use Urgent.','孩子受伤或有危险，马上过去，不是用这个。')}</div><div class="lbl">${t('Where','去哪里')}</div>${ch('pl',PL())}<div class="lbl">${t('What for','做什么')}</div>${ch('jb',JB)}<input class="inp" id="cjb" maxlength="60" style="margin:-4px 0 12px" value="${esc(x.own||'')}" placeholder="${t('Or write it','或自己写')}" aria-label="${t('What for','做什么')}"><div class="lbl">${t('How long','要多久')}</div>${ch('mn',['10','20','45'],q=>q+' '+t('min','分钟'))}<button class="btn b w" id="cgo" data-a="docall" ${x.pl&&(x.jb||x.own)&&x.mn?'':'disabled'}>${t('Call a teacher','叫一位老师')}</button>`},
+job(){return `<h2>＋ ${t('Add a job','加一样要帮的事')}</h2><div class="sub">${t('One slot must be enough to finish it.','要一节做得完的。')}</div><div class="pick" style="margin-top:12px">${Object.entries(JT).map(([k,v])=>`<button class="${sheet.ty===k?'on':''}" data-a="jt:${k}">${v[0]} ${t(v[1],v[2])}</button>`).join('')}</div><div class="lbl">${t('What to do','做什么')}</div><input class="inp" id="jn" maxlength="40" value="${esc(sheet.n||'')}" placeholder="${t('Example: cut 20 cards','例：剪 20 张字卡')}" aria-label="${t('What to do','做什么')}" style="margin:6px 0 12px"><div class="lbl">${t('Who does it help','帮到谁')}</div><input class="inp" id="jw" maxlength="60" value="${esc(sheet.w||'')}" placeholder="${t('Example: IN 2 plays with them on Friday','例：IN 2 拜五要玩')}" aria-label="${t('Who does it help','帮到谁')}" style="margin:6px 0"><div class="stp"><span>${t('How many slots','要几节')}</span><button data-a="jq:-1" aria-label="−">−</button><b>${sheet.tot}</b><button data-a="jq:1" aria-label="+">＋</button></div><label class="opt" style="margin-bottom:4px"><input type="checkbox" id="jhard" ${sheet.hard?'checked':''} style="width:24px;height:24px"><span>${t('Harder one, take turns','比较辛苦，轮流做')}</span></label><button class="btn p w" data-a="savejob">${t('Save','存')}</button>`},
+busy(){const K=Object.keys(D.kids),c=sheet.c||(D.kids[K[0]]||[])[1];return `<h2>🧒 ${t('Which child are you minding?','你正顾着哪个孩子？')}</h2><div class="sub">${t('The next person is called at once.','会马上叫下一位。')}</div><div class="chips">${[...new Set(K.map(kcl))].sort().map(x=>`<button class="${x===c?'on':''}" data-a="bc:${x}">${esc(x)}</button>`).join('')}</div>${kidGrid(kidsOf(c),'bk')}`},
+ed(){const l=LS[S.cls],s=stp(sheet.i),v=sheet.v,f=LB[v.ty],lv=lastV(l,{b:s.b,id:s.id,n:s.rn});return `<h2>${s.i} ${p(s.n)}</h2><div class="sub">${esc(l.cl)} · ${day(l.d)}${s.b==='sp'&&!auto(l).sp?`<br>${t('No words in SpellGo for this lesson yet. Write them here.','SpellGo 这一堂还没有字，先自己填。')}${D.spell[l.cl.split(' ')[0]]?' '+t(`Spelling for ${esc(l.cl.split(' ')[0])} starts on ${day(D.spell[l.cl.split(' ')[0]])}.`,`${esc(l.cl.split(' ')[0])} 的听写 ${day(D.spell[l.cl.split(' ')[0]])} 开始。`):''}`:''}${lv?` · ${t('last time','上一堂')} ${esc(vl(lv))}`:''}</div>${f?f.map((q,i)=>`<div class="stp"><span>${p(q)}</span><button data-a="sp:${i},-1" aria-label="−">−</button><b>${i?v.b:v.a}</b><button data-a="sp:${i},1" aria-label="+">＋</button></div>`).join(''):''}<input class="inp" id="edtx" maxlength="80" value="${esc(v.tx||'')}" placeholder="${f?t('Anything else (optional)','还有别的才写'):t('What will you do?','要做什么？')}" aria-label="${t('Note','备注')}"><button class="btn p w" data-a="edok">${t('Save','存')}</button>`},
+copy(){const l=LS[S.cls],C=all().filter(x=>x.owner===me()&&x.sub===l.sub&&x.k!==l.k&&(x.d>today()||(x.d===today()&&!over(x)))&&!inn(x.k)&&(x.d>l.d||x.cl!==l.cl)).sort(byT).slice(0,8);return `<h2>📋 ${t('Copy to','复制去哪一堂')}</h2><div class="sub">${t('Content and order are copied. The 2 children are not. Each lesson stays separate.','内容和顺序会复制，2 个孩子不会。复制后各堂分开，改一堂不会动到别堂。')}</div><div class="opts">${C.length?C.map(q=>{const d=(sheet.d||[]).includes(q.k),x=sta(q);return opt(d?'✅':'📘',`${esc(q.cl)} · ${subN(q.sub)}`,`${day(q.d)} · ${d?t('Copied. Open it and tap “Plan ready”.','已复制，打开再按「教案做好了」'):x==='ok'?t('has a plan, will be replaced','已经有教案，会换掉'):q.cl===l.cl?t('same class','同一班'):t('another class','别的班')}`,`cp:${q.k}`,d)}).join(''):empty(t('No other lesson of this subject.','没有别的同科的课。'))}</div><button class="btn p w" data-a="x">OK</button>`},
+day(){const d=sheet.k;return `<h2>${day(d)}</h2><div class="opts">${[0,1].map(q=>{const k=cell(d,q);if(!k)return '';if(!k.k){const x=ust(k),j=job(k);return `<button class="opt" data-a="usup:${k}">${x==='wait'||x==='none'?'<span class="st" style="background:#5f3f96">·</span>':sg(x)}<span>${t('Support slot','支援节')}${j?' · '+jn(j):''}<small>${q?t('2nd class','下一堂'):t('1st class','上一堂')}</small></span></button>`}const x=sta(k);return `<button class="opt" data-a="open:${k.k}">${sg(x)}<span>${esc(k.cl)} · ${subN(k.sub)}${k.cover?' 🔁':''}<small>${q?t('2nd class','下一堂'):t('1st class','上一堂')} · ${p(SN[x])}</small></span></button>`}).join('')||empty(t('No SRK class this day.','这天没有 SRK 的课。'))}</div>`},
+area(){const c=sheet.i,d=DIC[c]||['📌',c,c],n=note(S.child)||{x:[]},bd=band(kcl(S.child));return `<h2>${d[0]} ${t(d[1],d[2])} · ${esc(k1(S.child))}</h2><div class="opts">${D.sent.filter(q=>q[2]===c&&q[1]===bd).map(q=>opt(n.x.includes(q[0])?'✅':q[4]===0?'🌱':'⬜',esc(sl(q[0])),q[4]===0?t('Needs help','需要帮忙'):q[4]===1?t('With a reminder','提醒后做到'):'',`ph:${q[0]}`,n.x.includes(q[0]))).join('')}</div><button class="btn p w" data-a="x">OK</button>`},
+who(){const K=Object.keys(D.kids),cs=[...new Set(K.map(kcl))].sort(),now=todayOf(me()).find(l=>clock()>=p2(l.st)&&clock()<=p2(l.en)),c=sheet.c||(now&&now.cl)||cs[0];sheet.c=c;return `<h2>${TYPES[sheet.k][0]} ${p(TYPES[sheet.k].slice(1))}</h2><div class="sub">${t('Tap the child. It is sent at once.','点孩子，马上送出。')}</div>${cs.length>1?`<div class="chips">${cs.map(x=>`<button class="${x===c?'on':''}" data-a="wc:${x}">${esc(x)}</button>`).join('')}</div>`:''}<button class="btn sos w" style="margin:4px 0 6px" data-a="send:">👥 ${t('Not sure who / whole class','不确定 / 全班')}</button>${kidGrid(kidsOf(c),'send')}`},
+conf(){const c=D.conf,l=LS[c.k],w=x=>x.items.map(i=>bl(i.b)[1]+' '+(vl(i.v)||nmB(i))).join(' › ');return `<h2>📱📱 ${t('Changed on another phone','另一台手机也改过')}</h2><div class="sub">${l?`${esc(l.cl)} · ${subN(l.sub)} · ${day(l.d)}`:''}<br>${t('Which one do you want to keep?','要留哪一份？')}</div><div class="opts">${opt('☁️',t('The other phone','另一台的'),esc(w(c.srv)),'keep:0')}${opt('📱',t('This phone','这台的'),esc(w(c.mine)),'keep:1')}</div>`}
+};
+// ---------- actions
+const plan=(k,items,ready)=>send('plan',{key:k,items:items.filter(x=>x.k!=='carry').map(x=>{const o={id:x.id,b:x.b,k:x.k};if(x.must)o.must=true;if(x.opt)o.opt=1;if(x.v)o.v=x.v;if(x.url)o.url=x.url;if(x.n)o.n=x.n;if(x.ex)o.ex=x.ex;return o}),ready:!!ready});
+const itemOf=s=>({id:s.id,b:s.b,v:(s.x&&s.x.v)||s.v||null,must:!!s.must,...(s.rn?{n:s.rn}:{}),...(s.url?{url:s.url}:{}),...(s.ex?{ex:s.ex}:{})});
+const setK=(id,s,x)=>{const k=S.cls;if(S.ed){if(s)S.ed.ticks[id]={s,...(x!=null?{x}:{})};else delete S.ed.ticks[id]}else send('tick',{key:k,id,s:s||null,...(x!=null?{x}:{})})};
+let ACTX=null;
+const A={
+go:v=>{const y=S.view==='ex'&&S.x&&S.x.back===v?S.x.y:0;if(y)setTimeout(()=>scrollTo(0,y),0);if(v==='fb')S.fbseen=new Date().toISOString();go(v,v==='kids'?{ret:''}:v==='week'||v==='cal'?{}:{al:''})}, mode:m=>{S.mode=m;go(hm())}, lang:l=>{S.lang=l;draw()}, x:()=>{if(sheet&&sheet.t==='conf')return;sheet=null;draw()}, again:()=>{S.view='load';draw();boot()},
+cls:k=>go('cls',{cls:k,openS:0,from:'home'}), open:k=>{const f=['cal','home','week'].includes(S.view)?S.view:'week',l=LS[k],mineL=l.actor===me();go(mineL&&(l.d<today()||l.d===today()&&clock()>=p2(l.st)||inn(k))?'cls':'les',{cls:k,openS:0,from:f,best:null})},
+rep:k=>go('cls',{cls:k,openS:0,from:'mine'}), mrep:k=>go('M_one',{cls:k,fbx:''}),
+usup:k=>go('sup',{sk:k,from:['cal','home'].includes(S.view)?S.view:'week'}), nextp(){const l=P14(me()).no[0];if(l)go('les',{cls:l.k,from:'home'})}, failed(){go('failed')},
+retry(i){const o=F.splice(+i,1)[0];Q.push({u:o.u,a:o.a,p:o.p,t:o.t});saveQ();redo();flush();if(!F.length)go(hm());else draw()}, drop(i){F.splice(+i,1);saveQ();if(!F.length)go(hm());else draw()},
+take(id){send('take',{key:S.sk,job:id});toast('✓ '+jn(D.jobs.find(j=>j.id===id)));draw()}, chg(){send('drop',{key:S.sk});draw()}, supdone(){send('done',{key:S.sk});draw()}, askplan(){send('askplan',{key:S.sk});toast(t('Asked your Head','已经问主管'));draw()},
+thx(k){send('thanks',{key:k});toast(`👏 ${t('The teacher will see it','老师会看到')}`);draw()}, jw(d){S.jw=d;draw()}, jdel(id){send('job_del',{id});draw()},
+newjob(){sheet={t:'job',ty:'other',tot:1};draw()}, jt(k){sheet.ty=k;draw()}, jq(n){sheet.tot=Math.max(1,Math.min(20,sheet.tot+ +n));draw()},
+savejob(){const n=(sheet.n||'').trim(),h=(sheet.w||'').trim();if(!n||!h)return toast(t('Write what to do and who it helps','写做什么、帮到谁'));send('job',{week:S.jw||mon(today()<D.start?D.start:today()),ty:sheet.ty,n,h,tot:sheet.tot,hard:!!sheet.hard});sheet=null;toast('✓');draw()},
+need(){sheet={t:'call'};draw()}, cs(v){const i=v.indexOf('|');sheet[v.slice(0,i)]=v.slice(i+1);if(v.startsWith('jb'))sheet.own='';draw()},
+docall(){if(callA()&&callA().by===me())return go('M_call');const id=uid();send('call',{id,place:sheet.pl,job:(sheet.own||'').trim()||sheet.jb,min:+sheet.mn});go('M_call',{cid:id})},
+come(){const c=callMe();send('come',{id:c.id});draw()}, here(id){send('here',{id});draw()}, ccancel(id){send('call_cancel',{id});draw()}, busy(){sheet={t:'busy'};draw()}, bc(c){sheet.c=c;draw()}, bk(s){const c=callMe();if(c)send('busy',{id:c.id,student:s});sheet=null;draw()},
+wk:d=>{S.wk=addD(S.wk||mon(today()<D.start?D.start:today()),+d);draw()}, mo:m=>{S.mo=m;draw()}, day:k=>{sheet={t:'day',k};draw()},
+ed(id){const l=LS[S.cls],s=stp(id),v0=(s.x&&s.x.v)||s.v,ty=v0&&v0.ty&&s.b!=='act'?v0.ty:s.rn?'txt':bl(s.b)[4]||'txt',n=v0||(s.rn?null:nextV(lastV(l,{b:s.b,id:s.id,n:s.rn})));sheet={t:ty==='act'?'pick':'ed',i:id,v:n&&n.ty===ty?{...n}:ty==='act'?{ty}:ty==='txt'?{ty:'txt',tx:''}:{ty,a:ty==='cnt'?5:1,...(ty==='page'||ty==='stk'?{b:1}:{})}};draw()},
+sp(v){const [i,d]=v.split(',').map(Number),q=sheet.v,st=q.ty==='cnt'?5:1;if(i)q.b=Math.max(q.a,q.b+d);else{const w=q.b-q.a;q.a=Math.max(1,q.a+d*st);if(q.b!=null)q.b=q.a+w}draw()},
+edok(){const v={...sheet.v,tx:(sheet.v.tx||'').trim()};if(v.ty==='grp'){const o=(stp(sheet.i).x&&stp(sheet.i).x.v)||stp(sheet.i).v;if(!o||o.a!==v.a)delete v.w;if(!v.b||v.b<=v.a)delete v.b}if(!v.tx)delete v.tx;if((v.ty==='act'&&!v.a||v.ty==='txt')&&!v.tx)return toast(t('Choose one, or write it','选一样，或写一句'));putV(sheet.i,v)}, act(a){putV(sheet.i,{ty:'act',a})},
+fill(){const l=LS[S.cls];let n=0;const m=mid(l).map(s=>{if(!need(s)||s.b==='act'||s.n)return s;const v=nextV(lastV(l,s));if(!v)return s;n++;return {...s,v}});plan(l.k,m,false);toast(n?t('Filled in. Please check, then choose the activity.','填好了，看一眼，再选活动就可以。'):t('Nothing to continue from yet.','还没有上一堂可以接。'));draw()},
+ready(){const l=LS[S.cls];plan(l.k,mid(l),true);const n=P14(me()).no.length;go(S.from);toast(n?`✓ ${t('Ready','做好了')} · ${t(n+' to go',`还差 ${n} 堂`)}`:`🎉 ${t('All 14 days are ready','14 天都做好了')}`)},
+copy(){sheet={t:'copy',d:[]};draw()}, cp(k){plan(k,mid(LS[S.cls]).filter(x=>x.k!=='carry'),false);sheet.d=[...(sheet.d||[]),k];draw()},
+keep(i){const c=D.conf;D.conf=null;sheet=null;if(+i)send('plan',{...c.mine,force:true});draw()},
+reopen(){const r=rep(S.cls);S.ed={k:S.cls,ticks:JSON.parse(JSON.stringify(r.ticks||{}))};S.openS=1;draw()}, child:n=>go('child',{child:n,best:null}), openS(){S.openS=1;draw()}, allS(){steps(LS[S.cls]).filter(s=>s.g==='s'&&!s.s).forEach(s=>setK(s.id,'d'));draw()},
+order(k){go('order',{ord:{k,back:S.view==='cls'?'cls':'les',m:mid(LS[k])}})},
+mv(v){const [i,d]=v.split(',').map(Number),m=S.ord.m;[m[i],m[i+d]]=[m[i+d],m[i]];draw()}, rm(i){const s=S.ord.m[i];if(lock(s)||s.k==='carry')return toast(t('Needed this week. Move it, or use Skip in class.','这周一定要有。可以换位置，教不了就上课时按 Skip。'));S.ord.m.splice(i,1);draw()},
+lib:()=>{sheet={t:'lib'};draw()}, add(b){S.ord.m.push({id:S.ord.m.some(x=>x.id===b)?b+'_2':b,b,k:b==='act'?'me':'add'});sheet=null;draw();scrollTo(0,document.body.scrollHeight)},
+save1(){const o=S.ord,l=LS[o.k];if(l.owner!==me())send('cover_order',{key:o.k,ids:o.m.map(s=>({id:s.id,b:s.b,k:s.k}))});else plan(o.k,o.m,(D.plans[o.k]||{}).ready&&!o.m.some(need));go(o.back,{ord:null});toast(t('Saved for this lesson only','只改这一堂，已存'))},
+saveAll(){const o=S.ord,l=LS[o.k],ids=o.m.filter(s=>s.k!=='carry').map(s=>({id:s.id,b:s.b,k:s.k,...(s.opt?{opt:1}:{})}));plan(o.k,o.m,(D.plans[o.k]||{}).ready&&!o.m.some(need));send('order',{cls:l.cl,subj:l.sub,ids});
+ same(l).filter(x=>x.owner===me()&&x.d>=today()&&x.k!==l.k&&D.plans[x.k]&&!inn(x.k)).forEach(x=>{const a=D.plans[x.k],m=sortBy(a.items.filter(y=>y.k==='w'||ids.some(z=>z.id===y.id)),ids);ids.forEach(z=>{if(!m.some(y=>y.id===z.id)&&z.k!=='w')m.push({...z})});const n=sortBy(m,ids);plan(x.k,n,a.ready&&!n.some(need))});go(o.back,{ord:null});toast(t('Saved for every week','每个星期都用这个顺序'))},
+nextup(){const l=LS[S.cls],m=mid(l),s=m.find(x=>x.id===sheet.i),T=tk(l.k),r=m.filter(x=>x!==s);let f=r.findIndex(x=>!(T[x.id]||{}).s);if(f<0)f=r.length;r.splice(f,0,s);if(l.owner!==me())send('cover_order',{key:l.k,ids:r.map(x=>({id:x.id,b:x.b,k:x.k}))});else plan(l.k,r,true);sheet=null;toast('⬆️');draw()},
+lk(n){setK('love','d',n);sheet=null;n==='later'?draw():go('child',{child:n,ret:'cls',best:null})},
+tick(id){const s=stp(id);if((id==='seed'||id==='love')&&!s.s){sheet={t:id,i:id};return draw()}if(s.s==='post'||s.s==='wait'||(s.s==='skip'&&s.g==='m')){if(S.ed)return toast(t('Already moved. Ask your Head.','已经移了，请问主管。'));send('unmark',{key:S.cls,id})}else setK(id,s.s?null:'d',s.s?undefined:s.x);draw()},
+more:i=>{sheet={t:'more',i};draw()}, tip:()=>{sheet.t='tip';draw()}, why:w=>{sheet={t:'why',i:sheet.i,w};draw()}, skipfix(){setK(sheet.i,'skip');sheet=null;draw()},
+reason(r){const l=LS[S.cls],s=stp(sheet.i),nx=nextL(l);send(sheet.w,{key:l.k,item:itemOf(s),why:r});toast(sheet.w==='post'?`⏭ ${t('Placed first on','排在最前面：')} ${nx?day(nx.d):''}`:s.must?t('Sent to the Head','已送主管'):'⏩');sheet=null;draw()},
+seed(i){setK('seed','d',+i);sheet=null;draw()},
+fin:()=>{sheet={t:'fin'};draw()}, finb:()=>{sheet={t:'fin',sk:1};draw()}, left:()=>{sheet.sk=1;draw()}, allok(){steps(LS[S.cls]).filter(s=>!s.s&&!s.sh).forEach(s=>setK(s.id,'d'));draw()}, allpost(){const l=LS[S.cls];steps(l).filter(s=>!s.s&&!s.sh&&s.g==='m').forEach(s=>send('post',{key:l.k,item:itemOf(s),why:'time'}));sheet.sk=1;draw()},
+got(n){const l=LS[S.cls],e=S.ed,lt=l.d<today()&&!inn(l.k),old=rep(l.k).ticks||{};let T=tk(l.k);if(e){T={...e.ticks};Object.keys(old).forEach(k=>{if(!T[k])T[k]={s:null}})}send('submit',{key:l.k,got:+n,ticks:T});if(e){const r=rep(l.k);r.ticks=e.ticks;S.ed=null;sheet=null;draw();return toast(`✓ ${t('Changed and saved','改好，存了')}`)}go(S.from==='mine'?'mine':'home');toast(`✓ ${lt?t('Handed in late','补交了'):t('Day Report handed in','Day Report 交了')}${NET==='off'?' · '+t('waiting for connection','等网络'):''}`)},
+men:()=>{sheet={t:'men'};draw()}, mk:k=>{sheet={t:'mk',k};draw()}, mg(c){send('note',{student:sheet.k,codes:[c],best:'',kind:'mention',lesson:S.cls,send:true});sheet={t:'fin',sk:1};toast('✓');draw()},
+area:i=>{sheet={t:'area',i};draw()}, ph(c){const n=note(S.child)||{x:[],b:''},x=n.x.includes(c)?n.x.filter(q=>q!==c):[...n.x,c];send('note',{student:S.child,codes:x,best:S.best!=null?S.best:n.b||'',kind:'turn',lesson:'',send:n.st==='active'});draw()},
+absent(){send('swap',{student:S.child,week:kidW()});go('kids');toast(t('Choosing another child…','正在换一个孩子…'))}, sendkid(){const n=note(S.child)||{x:[],b:''};send('note',{student:S.child,codes:n.x,best:S.best!=null?S.best:n.b||'',kind:'turn',lesson:'',send:true});go(S.ret||'kids');toast(`✓ ${t('Sent to Head, kept for PTM','已送主管，也留给 PTM')}`)},
+sos:()=>go('sos'), type:k=>{sheet={t:'who',k};draw()}, wc:c=>{sheet.c=c;draw()}, send(s){const id=uid();send('alert',{id,type:sheet.k,student:s||null,cls:s?kcl(s):sheet.c});go('status',{al:id})}, cancel(id){send('alert_cancel',{id});go('home');toast(t('Cancelled','已取消'))},
+ack(id){send('alert_ack',{id});S.al=id;toast(t('Teacher can see you are coming','老师会看到你来'));draw()}, close(v){const i=v.indexOf('|');send('alert_close',{id:v.slice(0,i),how:v.slice(i+1)});S.al=v.slice(0,i);toast('✓');draw()}, al(id){go('M_alert',{al:id})},
+ok(id){send('decide',{id,ok:true});toast('✓');draw()}, no(id){send('decide',{id,ok:false});toast('✓');draw()}, nudge(c){send('nudge',{to:c});draw()}, visit(c){send('visit',{to:c});draw()}, fb(r){const [en,zh]=r.split('|');send('reply',{key:S.cls,en,zh});toast(t('Teacher will see it','老师会看到'));draw()}, fbs(){const x=(S.fbx||'').trim();if(!x)return;send('reply',{key:S.cls,en:x,zh:x});S.fbx='';toast(t('Teacher will see it','老师会看到'));draw()},
+pl(z){S.pl=z;draw()}, par(v){const [s,w]=v.split('|'),m=pmsg({s,w}).txt;send('parent',{student:s,week:w,text:m});copyT(m);draw()}, pc(c){S.pc=c;draw()}, pk(k){go('M_ptm',{pk:k})}, or(x){S.or=x;draw()},
+ex(id){const s=stp(id);openX(s.ex,p(s.n))}, exr(i){const x=refs(LS[S.cls])[+i];openX(x.ex,nmB(x))}, xi(i){S.x.i=+i;S.x.tab=0;S.x.ans=0;draw();scrollTo(0,0)}, xt(i){S.x.tab=+i;draw();scrollTo(0,0)}, xa(){S.x.ans=S.x.ans?0:1;draw()}, xz(){S.z=(S.z||1)>1?1:1.35;draw()}, xagain(){S.x.cs.forEach(c=>{if(!XS.e[c])delete XS.st[c]});draw();xget(S.x.cs,1)},
+bell(){askBell()}, nobell(){S.nobell=today();draw()}
+};
+function openX(cs,n){const y=scrollY;S.x={k:S.cls,cs,n,i:0,tab:0,ans:0,back:S.view,y};go('ex');xget(cs)}
+function putV(id,v){const l=LS[S.cls],s=stp(id);if(S.view==='cls'){setK(id,'d',{v});sheet=null;toast('✓');return draw()}const m=mid(l).map(x=>x.id===id?{...x,v}:x),pl=D.plans[l.k];plan(l.k,m,pl&&pl.ready&&!m.some(need));sheet=null;toast('✓');draw()}
+async function copyT(m){try{await navigator.clipboard.writeText(m);toast(t('Copied. Paste it in WhatsApp.','已复制，贴去 WhatsApp'))}catch(e){const a=document.createElement('textarea');a.value=m;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?t('Copied. Paste it in WhatsApp.','已复制，贴去 WhatsApp'):t('Please copy the words by hand.','复制不到，请按住文字自己复制。'))}}
+V.failed=()=>hero(t('Not saved','没存进去的'),t('Nothing is lost. It is still on this phone.','没有不见，还在这台手机。'),hm())+F.map((o,i)=>`<div class="card"><b>${esc(AN[o.a]?p(AN[o.a]):o.a)}${o.p.key&&LS[o.p.key]?` · ${esc(LS[o.p.key].cl)} ${subN(LS[o.p.key].sub)} ${dm(o.p.key.slice(0,10))}`:''}</b><p class="sub">${new Date(o.t).toLocaleString('en-GB',{timeZone:TZ})} · ${errT(o.e)}</p><div class="row"><button class="btn b f" data-a="retry:${i}">${t('Try again','再试')}</button><button class="btn" data-a="drop:${i}">${t('OK, remove','知道了，拿掉')}</button></div></div>`).join('');
+const AN={plan:['Lesson plan','教案'],tick:['Tick','打勾'],submit:['Day Report','Day Report'],post:['Postpone','延后'],skip:['Skip','跳过'],unmark:['Undo','取消'],note:['Child note','孩子观察'],alert:['Urgent','紧急'],call:['Need help','要人帮忙'],order:['Order','顺序'],cover_order:['Order','顺序'],take:['Support job','支援节工作'],done:['Support job done','支援节做完'],job:['Job','工作']};
+const errT=m=>/NOT_YOUR/.test(m)?t('This lesson now belongs to another teacher in ClassGo.','ClassGo 现在写这一堂是别的老师。'):/ALREADY_TAUGHT/.test(m)?t('The Day Report is already in.','这一堂的 Day Report 已经交了。'):/NO_LESSON/.test(m)?t('This lesson is no longer in the timetable.','课表里已经没有这一堂。'):/TOO_EARLY/.test(m)?t('This lesson has not happened yet.','这一堂还没上。'):/CALL_OPEN/.test(m)?t('You are already calling someone.','你已经在叫人了。'):/NO_ACCESS/.test(m)?t('This login cannot do this.','这个登入没有权限。'):t('The system did not accept it.','系统没有收。')+' ('+esc(String(m).slice(0,60))+')';
+// ---------- phone alerts
+let OSok=0;
+function osLoad(){if(OSok)return;OSok=1;window.OneSignalDeferred=window.OneSignalDeferred||[];const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s);
+ OneSignalDeferred.push(async O=>{try{await O.init({appId:OS_APP,serviceWorkerPath:'academee-tools/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/academee-tools/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});await O.login(UID);O.User.PushSubscription.addEventListener('change',()=>osMark(O));osMark(O)}catch(e){console.warn('push',e)}})}
+function osMark(O){const i=O.User.PushSubscription.id;if(i&&O.User.PushSubscription.optedIn&&LSG('lessongo_13_dev','')!==UID+i){LSS('lessongo_13_dev',UID+i);send('device',{sub:i})}}
+function askBell(){if(!('Notification' in window)){return toast(/iPhone|iPad/.test(navigator.userAgent)?t('iPhone: tap Share, “Add to Home Screen”, then open LessonGo from there.','iPhone：按分享 → 加到主屏幕，再从那里打开 LessonGo。'):t('This browser cannot show alerts. Please use Chrome.','这个浏览器不能提醒，请用 Chrome。'))}
+ osLoad();OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission();await O.User.PushSubscription.optIn();setTimeout(()=>{osMark(O);if(O.Notifications.permission)toast('🔔 '+t('Alerts are on','提醒开了'));else toast(t('Blocked. Please allow notifications in the browser settings.','被挡住了，请在浏览器设定里允许通知。'));draw()},1500)}catch(e){toast(t('Could not turn it on. Try again later.','开不到，等一下再试。'))}})}
+// ---------- draw
+function draw(soft){if(soft&&(sheet&&['ed','pick','job','call'].includes(sheet.t)||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')||document.querySelector('.ord.drag')))return bar();
+ LSS(UI,{lang:S.lang,mode:S.mode,fbseen:S.fbseen,nobell:S.nobell,pl:S.pl,z:S.z});if(sheet)$('ts').innerHTML='';document.documentElement.lang=L()?'zh-CN':'en';
+ $('lang').innerHTML=[['en','EN'],['zh','中']].map(x=>`<button class="${S.lang===x[0]?'on':''}" data-a="lang:${x[0]}">${x[1]}</button>`).join('');
+ const M=modes();$('mode').style.display=M.length>1?'':'none';$('mode').innerHTML=M.map(x=>`<button class="${S.mode===x[0]?'on':''}" data-a="mode:${x[0]}">${x[1]}</button>`).join('');bar();
+ const raw=['load','fail','login','noacc'].includes(S.view);let h;try{h=V[S.view]?V[S.view]():V[hm()]()}catch(e){console.error(e);h=empty(t('This page has a problem. Nothing has been changed.','这一页有问题，没有任何资料被改动。'))+`<button class="btn w" data-a="go:${D?hm():'load'}">${t('Back','返回')}</button>`}
+ $('app').innerHTML=h;let b='';if(!raw&&D&&S.mode==='T'&&!['sos','status','failed','wait'].includes(S.view)&&!(S.view==='tcall'&&callMe()&&callMe().tries.some(x=>x.c===me()&&x.r==='ring'))){const sos=`<button class="btn sos" data-a="sos">🆘 ${t('Urgent','紧急')}</button>`,SF=sos.replace('btn sos','btn sos f');
+  if(S.view==='ex')b=sos+xnext();
+  else if(S.view==='sup'){const u=sup(S.sk);b=u.j&&!u.done&&S.sk.slice(0,10)<=today()?sos+`<button class="btn p f" data-a="supdone">✓ ${t('Done','做完了')}</button>`:SF}
+  else if(S.view==='order'){const l=LS[S.ord.k];b=l.owner!==me()?`<button class="btn p f" data-a="save1">${t('Save, this lesson only',`只改这一堂，${esc(nmS(l.owner))} 老师的不变`)}</button>`:`<button class="btn f" data-a="save1">${t('This lesson only','只改这一堂')}</button><button class="btn p f" data-a="saveAll">${t('Every week','每个星期都这样')}</button>`}
+  else if(S.view==='les'){const l=LS[S.cls],n=steps(l).filter(s=>s.need).length,pl=D.plans[l.k];b=inn(l.k)||l.owner!==me()?SF:sos+(n?`<button class="btn f" disabled>${t(n+' still to fill',`还有 ${n} 样要填`)}</button>`:pl&&pl.ready?`<button class="btn f" data-a="go:${S.from}">✓ ${t('Plan ready','教案做好了')}</button>`:`<button class="btn p f" data-a="ready">${t('Plan ready','教案做好了')}</button>`)}
+  else if(S.view==='cls'){const l=LS[S.cls],q=steps(l);b=l.actor!==me()?SF:inn(l.k)&&!S.ed?sos+`<button class="btn f" data-a="reopen">✏️ ${t('Change the Day Report','改 Day Report')}</button>`:l.d>today()?SF:sos+`<button class="btn p f" data-a="fin">${S.ed?t('Save the change','存改好的 Day Report'):l.d<today()?t('Hand in late','补交 Day Report'):t('Hand in Day Report','下课，交 Day Report')} · ${q.filter(s=>s.s).length}/${totN(l)}</button>`}
+  else if(S.view==='child'){const n=note(S.child);b=n&&n.st==='active'?SF:sos+`<button class="btn p f" id="sk" data-a="sendkid" ${n&&n.x.length||(S.best||'').trim()?'':'disabled'}>${t('Send to Head','送给主管')}</button>`}else b=SF}
+ if(!raw&&D&&S.mode!=='T'&&S.view==='ex')b=xnext();
+ if(!raw&&D&&S.mode==='M'&&(S.view==='M_home'||S.view==='M_sup'))b=`<button class="btn b f" data-a="need">🙋 ${t('Need help now','要人帮忙')}</button>`;
+ $('bot').innerHTML=b?`<div class="bottom"><div>${b}</div></div>`:'';$('ov').innerHTML=sheet&&D?`<div class="over" data-a="x"><div class="sheet" role="dialog" aria-modal="true">${SH[sheet.t]()}</div></div>`:''}
+function bar(){const n=Q.length;$('net').innerHTML=NET==='auth'?`<div class="net bad">🔑 ${t('Please log in again. ','请重新登入。')}${n?t(n+' waiting to be sent.',`待上传 ${n} 笔。`):''} <a href="${HOME}">${t('Log in','去登入')}</a></div>`:LSBAD?`<div class="net bad">⚠️ ${t('This phone is full. Keep this page open until everything is sent.','手机空间满了，送完之前不要关掉这一页。')}</div>`:NET==='off'&&D?`<div class="net">📡 ${t('No connection. You can carry on.','没有网络，可以继续用。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:n>2?`<div class="net">⏫ ${t(n+' being sent',`正在上传 ${n} 笔`)}</div>`:''}
+A.now=()=>{Q.length?flush():reload()};
+const modes=()=>!D||D.me.wait&&!D.me.mgmt?[]:[...(D.me.teach?[['T',t('Teacher','老师')]]:[]),...(D.me.mgmt?[['M',t('Head','管理层')]]:[]),...(D.me.boss?[['O',t('Owner','老板')]]:[])];
+function land(){const m=modes().map(x=>x[0]);if(D.me.wait&&!D.me.mgmt){S.mode='';S.view='wait';return}if(!m.length){S.mode='A';S.view='A_home';return}
+ const h=location.hash.slice(1),a=alA(),un=a&&!a.ack;if(!m.includes(S.mode))S.mode=D.me.role==='OWNER'?'O':m[0];
+ if(h==='tcall'){if(!m.includes('T'))S.mode='M';S.view='tcall'}else if(/^M_(alert|call)$/.test(h)&&m.includes('M')){S.mode='M';S.view=h}else if(h==='status'&&m.includes('T')){S.mode='T';S.view='status'}else S.view=hm();
+ if(S.mode==='M'&&un&&S.view==='M_home'&&a.lv==='r')S.view='M_alert';const c=callMe();if(c&&S.mode==='T'&&c.tries.some(x=>x.c===me()&&x.r==='ring'))S.view='tcall';if(h)history.replaceState(null,'',location.pathname+location.search)}
+// ---------- events
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.classList.contains('over')&&e.target!==b)return;const s=b.dataset.a,i=s.indexOf(':'),f=A[i<0?s:s.slice(0,i)];if(f)i<0?f():f(s.slice(i+1))});
+document.addEventListener('input',e=>{const i=e.target.id,v=e.target.value;if(i==='edtx'&&sheet)sheet.v.tx=v;if(i==='jn'&&sheet)sheet.n=v;if(i==='jw'&&sheet)sheet.w=v;if(i==='jhard'&&sheet)sheet.hard=e.target.checked;if(i==='cjb'&&sheet){sheet.own=v;$('cgo').disabled=!(sheet.pl&&(sheet.jb||v.trim())&&sheet.mn)}if(i==='fbx')S.fbx=v;if(i==='best'){S.best=v;const k=$('sk'),n=note(S.child);if(k)k.disabled=!(n&&n.x.length||v.trim())}});
+document.addEventListener('change',e=>{if(e.target.id==='best'){const n=note(S.child)||{x:[],b:''};if((n.b||'')!==e.target.value)send('note',{student:S.child,codes:n.x,best:e.target.value,kind:'turn',lesson:'',send:n.st==='active'})}});
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(!h)return;e.preventDefault();const el=h.parentElement,box=el.parentElement;el.classList.add('drag');
+ const mv=v=>{const nx=el.nextElementSibling,pv=el.previousElementSibling;if(nx){const b=nx.getBoundingClientRect();if(v.clientY>b.top+b.height/2){box.insertBefore(nx,el);return}}if(pv){const b=pv.getBoundingClientRect();if(v.clientY<b.top+b.height/2)box.insertBefore(pv,el.nextElementSibling)}};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);el.classList.remove('drag');const ids=[...box.children].map(c=>c.dataset.id);S.ord.m.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));draw()};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)A.x();if(e.key==='Enter'&&e.target.getAttribute&&e.target.getAttribute('role')==='button')e.target.click()});
+addEventListener('online',()=>{NET='';flush();if(!Q.length)reload()});addEventListener('offline',()=>{NET='off';bar()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!D)return;Q.length?flush():reload()});
+addEventListener('beforeunload',e=>{if(LSBAD&&Q.length)e.preventDefault()});
+addEventListener('storage',e=>{if(e.key===qk()&&!busy){const x=LSG(qk(),{q:[],f:[]});Q=x.q||[];F=x.f||[];if(D){redo();draw(1)}}});
+let lastDay=today();setInterval(()=>{if(!D)return;if(today()!==lastDay){lastDay=today();reload()}else pulse()},20000);setInterval(()=>{if(D&&!document.hidden&&!Q.length)reload()},300000);
+async function boot(){draw();try{sb=sb||window.supabase.createClient(SB_URL,SB_KEY)}catch(e){S.view='fail';return draw()}
+ let u=null;try{const r=await sb.auth.getSession();u=r.data&&r.data.session&&r.data.session.user}catch(e){}
+ if(!u){S.view='login';return draw()}UID=u.id;const s=LSG(qk(),{q:[],f:[]});Q=s.q||[];F=s.f||[];
+ const c=LSG(ck(),null);if(c&&c.d&&Date.now()-c.at<7*864e5){D=c.d;redo();land();draw()}   // shows the last copy at once; never written back
+ if(Q.length){await flush();if(NET||Q.length){if(!D)reload(1);return}}await reload(!D||1);
+ if('Notification' in window&&Notification.permission==='granted')osLoad()}
+boot();
+
+})();
+</script></body></html>
