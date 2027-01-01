@@ -532,9 +532,11 @@ const V='v1',SB_URL='https://qnpvqsvvsgsantekgfbz.supabase.co',SB_KEY='eyJhbGciO
 const HOME='../index.html';
 let sb=null,UID='',D=null,VIEW='load',AT=0,HAVE={},BUSY=false;
 async function rpc(n,a){let r;try{r=await sb.rpc('exercisego_'+n,a)}catch(e){throw Error('NET')}
- if(r.error){const m=(r.error.code||'')+' '+(r.error.message||'');throw Error(/PGRST30|JWT|42501/.test(m)?'AUTH':/PGRST202/.test(m)?'NONE':/NO_ACCESS/.test(m)?'NO_ACCESS':(m.match(/BAD_PAPER|NOT_YOURS|BAD_FILE|NOT_LOADING|NO_BANK|NOT_READY/)||['NET'])[0])}return r.data}
+ if(r.error){const m=(r.error.code||'')+' '+(r.error.message||'');if(r.status>=500||/57014|statement timeout|gateway/i.test(m))throw Error('SLOW');throw Error(/PGRST30|JWT|42501/.test(m)?'AUTH':/PGRST202/.test(m)?'NONE':/NO_ACCESS/.test(m)?'NO_ACCESS':(m.match(/BAD_PAPER|NOT_YOURS|BAD_FILE|NOT_LOADING|NO_BANK|NOT_READY/)||['NET'])[0])}return r.data}
 const big=(i,h,p,b='')=>`<div class="load"><div><div style="font-size:44px">${i}</div><h1>${h}</h1><p>${p}</p>${b}</div></div>`,againB=()=>`<button class="btn b" data-a="again">${T('Try again','再试一次')}</button>`,homeB=()=>`<a class="btn b hm" href="${HOME}">${T('Go to the home page','去首页登入')}</a>`;
 const OUT={load:()=>`<div class="load">${T('Opening the question bank…','正在打开题库…')}</div>`,fail:()=>big('📡',T('Cannot reach the school system','连不到学校系统'),T('Nothing has been changed.','没有任何资料被改动。'),againB()),
+ slow:()=>big('⏳',T('The school system is still busy','学校系统还在忙'),T('Please wait a little and try again. Nothing has been changed.','等一下再试。没有任何资料被改动。'),againB()),
+ wait:()=>big('⏳',T('The school system is still busy','学校系统还在忙'),T('Trying again by itself…','正在自动再试…')),
  login:()=>big('🔑',T('Please log in first','请先登入'),T('Log in on the Academee home page, then open this again.','在 Academee 首页登入，再打开习题系统。'),homeB()),
  no:()=>big('🔒',T('This page is for management','这一页只给管理层用'),T('Teachers see the questions inside LessonGo.','老师请在 LessonGo 里面看题目。')),
  none:()=>big('📭',T('The question bank is not in yet','题库还没放进来'),T('Nothing has been changed. Please ask Teo.','没有任何资料被改动，请问 Teo。'),againB())};
@@ -548,11 +550,11 @@ const showPics=async()=>{const c=[...S.sheet.map(s=>s.c),...(S.peek?[S.peek]:[])
 const okS=s=>EX(s.c)&&s.o.length&&s.o.every(n=>Q(EX(s.c),n));
 /* 正在排的那一份，题库换了就只留还在的 */
 function tidy(){const n=S.sheet.length;S.sheet=S.sheet.filter(okS);if(S.op>=S.sheet.length)S.op=0;return n-S.sheet.length}
-async function loadAll(){VIEW='load';render();try{const r=await rpc('load');AT=Date.now();if(r.no){VIEW='no';return render()}D=r;ROLES=r.roles||[];if(!D.bank){VIEW=D.me.owner?'bank':'none';return render(1)}
+async function loadAll(go){VIEW=go?'wait':'load';render();try{const r=await rpc('load');AT=Date.now();if(r.no){VIEW='no';return render()}D=r;ROLES=r.roles||[];if(!D.bank){VIEW=D.me.owner?'bank':'none';return render(1)}
   BANK=[];HAVE={};PICS={};RT={};for(const k in MAP)delete MAP[k];if(!D.levels[S.f.lv])S.f.lv=['SR','IN','JR','BB'].find(l=>D.levels[l])||'';if(!S.f.lv){VIEW='fail';return render()}
   await Promise.all([...new Set([S.f.lv,...S.sheet.map(s=>lvOf(s.c))])].map(level));const n=tidy();VIEW='ok';render();if(n)toast(T(`${n} sheets are no longer in the bank.`,`有 ${n} 张已经不在题库里，拿掉了。`))
- }catch(e){bad(e,1)}}
-function bad(e,full){const m=e.message;if(m==='AUTH'){VIEW='login';return render()}if(m==='NO_ACCESS'){VIEW='no';return render()}if(full||m==='NONE'){VIEW='fail';return render()}toast(m==='NOT_YOURS'?T('Only the person who kept it can remove it.','只有存的那位可以收掉。'):T('That did not go through. Nothing has been changed.','没有成功，没有任何资料被改动。'))}
+ }catch(e){if(e.message==='SLOW'&&!go){VIEW='wait';render();await zz(3000);return loadAll(1)}bad(e,1)}}
+function bad(e,full){const m=e.message;if(m==='AUTH'){VIEW='login';return render()}if(m==='NO_ACCESS'){VIEW='no';return render()}if(full&&m==='SLOW'){VIEW='slow';return render()}if(full||m==='NONE'){VIEW='fail';return render()}toast(m==='SLOW'?T('The school system is still busy. Please try again in a moment.','学校系统还在忙，等一下再试。'):m==='NOT_YOURS'?T('Only the person who kept it can remove it.','只有存的那位可以收掉。'):T('That did not go through. Nothing has been changed.','没有成功，没有任何资料被改动。'))}
 /* 隔一阵子回来：看有没有新的题库、别人存的 */
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||VIEW!=='ok'||BUSY||Date.now()-AT<3e5)return;try{const r=await rpc('load');AT=Date.now();if(r.no){VIEW='no';return render()}if(r.bank!==D.bank)return loadAll();D=r;if(!DR)render()}catch(e){if(e.message==='AUTH')bad(e)}});
 
@@ -567,7 +569,7 @@ async function pick(f){let j;try{j=JSON.parse(await f.text());if(j.kind!=='Exerc
  const h=D.banks.find(b=>b.id===j.bank&&b.st!=='loading');if(h)return sheet(`<h2>${ver(j.bank)}${T(' is already in',' 已经放过了')}</h2><p>${h.st==='active'?T('It is the one in use.','现在用的就是它。'):T('Use “Go back to this one” on the page.','要用它，按「换回这一版」。')}</p><button class="btn b w" data-a="x">${T('OK','知道了')}</button>`);
  PK=j;sheet(`<h2>${T('Put in ','放进')}${ver(j.bank)}${T('?','？')}</h2><p>${cnt4(j.want)}</p><p>${T('Keep this page open until it is done.','做好之前，不要关掉这一页。')}</p><button class="btn p w" data-a="imp">${T('Put it in','放进去')}</button><button class="btn w" data-a="x">${T('Not now','先不要')}</button>`)}
 const zz=t=>new Promise(r=>setTimeout(r,t));
-async function imp(){if(BUSY||!PK)return;BUSY=true;const j=PK,N=j.steps.length+2;let i=0;const one=async(s,p)=>{for(let n=0;;n++){try{const r=await rpc('import',{p_step:s,p_bank:j.bank,p});i++;const b=$('#pb');if(b){b.style.width=i/N*100+'%';$('#pn').textContent=Math.round(i/N*100)+'%'}return r}catch(e){if(e.message!=='NET'||n>3)throw e;await zz(900*(n+1))}}};
+async function imp(){if(BUSY||!PK)return;BUSY=true;const j=PK,N=j.steps.length+2;let i=0;const one=async(s,p)=>{for(let n=0;;n++){try{const r=await rpc('import',{p_step:s,p_bank:j.bank,p});i++;const b=$('#pb');if(b){b.style.width=i/N*100+'%';$('#pn').textContent=Math.round(i/N*100)+'%'}return r}catch(e){if(!/NET|SLOW/.test(e.message)||n>3)throw e;await zz(900*(n+1))}}};
  sheet(`<h2>${T('Putting it in…','正在放…')} <span id="pn">0%</span></h2><div class="prog"><i id="pb" style="width:1%"></i></div><p>${T('Please keep this page open.','请不要关掉这一页。')}</p>`);$('#ov').dataset.lock=1;let m='';
  try{const a=await one('start',{want:j.want,roles:j.roles});if(a.ok){for(const[s,p]of j.steps)await one(s,p);const r=await one('finish',null);if(!r.ok)m=T('The numbers do not match, so it was not switched.','数目对不上，所以没有换。')}}catch(e){m=e.message==='AUTH'?T('Please log in again.','请重新登入。'):T('The internet stopped half way.','放到一半断了。')}
  BUSY=false;delete $('#ov').dataset.lock;if(m){return sheet(`<h2>${T('Not done yet','还没放好')}</h2><p>${m} ${T('Teachers still see what they saw before. You can press again, it starts over.','老师看到的没有变。可以再按一次，会从头来过。')}</p><button class="btn b w" data-a="imp">${T('Try again','再放一次')}</button><button class="btn w" data-a="x">${T('Close','关')}</button>`)}

@@ -594,7 +594,7 @@ let flushT;
 async function flush(){if(busy||!Q.length||!sb)return;busy=true;let n=0;
  while(Q.length){const o=Q[0];let r;try{r=await sb.rpc('lessongo_do',{p_action:o.a,p:o.p,p_uid:o.u})}catch(e){r={error:{message:String(e&&e.message||e)}}}
   if(r.error){const m=r.error.message||'',c=String(r.error.code||''),au=/JWT|jwt|401|permission denied/.test(m+c);
-   if(!navigator.onLine||/fetch|network|load failed|timeout|abort|50\d|statement|gateway/i.test(m)||(!c&&!m)||c==='57014'||c==='40P01'||c==='40001'){NET='off';break}
+   if(!navigator.onLine||/fetch|network|load failed|timeout|abort|50\d|statement|gateway/i.test(m)||(!c&&!m)||c==='57014'||c==='40P01'||c==='40001'){NET=slow(r,c+' '+m)?'slow':'off';break}
    if(au){NET='auth';break}
    F.push({...o,e:m});Q.shift();saveQ();n++;NET='';continue}
   NET='';Q.shift();n++;const R=r.data||{};
@@ -603,14 +603,16 @@ async function flush(){if(busy||!Q.length||!sb)return;busy=true;let n=0;
   if(R.passed)toast(t('Someone has already handled it.','已经有人处理了。'));
   saveQ()}
  busy=false;clearTimeout(flushT);if(Q.length)flushT=setTimeout(flush,NET==='auth'?30000:5000);else if(n)reload();draw()}
-let loadN=0;
+// the school system answered too late: say that, never "no connection"
+const slow=(r,m)=>(r&&r.status>=500)||/57014|statement timeout|gateway/i.test(m||'');
+let loadN=0,loadT=0;
 async function reload(first){const n=++loadN;let r;try{r=await sb.rpc('lessongo_load',{})}catch(e){r={error:{message:String(e)}}}
  if(n!==loadN||busy)return;
- if(r.error||!r.data||typeof r.data!=='object'){NET=/JWT|jwt|401/.test((r.error||{}).message||'')?'auth':'off';if(first&&!D){S.view='fail';}return draw()}
+ if(r.error||!r.data||typeof r.data!=='object'){const e=r.error||{},m=(e.code||'')+' '+(e.message||''),z=slow(r,m);NET=/JWT|jwt|401/.test(m)?'auth':z?'slow':'off';if(z&&!loadT){loadT=1;if(first&&!D)S.view='slow1';setTimeout(()=>reload(first),3000);return draw()}loadT=0;if(first&&!D)S.view=z?'slow':'fail';return draw()}loadT=0;
  NET=Q.length?NET:'';if(r.data.no){D=null;S.view='noacc';S.code=r.data.code;return draw()}
  if(!r.data.lessons||!r.data.days){if(!D)S.view='fail';return draw()}   // half an answer is not an answer: keep what is on screen
- const cf=D&&D.conf;D=r.data;if(cf)D.conf=cf;LSS(ck(),{at:Date.now(),d:D});redo();if(first||S.view==='load'||S.view==='fail')land();draw(1);xahead()}
-async function pulse(){if(!D||busy||Q.length||document.hidden)return;try{const r=await sb.rpc('lessongo_pulse',{});if(r.error){NET='off'}else{const o=NET;NET='';const s=JSON.stringify([D.alerts,D.calls]);if(r.data&&r.data.alerts){D.alerts=r.data.alerts;D.calls=r.data.calls}if(JSON.stringify([D.alerts,D.calls])!==s||o)return ring()}}catch(e){NET='off'}draw(1)}
+ const cf=D&&D.conf;D=r.data;if(cf)D.conf=cf;LSS(ck(),{at:Date.now(),d:D});redo();if(first||['load','fail','slow','slow1'].includes(S.view))land();draw(1);xahead()}
+async function pulse(){if(!D||busy||Q.length||document.hidden)return;try{const r=await sb.rpc('lessongo_pulse',{});if(r.error){NET=slow(r,(r.error.code||'')+' '+r.error.message)?'slow':'off'}else{const o=NET;NET='';const s=JSON.stringify([D.alerts,D.calls]);if(r.data&&r.data.alerts){D.alerts=r.data.alerts;D.calls=r.data.calls}if(JSON.stringify([D.alerts,D.calls])!==s||o)return ring()}}catch(e){NET='off'}draw(1)}
 function ring(){const c=callMe();if(S.mode==='T'&&c&&c.tries.some(x=>x.c===me()&&x.r==='ring')&&S.view!=='tcall'){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}go('tcall');return}draw(1)}
 // what each tap changes on this phone at once (the server does the same)
 const setT=(k,id,v)=>{const r=rep(k);r.ticks={...r.ticks};if(v)r.ticks[id]=v;else delete r.ticks[id]};
@@ -664,6 +666,8 @@ const cell=(d,q)=>{const s=`srk_s${q+1}`;return all().find(l=>l.d===d&&l.slot===
 const rng=()=>[D.days.find(x=>x[0]>=mon(D.start)&&x[0]>=D.lessons.reduce((a,x)=>x[0]<a?x[0]:a,'9').slice(0,10))?.[0]||D.start,D.days[D.days.length-1][0]];
 const V={
 load(){return `<div class="load">${t('Loading…','读取中…')}</div>`},
+slow(){return `<div class="load"><div><div style="font-size:44px">⏳</div><h1>${t('The school system is still busy','学校系统还在忙')}</h1><p>${t('Please wait a little and try again. Nothing has been changed.','等一下再试。没有任何资料被改动。')}</p><button class="btn b" data-a="again">${t('Try again','再试一次')}</button></div></div>`},
+slow1(){return `<div class="load"><div><div style="font-size:44px">⏳</div><h1>${t('The school system is still busy','学校系统还在忙')}</h1><p>${t('Trying again by itself…','正在自动再试…')}</p></div></div>`},
 fail(){return `<div class="load"><div><div style="font-size:44px">📡</div><h1>${t('Cannot reach the school system','连不到学校系统')}</h1><p>${t('Nothing has been changed.','没有任何资料被改动。')}</p><button class="btn b" data-a="again">${t('Try again','再试一次')}</button></div></div>`},
 login(){return `<div class="load"><div><div style="font-size:44px">🔑</div><h1>${t('Please log in first','请先登入')}</h1><p>${t('Log in on the Academee home page, then open LessonGo.','在 Academee 首页登入，再打开 LessonGo。')}</p><a class="btn b" style="display:inline-grid;place-items:center;text-decoration:none" href="${HOME}">${t('Go to the home page','去首页登入')}</a></div></div>`},
 noacc(){return `<div class="load"><div><div style="font-size:44px">🔒</div><h1>${t('LessonGo is not open for this login','这个登入没有开 LessonGo')}</h1><p>${t('Please ask your Head.','请问主管。')}</p></div></div>`},
@@ -791,15 +795,15 @@ async function xget(cs,force){const miss=cs.filter(c=>!XS.e[c]);
  if(miss.length){const r=await xread(miss.map(c=>'e|'+c)),ps=new Set();r.forEach((x,i)=>{if(x&&x.e){XS.e[miss[i]]=x.e;XS.at[miss[i]]=x.at;XS.st[miss[i]]='ok';x.p.forEach(n=>XS.p[n]||ps.add(n))}});
   const q=[...ps],v=await xread(q.map(n=>'p|'+n));v.forEach((x,i)=>{if(x)XS.p[q[i]]=x;else r.forEach((y,j)=>{if(y&&y.p.includes(q[i])){delete XS.e[miss[j]];delete XS.st[miss[j]]}})})}
  const ask=[...new Set(cs.filter(c=>force||!XS.e[c]||Date.now()-(XS.at[c]||0)>XOLD))];let ch=miss.some(c=>XS.e[c]);
- for(let i=0;i<ask.length;i+=20){const a=ask.slice(i,i+20);let r;try{r=await sb.rpc('exercisego_sheets',{p_ids:a})}catch(e){r={error:{message:String(e&&e.message||e)}}}
-  const d=r.data,er=r.error,w=er?(/PGRST202|Could not find the function|does not exist/i.test((er.code||'')+' '+er.message)?'off':/JWT|jwt|401|42501|permission denied/.test((er.code||'')+' '+er.message)?'auth':'fail'):!d||typeof d!=='object'?'fail':!d.ok?(d.why==='level'?'level':d.why==='empty'?'off':'fail'):'';
+ for(let i=0;i<ask.length;i+=20){const a=ask.slice(i,i+20);const get=async()=>{try{return await sb.rpc('exercisego_sheets',{p_ids:a})}catch(e){return{error:{message:String(e&&e.message||e)}}}},lag=r=>!!r.error&&slow(r,(r.error.code||'')+' '+r.error.message);let r=await get();if(lag(r)){await new Promise(k=>setTimeout(k,3000));r=await get()}
+  const d=r.data,er=r.error,w=er?(/PGRST202|Could not find the function|does not exist/i.test((er.code||'')+' '+er.message)?'off':/JWT|jwt|401|42501|permission denied/.test((er.code||'')+' '+er.message)?'auth':lag(r)?'slow':'fail'):!d||typeof d!=='object'?'fail':!d.ok?(d.why==='level'?'level':d.why==='empty'?'off':'fail'):'';
   if(w){if(w==='auth')NET='auth';a.forEach(c=>{if(!XS.e[c]||w==='level'){if(w==='level'&&XS.e[c]){delete XS.e[c];xsave([['e|'+c,null]])}XS.st[c]=w}});ch=true;if(w!=='level')break;continue}
   const P=d.pics||{},sv=[];Object.keys(P).forEach(n=>{XS.p[n]=P[n];sv.push(['p|'+n,P[n]])});
   (d.ex||[]).forEach(e=>{const j=JSON.stringify(e),c=e.ex_code;XS.e[c]=e;XS.at[c]=Date.now();XS.st[c]='ok';sv.push(['e|'+c,{at:Date.now(),e,p:Object.keys(P).filter(n=>j.includes('"'+n+'"'))}])});
   a.forEach(c=>{if(!(d.ex||[]).some(e=>e.ex_code===c)){delete XS.e[c];XS.st[c]='gone';sv.push(['e|'+c,null])}});xsave(sv);ch=true}
  if(ch){XK='';if(S.view==='ex')draw(1)}}
 // quietly brings in the next 5 school days, once an hour, so the questions are there when the classroom has no connection
-let xpt=0;async function xahead(){if(!D||!D.me.teach||NET==='off'||Date.now()-xpt<36e5)return;xpt=Date.now();const f=today()<D.start?D.start:today(),ls=all().filter(l=>(l.actor===me()||l.owner===me())&&l.d>=f&&l.d<=addD(f,6)&&!inn(l.k)),cs=[...new Set(ls.flatMap(l=>[...refs(l),...mid(l)].flatMap(x=>x.ex||[])))];if(cs.length)await xget(cs);if(cs.some(c=>XS.st[c]==='fail'))xpt=Date.now()-33e5}
+let xpt=0;async function xahead(){if(!D||!D.me.teach||NET==='off'||Date.now()-xpt<36e5)return;xpt=Date.now();const f=today()<D.start?D.start:today(),ls=all().filter(l=>(l.actor===me()||l.owner===me())&&l.d>=f&&l.d<=addD(f,6)&&!inn(l.k)),cs=[...new Set(ls.flatMap(l=>[...refs(l),...mid(l)].flatMap(x=>x.ex||[])))];if(cs.length)await xget(cs);if(cs.some(c=>XS.st[c]==='fail'||XS.st[c]==='slow'))xpt=Date.now()-33e5}
 const xn=s=>s.ex&&s.ex.length||0, xbt=s=>xn(s)?`<button class="btn b xb" data-a="ex:${s.id}">✏️ ${t('See the questions','看题目')}${xn(s)>1?` · ${t(xn(s)+' sheets',xn(s)+' 张')}`:''}</button>`:'';
 const isRef=x=>!!(x.ex&&x.ex.length)&&x.ex.every(c=>/\.0$/.test(c));
 const refs=l=>((content(l)||[])[4]||[]).filter(isRef);
@@ -814,7 +818,7 @@ V.ex=()=>{const x=S.x,l=LS[x&&x.k];if(!l)return V[hm()]();const c=x.cs[x.i],e0=X
  if(l.sub==='MD'&&!$('kf')){const f=document.createElement('link');f.id='kf';f.rel='stylesheet';f.href='https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css';document.head.appendChild(f)}
  const ls=XV.list(),e=ls.find(q=>q.ex_code===c),lb=q=>{const z=ls.find(y=>y.ex_code===q);return z?l.sub==='MS'?t('Sheet '+XV.label(z),`第 ${XV.label(z)} 张`):esc(XV.label(z)):'…'};
  const ch=x.cs.length>1?`<div class="chips xc">${x.cs.map((q,i)=>`<button data-a="xi:${i}" class="${i===x.i?'on':''}">${lb(q)}</button>`).join('')}</div>`:'';
- if(!e){const s=XS.st[c];return hero(x.n,sub,x.back)+ch+(!s?`<div class="load">${t('Loading…','读取中…')}</div>`:`<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">${s==='fail'||s==='auth'?'📡':'📄'}</div><p><b>${s==='off'?t('The questions are not in the system yet.','习题还没放进系统。'):s==='level'?t('This is not a level you teach.','这不是你教的级。'):s==='gone'?t('This sheet has been put away. Please ask your Head.','这一张收起来了，请问主管。'):s==='auth'?t('Please log in again.','请重新登入。'):t('Cannot read the questions.','习题读不到。')}</b></p>${s==='fail'?`<p class="sub">${t('Nothing has been changed. Sheets you opened before still work without a connection.','没有任何资料被改动。以前打开过的，没有网络也看得到。')}</p><button class="btn b w" data-a="xagain">${t('Try again','再试一次')}</button>`:''}</div>`)}
+ if(!e){const s=XS.st[c];return hero(x.n,sub,x.back)+ch+(!s?`<div class="load">${t('Loading…','读取中…')}</div>`:`<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:40px">${s==='fail'||s==='auth'?'📡':s==='slow'?'⏳':'📄'}</div><p><b>${s==='off'?t('The questions are not in the system yet.','习题还没放进系统。'):s==='level'?t('This is not a level you teach.','这不是你教的级。'):s==='gone'?t('This sheet has been put away. Please ask your Head.','这一张收起来了，请问主管。'):s==='auth'?t('Please log in again.','请重新登入。'):s==='slow'?t('The school system is still busy. Please try again in a moment.','学校系统还在忙，等一下再试。'):t('Cannot read the questions.','习题读不到。')}</b></p>${s==='fail'||s==='slow'?`<p class="sub">${t('Nothing has been changed. Sheets you opened before still work without a connection.','没有任何资料被改动。以前打开过的，没有网络也看得到。')}</p><button class="btn b w" data-a="xagain">${t('Try again','再试一次')}</button>`:''}</div>`)}
  const tb=xtab(),a=XV.hasAnswer(e);return hero(`<span style="font-size:20px">${esc(XV.title(e))}</span>`,sub+' · '+lb(c),x.back)+ch
  +`<div class="tb3">${tb.map((b,i)=>`<button data-a="xt:${i}" class="${x.tab===i?'on':''}"><i>${b[0]}</i>${b[1]}</button>`).join('')}</div><div class="exv" style="--z:${S.z||1}">${x.tab===0?XV.teach(e):x.tab===1?XV.board(e,!!x.ans):XV.book(e,!!x.ans)}</div>`
  +(x.tab?`<div class="row" style="margin-top:12px">${a?`<button class="btn f" data-a="xa">${x.ans?t('Hide answers','收起答案'):t('Show answers','看答案')}</button>`:''}<button class="btn f" data-a="xz">${(S.z||1)>1?t('Smaller letters','字小一点'):t('Bigger letters','字大一点')}</button></div>`:'')};
@@ -1013,7 +1017,7 @@ function draw(soft){if(soft&&(sheet&&['ed','pick','job','call'].includes(sheet.t
  LSS(UI,{lang:S.lang,mode:S.mode,fbseen:S.fbseen,nobell:S.nobell,pl:S.pl,z:S.z});if(sheet)$('ts').innerHTML='';document.documentElement.lang=L()?'zh-CN':'en';
  $('lang').innerHTML=[['en','EN'],['zh','中']].map(x=>`<button class="${S.lang===x[0]?'on':''}" data-a="lang:${x[0]}">${x[1]}</button>`).join('');
  const M=modes();$('mode').style.display=M.length>1?'':'none';$('mode').innerHTML=M.map(x=>`<button class="${S.mode===x[0]?'on':''}" data-a="mode:${x[0]}">${x[1]}</button>`).join('');bar();
- const raw=['load','fail','login','noacc'].includes(S.view);let h;try{h=V[S.view]?V[S.view]():V[hm()]()}catch(e){console.error(e);h=empty(t('This page has a problem. Nothing has been changed.','这一页有问题，没有任何资料被改动。'))+`<button class="btn w" data-a="go:${D?hm():'load'}">${t('Back','返回')}</button>`}
+ const raw=['load','fail','slow','slow1','login','noacc'].includes(S.view);let h;try{h=V[S.view]?V[S.view]():V[hm()]()}catch(e){console.error(e);h=empty(t('This page has a problem. Nothing has been changed.','这一页有问题，没有任何资料被改动。'))+`<button class="btn w" data-a="go:${D?hm():'load'}">${t('Back','返回')}</button>`}
  $('app').innerHTML=h;let b='';if(!raw&&D&&S.mode==='T'&&!['sos','status','failed','wait'].includes(S.view)&&!(S.view==='tcall'&&callMe()&&callMe().tries.some(x=>x.c===me()&&x.r==='ring'))){const sos=`<button class="btn sos" data-a="sos">🆘 ${t('Urgent','紧急')}</button>`,SF=sos.replace('btn sos','btn sos f');
   if(S.view==='ex')b=sos+xnext();
   else if(S.view==='sup'){const u=sup(S.sk);b=u.j&&!u.done&&S.sk.slice(0,10)<=today()?sos+`<button class="btn p f" data-a="supdone">✓ ${t('Done','做完了')}</button>`:SF}
@@ -1024,7 +1028,7 @@ function draw(soft){if(soft&&(sheet&&['ed','pick','job','call'].includes(sheet.t
  if(!raw&&D&&S.mode!=='T'&&S.view==='ex')b=xnext();
  if(!raw&&D&&S.mode==='M'&&(S.view==='M_home'||S.view==='M_sup'))b=`<button class="btn b f" data-a="need">🙋 ${t('Need help now','要人帮忙')}</button>`;
  $('bot').innerHTML=b?`<div class="bottom"><div>${b}</div></div>`:'';$('ov').innerHTML=sheet&&D?`<div class="over" data-a="x"><div class="sheet" role="dialog" aria-modal="true">${SH[sheet.t]()}</div></div>`:''}
-function bar(){const n=Q.length;$('net').innerHTML=NET==='auth'?`<div class="net bad">🔑 ${t('Please log in again. ','请重新登入。')}${n?t(n+' waiting to be sent.',`待上传 ${n} 笔。`):''} <a href="${HOME}">${t('Log in','去登入')}</a></div>`:LSBAD?`<div class="net bad">⚠️ ${t('This phone is full. Keep this page open until everything is sent.','手机空间满了，送完之前不要关掉这一页。')}</div>`:NET==='off'&&D?`<div class="net">📡 ${t('No connection. You can carry on.','没有网络，可以继续用。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:n>2?`<div class="net">⏫ ${t(n+' being sent',`正在上传 ${n} 笔`)}</div>`:''}
+function bar(){const n=Q.length;$('net').innerHTML=NET==='auth'?`<div class="net bad">🔑 ${t('Please log in again. ','请重新登入。')}${n?t(n+' waiting to be sent.',`待上传 ${n} 笔。`):''} <a href="${HOME}">${t('Log in','去登入')}</a></div>`:LSBAD?`<div class="net bad">⚠️ ${t('This phone is full. Keep this page open until everything is sent.','手机空间满了，送完之前不要关掉这一页。')}</div>`:NET==='off'&&D?`<div class="net">📡 ${t('No connection. You can carry on.','没有网络，可以继续用。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:NET==='slow'&&D?`<div class="net">⏳ ${t('The school system is busy. It tries again by itself.','学校系统还在忙，会自己再试。')} ${n?`<b>${t(n+' waiting to be sent',`待上传 ${n} 笔`)}</b>`:''}<button data-a="now">${t('Try now','再试')}</button></div>`:n>2?`<div class="net">⏫ ${t(n+' being sent',`正在上传 ${n} 笔`)}</div>`:''}
 A.now=()=>{Q.length?flush():reload()};
 const modes=()=>!D||D.me.wait&&!D.me.mgmt?[]:[...(D.me.teach?[['T',t('Teacher','老师')]]:[]),...(D.me.mgmt?[['M',t('Head','管理层')]]:[]),...(D.me.boss?[['O',t('Owner','老板')]]:[])];
 function land(){const m=modes().map(x=>x[0]);if(D.me.wait&&!D.me.mgmt){S.mode='';S.view='wait';return}if(!m.length){S.mode='A';S.view='A_home';return}
